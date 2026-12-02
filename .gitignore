@@ -1,0 +1,15 @@
+# Code and secrets
+node_modules/
+dist/
+.env
+.env.*
+
+# Private working notes (local only, never commit)
+PLAN.md
+LEVELS.md
+CLAUDE.md
+DECISIONS.md
+HANDOFF.md
+GLOSSARY.md
+DESIGN.md
+design/
