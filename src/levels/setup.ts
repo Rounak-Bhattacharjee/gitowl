@@ -1,7 +1,7 @@
 // Helpers for building starting states and writing checks.
 import { createFs, HOME, joinPath } from '../engine/fs'
 import { gitCommands } from '../engine/git'
-import { createWorld, headId, treeOf, type Repo } from '../engine/git/model'
+import { ancestors, createWorld, headId, newestFirst, subject, treeOf, workingTree, type Repo } from '../engine/git/model'
 import { createShell, execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
 
@@ -47,3 +47,18 @@ export function headTree(state: ShellState, root: string) {
   const repo = repoAt(state, root)
   return repo ? treeOf(state.git, headId(repo)) : new Map<string, string>()
 }
+
+const sameTree = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>) =>
+  a.size === b.size && [...a].every(([path, content]) => b.get(path) === content)
+
+/** Nothing staged and nothing changed: folder, staging area and last commit all match. */
+export function isClean(state: ShellState, root: string) {
+  const repo = repoAt(state, root)
+  if (!repo) return false
+  const head = treeOf(state.git, headId(repo))
+  return sameTree(repo.index, head) && sameTree(workingTree(state.fs, root), head)
+}
+
+/** First lines of the messages of a commit and everything before it, newest first. */
+export const subjects = (state: ShellState, id: string | undefined) =>
+  newestFirst(state.git, ancestors(state.git, id)).map(subject)

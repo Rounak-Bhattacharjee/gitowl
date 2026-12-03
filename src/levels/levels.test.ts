@@ -41,7 +41,24 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['cd portfolio', 'git init', 'git add index.html about.html style.css', 'git commit -m "Start"'],
     ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
   ],
+  4: () => [
+    ['git status', 'git diff', 'git add index.html style.css', 'git commit -m "Add cart link"'],
+    ['git add .', 'git restore --staged cart.js', 'git diff --staged', 'git commit -m "Add cart link"'],
+    ['git add index.html', 'git commit -m "Add cart link"', 'git add style.css', 'git commit -m "Style the cart link"'],
+  ],
+  5: () => [
+    ['git branch pricing', 'git switch pricing', 'git add .', 'git commit -m "Add pricing"'],
+    ['git checkout -b pricing', 'git add pricing.html', 'git commit -m "Add pricing"', 'git switch main'],
+  ],
+  6: () => [
+    ['git log --oneline', 'git branch signup', 'git reset --hard HEAD~2'],
+    ['git switch -c signup', 'git switch main', 'git reset --hard HEAD~2'],
+    ['git checkout -b signup', 'git branch -f main HEAD~2'],
+  ],
 }
+
+/** Goals already met at the start. Only guard goals ("main is untouched") may be. */
+const startStatus: Record<number, boolean[]> = { 5: [false, true] }
 
 /** Half-done or wrong routes, with the goals each one should leave unmet (false). */
 const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
@@ -73,6 +90,32 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Only one file committed.
     { lines: ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
   ],
+  4: () => [
+    // Everything committed, unfinished line included.
+    { lines: ['git add .', 'git commit -m "Cart"'], goals: [true, false] },
+    { lines: ['git commit -am "Cart"'], goals: [true, false] },
+    // Only one of the two finished files.
+    { lines: ['git add index.html', 'git commit -m "Link"'], goals: [false, true] },
+    // Right commit, but the unfinished work was thrown away.
+    { lines: ['git add index.html style.css', 'git commit -m "Cart"', 'git restore cart.js'], goals: [true, false] },
+  ],
+  5: () => [
+    // Committed straight onto main.
+    { lines: ['git add pricing.html', 'git commit -m "Pricing"'], goals: [false, false] },
+    // Committed on main, then made the branch: the branch has it, but so does main.
+    { lines: ['git add .', 'git commit -m "Pricing"', 'git switch -c pricing'], goals: [true, false] },
+    // Branch made, nothing committed.
+    { lines: ['git switch -c pricing'], goals: [false, true] },
+  ],
+  6: () => [
+    // Reset without a branch first: the signup commits are lost.
+    { lines: ['git reset --hard HEAD~2'], goals: [false, true] },
+    // Soft and mixed resets move main but leave the signup changes sitting on it.
+    { lines: ['git branch signup', 'git reset --soft HEAD~2'], goals: [true, false] },
+    { lines: ['git branch signup', 'git reset HEAD~2'], goals: [true, false] },
+    // Branch made, main never moved.
+    { lines: ['git switch -c signup'], goals: [true, false] },
+  ],
 }
 
 describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
@@ -89,8 +132,8 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
   })
 
   describe.each(SHELLS)('in %s', (shell) => {
-    it('starts with no goal met', () => {
-      expect(goalStatus(lvl, lvl.start(shell)).some(Boolean)).toBe(false)
+    it('starts with no goal met, except guard goals', () => {
+      expect(goalStatus(lvl, lvl.start(shell))).toEqual(startStatus[id] ?? lvl.goals.map(() => false))
     })
 
     it('starts fresh every time', () => {

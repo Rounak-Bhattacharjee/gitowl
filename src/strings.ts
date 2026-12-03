@@ -132,6 +132,63 @@ export const strings = {
         'Run git log to see your first commit.',
       ],
     },
+    l4: {
+      title: 'Level 4: Not that one',
+      report: 'Three files changed, but one is not ready. Commit only the other two.',
+      goals: [
+        'A new commit has the finished changes to index.html and style.css',
+        'The unfinished file stays out of the commit, and its edit is still in your folder',
+      ],
+      hints: [
+        'Look before you save. git status lists the changed files, and git diff shows the changed lines.',
+        'git add followed by file names stages only those files. git diff --staged shows what the commit will hold, and git restore --staged takes a file back out.',
+        'cart.js has the unfinished line. Stage the other two, then commit:',
+      ],
+      debrief:
+        'git add lets you choose what goes into each commit, so one commit holds one finished idea. git add . and git commit -a take everything, unfinished work included. Check git diff --staged before you commit.',
+      realWorld: [
+        'In a practice repository, change two files.',
+        'Run git status and git diff to see what changed.',
+        'Stage one file with git add <file>, then check git diff --staged.',
+        'Commit it, and see the other change still waiting in git status.',
+      ],
+    },
+    l5: {
+      title: 'Level 5: Side quest',
+      report: 'Your AI assistant drafted a pricing page. The team ships from main, so save it without touching main.',
+      goals: ['pricing.html is saved in a commit on a new branch', 'main is untouched: still only the “Home page” commit'],
+      hints: [
+        'A branch is a separate line of work. Make one before you commit. git status shows which branch you are on.',
+        'git switch -c and a name makes a branch and moves you onto it. git add and git commit then save the work there.',
+        'Make the branch, then stage and commit the page on it:',
+      ],
+      debrief:
+        'Your commit went on a new branch, so main stayed exactly as the team ships it. Commit on main by mistake and everyone pulling main gets your draft. Check the branch in git status before every commit.',
+      realWorld: [
+        'In a practice repository, run git switch -c my-feature.',
+        'Change a file, then git add and git commit it.',
+        'Run git switch main and see that main does not have the change.',
+        'Run git log --oneline --all to see both branches.',
+      ],
+    },
+    l6: {
+      title: 'Level 6: Wrong branch',
+      report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',
+      goals: ['Both signup commits are on a new branch', 'main is back at the “Initial page” commit, with no leftover changes'],
+      hints: [
+        'Look at the history first: git log --oneline shows which commits sit on main. Save the work on a branch before you move main.',
+        'git branch and a name makes a branch right where you are, without moving you. git reset --hard moves the current branch back and throws away uncommitted changes, so make the branch first.',
+        'Mark the work with a branch, then move main back two commits:',
+      ],
+      debrief:
+        'The new branch kept both commits, so moving main back lost nothing. This is safe only because nothing was pushed: once others have the commits, rewriting main breaks their copies. Make the branch before you reset.',
+      realWorld: [
+        'In a practice repository, make two commits on main.',
+        'Run git branch rescue to keep them on a branch.',
+        'Run git reset --hard HEAD~2 to move main back.',
+        'Run git log --oneline --all to see the commits safe on rescue.',
+      ],
+    },
   },
   l6: {
     title: 'Level 6: Wrong branch',

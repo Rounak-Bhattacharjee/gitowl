@@ -2,11 +2,14 @@ import type { ShellState } from '../engine/shell'
 import { l1 } from './l1'
 import { l2 } from './l2'
 import { l3 } from './l3'
+import { l4 } from './l4'
+import { l5 } from './l5'
+import { l6 } from './l6'
 import type { Level } from './types'
 
 export type { Goal, Hint, Level } from './types'
 
-export const levels: readonly Level[] = [l1, l2, l3]
+export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6]
 
 /** Which goals are met right now, in order. */
 export const goalStatus = (level: Level, state: ShellState) => level.goals.map((goal) => goal.check(state))
