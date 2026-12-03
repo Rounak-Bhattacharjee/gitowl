@@ -60,6 +60,79 @@ export const strings = {
     checkoutBranches: 'gitowl uses git checkout for branches only. To undo changes to a file, use git restore <file>.',
     diffRevision: 'gitowl’s git diff shows your uncommitted changes only: use git diff, or git diff --staged.',
   },
+  levels: {
+    l1: {
+      title: 'Level 1: Where am I?',
+      report: 'A teammate says the brief is somewhere in the projects folder. Find it and stand in the folder that holds it.',
+      goals: ['You are in the folder that holds brief.md'],
+      hints: [
+        'The terminal always stands in one folder. Ask where you are, then look at what is in it.',
+        'ls lists what is in a folder. cd followed by a folder name steps into it, and cd .. steps back out. Keep looking until you see brief.md.',
+        'The brief is in projects, then website, then docs. One cd can take the whole path:',
+      ],
+      debrief:
+        'pwd tells you where you are, ls shows what is there, and cd moves you. Many terminal mistakes happen in the wrong folder, so check with pwd before any command that changes things.',
+      realWorld: [
+        'Open a terminal on your computer.',
+        'Type pwd to see which folder you are in.',
+        'Type ls to see what is inside it.',
+        'Use cd to step into a folder, and cd .. to step back out.',
+      ],
+    },
+    l2: {
+      title: 'Level 2: Spring cleaning',
+      report: 'The new launch folder is messy and has no notes. Tidy it and leave notes the team can read.',
+      goals: [
+        'A notes folder exists',
+        'notes/README.md says what the folder is for',
+        'A blank notes/todo.md is ready for tasks',
+        'ideas.txt is inside notes',
+        'Only the current brief is left',
+      ],
+      hints: [
+        'Make the folder first, then the files inside it. Read both briefs before deleting anything: rm skips the bin, so there is no undo.',
+        'mkdir makes a folder, touch makes a blank file, echo "text" > file writes one, mv moves, rm deletes, cat reads.',
+        'brief.md says it was replaced, so it is the one to delete. Then:',
+      ],
+      powershellHints: [
+        'Make the folder first, then the files inside it. Read both briefs before deleting anything: rm skips the Recycle Bin, so there is no undo.',
+        'mkdir makes a folder, New-Item makes a blank file, echo "text" > file writes one, mv moves, rm deletes, cat reads.',
+        'brief.md says it was replaced, so it is the one to delete. Then:',
+      ],
+      debrief:
+        'You made a folder and files, wrote and moved one, and deleted the right brief after reading it. Deleting in a terminal is permanent, so read a file or list a folder before you remove it.',
+      realWorld: [
+        'In a practice folder, make a notes folder with mkdir notes.',
+        'Make a blank file with touch notes/todo.md.',
+        'Write a line with echo "My notes" > notes/README.md, then read it with cat.',
+        'Move a file with mv, and delete only a file you have just read.',
+      ],
+      powershellRealWorld: [
+        'In a practice folder, make a notes folder with mkdir notes.',
+        'Make a blank file with New-Item notes\\todo.md.',
+        'Write a line with echo "My notes" > notes\\README.md, then read it with cat.',
+        'Move a file with mv, and delete only a file you have just read.',
+      ],
+    },
+    l3: {
+      title: 'Level 3: Save point',
+      report: 'Your portfolio project has no history yet. Save a first version before anyone changes it.',
+      goals: ['The portfolio folder, and only that folder, is a git repository', 'A first commit saves every file in portfolio'],
+      hints: [
+        'Git tracks one project folder. Go into portfolio before you start, and check with pwd.',
+        'git init starts a repository in the folder you are in. git add picks the files to save, git commit saves them, and git status shows where you are at each step.',
+        'Step in, start the repository, stage everything, then commit with a message:',
+      ],
+      debrief:
+        'git init made a hidden .git folder: that is the repository. git add put the files in the staging area, and git commit saved them as a version you can go back to. Run git init in your home folder and git would try to track everything you own, so check pwd first.',
+      realWorld: [
+        'Make a practice folder with one file in it, and cd into it.',
+        'Tell git who you are, once per computer: git config --global user.name "Your Name" and git config --global user.email "you@example.com".',
+        'Run git init, then git add ., then git commit -m "First version".',
+        'Run git log to see your first commit.',
+      ],
+    },
+  },
   l6: {
     title: 'Level 6: Wrong branch',
     report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',

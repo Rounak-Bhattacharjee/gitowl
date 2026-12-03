@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import { gitCommands } from '../engine/git'
+import { execute, lineText, type ShellState } from '../engine/shell'
+import type { ShellId } from '../engine/types'
+import { goalStatus, isSolved, levels, type Level } from '.'
+
+const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
+const ERROR = /fatal|error|not recognized|no such|cannot|not found|not a git|usage:|is a placeholder/i
+
+/** Types each line in order. Returns the end state and every line of output that looks like an error. */
+function play(state: ShellState, lines: readonly string[]) {
+  const errors: string[] = []
+  for (const line of lines) {
+    const result = execute(state, line, gitCommands)
+    state = result.state
+    const text = result.output.map(lineText).join('\n')
+    if (ERROR.test(text)) errors.push(`${line} -> ${text}`)
+  }
+  return { state, errors }
+}
+
+const level = (id: number) => levels.find((each) => each.id === id)!
+const after = (level: Level, shell: ShellId, lines: readonly string[]) => play(level.start(shell), lines)
+
+/** Solving routes per level. More than one per level, so the checks judge the result, not the commands. */
+const routes: Record<number, (shell: ShellId) => string[][]> = {
+  1: () => [
+    ['cd projects/website/docs'],
+    ['ls', 'cd projects', 'ls', 'cd website', 'ls', 'cd docs'],
+    ['cd projects/app/docs', 'ls', 'cd ../../website/docs'],
+  ],
+  2: (shell) => {
+    const blank = shell === 'powershell' ? 'ni notes/todo.md' : 'touch notes/todo.md'
+    return [
+      ['cat brief.md', 'mkdir notes', 'echo "Team notes" > notes/README.md', blank, 'mv ideas.txt notes/', 'rm brief.md'],
+      ['mkdir notes', 'cd notes', blank.replace('notes/', ''), 'echo "Notes for launch" >> README.md', 'mv ../ideas.txt .', 'cd ..', 'rm brief.md'],
+      ['rm brief.md', 'mkdir notes', 'mv ideas.txt notes/ideas.txt', 'echo "Read me" > notes/README.md', 'echo "" > notes/todo.md'],
+    ]
+  },
+  3: () => [
+    ['cd portfolio', 'git init', 'git add index.html about.html style.css', 'git commit -m "Start"'],
+    ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
+  ],
+}
+
+/** Half-done or wrong routes, with the goals each one should leave unmet (false). */
+const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
+  1: () => [
+    { lines: ['cd projects/website'], goals: [false] },
+    { lines: ['cd projects/app/docs'], goals: [false] },
+  ],
+  2: (shell) => {
+    const blank = shell === 'powershell' ? 'New-Item notes/todo.md' : 'touch notes/todo.md'
+    const rest = ['mkdir notes', 'echo "Notes" > notes/README.md', blank, 'mv ideas.txt notes']
+    return [
+      // Deleted the current brief instead of the old one.
+      { lines: [...rest, 'rm brief-v2.md'], goals: [true, true, true, true, false] },
+      // Deleted both.
+      { lines: [...rest, 'rm brief.md brief-v2.md'], goals: [true, true, true, true, false] },
+      // Wrote tasks into the file that should stay blank, and left ideas.txt where it was.
+      { lines: ['mkdir notes', 'echo "x" > notes/README.md', 'echo "buy milk" > notes/todo.md', 'rm brief.md'], goals: [true, true, false, false, true] },
+      // An empty README is not a note.
+      { lines: ['mkdir notes', blank, blank.replace('todo', 'README')], goals: [true, false, true, false, false] },
+    ]
+  },
+  3: () => [
+    // git init in the home folder tracks everything, and portfolio never gets its own repository.
+    { lines: ['git init', 'git add .', 'git commit -m "Everything"'], goals: [false, false] },
+    // Right folder, but a repository was also started in home.
+    { lines: ['git init', 'cd portfolio', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, true] },
+    // Repository but no commit.
+    { lines: ['cd portfolio', 'git init', 'git add .'], goals: [true, false] },
+    // Only one file committed.
+    { lines: ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
+  ],
+}
+
+describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
+  it('has the text the screen needs', () => {
+    expect(lvl.report.split(/[.!?](\s|$)/).filter((part) => part?.trim()).length).toBeLessThanOrEqual(2)
+    expect(lvl.report.split(/\s+/).length).toBeLessThanOrEqual(25)
+    expect(lvl.debrief).not.toBe('')
+    expect(lvl.goals.length).toBeGreaterThan(0)
+    for (const shell of SHELLS) {
+      expect(lvl.hints(shell)).toHaveLength(3)
+      expect(lvl.chips(shell).length).toBeGreaterThan(0)
+      expect(lvl.realWorld(shell).length).toBeGreaterThan(0)
+    }
+  })
+
+  describe.each(SHELLS)('in %s', (shell) => {
+    it('starts with no goal met', () => {
+      expect(goalStatus(lvl, lvl.start(shell)).some(Boolean)).toBe(false)
+    })
+
+    it('starts fresh every time', () => {
+      const first = after(lvl, shell, routes[id](shell)[0]).state
+      expect(isSolved(lvl, first)).toBe(true)
+      expect(isSolved(lvl, lvl.start(shell))).toBe(false)
+    })
+
+    it.each(routes[id](shell).map((lines, index) => [index + 1, lines] as const))('route %i passes', (_, lines) => {
+      const { state, errors } = after(lvl, shell, lines)
+      expect(errors).toEqual([])
+      expect(goalStatus(lvl, state)).toEqual(lvl.goals.map(() => true))
+    })
+
+    it.each(wrong[id](shell).map((each) => [each.lines.join(' ; '), each] as const))('fails after: %s', (_, { lines, goals }) => {
+      expect(goalStatus(lvl, after(lvl, shell, lines).state)).toEqual(goals)
+    })
+
+    it('hints 1 and 2 run cleanly in order without giving the level away', () => {
+      const [first, second] = lvl.hints(shell)
+      const { state, errors } = after(lvl, shell, [...(first.commands ?? []), ...(second.commands ?? [])])
+      expect(errors).toEqual([])
+      expect(isSolved(lvl, state)).toBe(false)
+    })
+
+    it('hint 3 solves the level from the start', () => {
+      const { state, errors } = after(lvl, shell, lvl.hints(shell)[2].commands ?? [])
+      expect(errors).toEqual([])
+      expect(isSolved(lvl, state)).toBe(true)
+    })
+  })
+})
+
+describe('shell differences', () => {
+  it('L2: touch fails in PowerShell with the real error, and the hint and chip teach New-Item', () => {
+    const { state, errors } = after(level(2), 'powershell', ['mkdir notes', 'touch notes/todo.md'])
+    expect(errors.join('\n')).toContain('New-Item notes/todo.md')
+    expect(goalStatus(level(2), state)[2]).toBe(false)
+    expect(level(2).hints('powershell')[1].text).toContain('New-Item')
+    expect(level(2).chips('powershell')).toContain('New-Item ')
+    expect(level(2).chips('gitbash')).toContain('touch ')
+  })
+})
