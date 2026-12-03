@@ -1,5 +1,8 @@
 // In-memory file system. A Map keyed by absolute path, so odd names such as "__proto__" are just names.
-export type Entry = { kind: 'dir' } | { kind: 'file'; content: string }
+import type { Repo } from './git/model'
+
+/** `repo` is set only on a ".git" folder made by the simulated git. */
+export type Entry = { kind: 'dir'; repo?: Repo } | { kind: 'file'; content: string }
 export type FileSystem = ReadonlyMap<string, Entry>
 export type FsError = 'ENOENT' | 'EEXIST' | 'EISDIR' | 'ENOTDIR' | 'ENOTEMPTY' | 'EINVAL' | 'EBUSY'
 export type FsResult = { ok: true; fs: FileSystem } | { ok: false; error: FsError }

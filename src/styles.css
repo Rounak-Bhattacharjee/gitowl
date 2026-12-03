@@ -52,6 +52,8 @@ h3 { font-size: var(--text-sm); font-weight: var(--weight-bold); }
 .tone-hash { color: var(--terminal-hash); }
 .tone-head { color: var(--terminal-head); }
 .tone-ref { color: var(--terminal-ref); }
+.tone-staged { color: var(--terminal-staged); }
+.tone-unstaged { color: var(--terminal-unstaged); }
 .cursor { display: inline-block; inline-size: 1ch; block-size: 1lh; vertical-align: top; background: var(--terminal-fg); }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }

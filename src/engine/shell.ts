@@ -1,14 +1,15 @@
 import { strings } from '../strings'
 import { fileCommands, locate, touchHint, type Command, type CommandResult } from './commands'
 import { HOME, list, resolvePath, writeFile, type FileSystem } from './fs'
+import { createWorld, type GitWorld } from './git/model'
 import { parse, type Word } from './parse'
 import { profiles, type ShellProfile } from './profiles'
 import type { Line, ShellId } from './types'
 
-export type ShellState = { shell: ShellId; fs: FileSystem; cwd: string; previousCwd?: string }
+export type ShellState = { shell: ShellId; fs: FileSystem; cwd: string; previousCwd?: string; git: GitWorld }
 export type Execution = { state: ShellState; output: Line[]; clear?: boolean }
 
-export const createShell = (shell: ShellId, fs: FileSystem, cwd = HOME): ShellState => ({ shell, fs, cwd })
+export const createShell = (shell: ShellId, fs: FileSystem, cwd = HOME, git: GitWorld = createWorld()): ShellState => ({ shell, fs, cwd, git })
 
 export const lineText = (line: Line) => line.map((segment) => (typeof segment === 'string' ? segment : segment[1])).join('')
 
@@ -88,5 +89,5 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
 
   const cwd = result.cwd ?? state.cwd
   const previousCwd = result.cwd ? state.cwd : state.previousCwd
-  return { state: { ...state, fs, cwd, previousCwd }, output: [...errorLines(errors), ...output] }
+  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output] }
 }

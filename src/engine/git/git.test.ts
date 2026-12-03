@@ -1,0 +1,483 @@
+import { describe, expect, it } from 'vitest'
+import { complete } from '../complete'
+import { createFs, HOME } from '../fs'
+import { createSession, enter, setInput } from '../session'
+import { createShell, execute, lineText, type ShellState } from '../shell'
+import type { ShellId } from '../types'
+import { didYouMean, gitCommands } from '.'
+import { createWorld, findRepo, headId, promptBranch } from './model'
+
+const ROOT = `${HOME}/signup`
+const URL = 'https://github.com/you/signup.git'
+const tree = { 'signup/index.html': '<h1>Hi</h1>\n', 'signup/style.css': 'body {}\n', 'signup/notes.md': 'todo\n' }
+const start = (shell: ShellId = 'gitbash', signedIn = true) => createShell(shell, createFs(tree), ROOT, createWorld([URL], signedIn))
+
+/** Runs lines in order; returns the final state and the last output as text. */
+function run(state: ShellState, ...lines: string[]) {
+  let text: string[] = []
+  for (const line of lines) {
+    const result = execute(state, line, gitCommands)
+    state = result.state
+    text = result.output.map(lineText)
+  }
+  return { state, text }
+}
+const repoOf = (state: ShellState) => findRepo(state.fs, state.cwd)!.repo
+const file = (state: ShellState, path: string) => {
+  const entry = state.fs.get(`${ROOT}/${path}`)
+  return entry?.kind === 'file' ? entry.content : undefined
+}
+const message = (state: ShellState, rev = 'HEAD') => {
+  const repo = repoOf(state)
+  const id = rev === 'HEAD' ? headId(repo) : repo.branches.get(rev)
+  return id && state.git.commits.get(id)!.message
+}
+
+const committed = () => run(start(), 'git init', 'git add .', 'git commit -m "Initial page"').state
+/** Level 6: two commits on main by mistake. */
+const wrongBranch = () =>
+  run(
+    committed(),
+    'echo "form {}" >> style.css',
+    'git commit -am "Add signup styles"',
+    'echo "<form></form>" >> index.html',
+    'git commit -am "Add signup form"',
+  ).state
+
+describe('outside a repository', () => {
+  it('git commands need a repository, except init', () => {
+    for (const line of ['git status', 'git log', 'git add .', 'git push']) {
+      expect(run(start(), line).text).toEqual(['fatal: not a git repository (or any of the parent directories): .git'])
+    }
+  })
+
+  it('git and git --version work anywhere', () => {
+    expect(run(start(), 'git --version').text).toEqual(['git version 2.47.1.windows.1'])
+    expect(run(start('zsh'), 'git --version').text).toEqual(['git version 2.47.1'])
+    expect(run(start(), 'git').text[0]).toContain('usage: git')
+  })
+})
+
+describe('did-you-mean', () => {
+  it.each([
+    ['stauts', 'status'],
+    ['comit', 'commit'],
+    ['swich', 'switch'],
+  ])('git %s suggests %s', (typo, fix) => {
+    expect(run(committed(), `git ${typo}`).text).toEqual([`git: '${typo}' is not a git command. See 'git --help'.`, '', 'The most similar command is', `\t${fix}`])
+  })
+
+  it('lists ties, and stays quiet when nothing is close', () => {
+    expect(didYouMean('psuh')).toEqual(['push'])
+    expect(run(committed(), 'git banana').text).toEqual(["git: 'banana' is not a git command. See 'git --help'."])
+  })
+
+  it('names real git commands that gitowl leaves out', () => {
+    expect(run(committed(), 'git rebase main').text[0]).toContain('doesn’t simulate it yet')
+  })
+})
+
+describe('git init', () => {
+  it('makes a repository, and says so again on a second run', () => {
+    const first = run(start(), 'git init')
+    expect(first.text).toEqual(['Initialized empty Git repository in C:/Users/you/signup/.git/'])
+    expect(run(first.state, 'git init').text).toEqual(['Reinitialized existing Git repository in C:/Users/you/signup/.git/'])
+    expect(run(start('zsh'), 'git init').text).toEqual(['Initialized empty Git repository in /Users/you/signup/.git/'])
+  })
+
+  it('can make a new folder and choose the branch name', () => {
+    const done = run(start(), 'git init -b trunk shop', 'cd shop', 'git status')
+    expect(done.text[0]).toBe('On branch trunk')
+  })
+
+  it('shows up in ls -a', () => {
+    expect(run(start(), 'git init', 'ls -a').text[0]).toContain('.git/')
+  })
+})
+
+describe('git status and git add', () => {
+  it('starts with everything untracked', () => {
+    expect(run(start(), 'git init', 'git status').text).toEqual([
+      'On branch main',
+      '',
+      'No commits yet',
+      '',
+      'Untracked files:',
+      '  (use "git add <file>..." to include in what will be committed)',
+      '\tindex.html',
+      '\tnotes.md',
+      '\tstyle.css',
+      '',
+      'nothing added to commit but untracked files present (use "git add" to track)',
+    ])
+  })
+
+  it('shows staged, unstaged and untracked changes, relative to the current folder', () => {
+    const state = run(committed(), 'echo x >> index.html', 'echo y >> style.css', 'git add style.css', 'mkdir docs', 'touch docs/a.md', 'cd docs').state
+    expect(run(state, 'git status').text).toEqual([
+      'On branch main',
+      'Changes to be committed:',
+      '  (use "git restore --staged <file>..." to unstage)',
+      '\tmodified:   ../style.css',
+      '',
+      'Changes not staged for commit:',
+      '  (use "git add <file>..." to update what will be committed)',
+      '  (use "git restore <file>..." to discard changes in working directory)',
+      '\tmodified:   ../index.html',
+      '',
+      'Untracked files:',
+      '  (use "git add <file>..." to include in what will be committed)',
+      '\t./',
+      '',
+    ])
+  })
+
+  it('says the tree is clean after a commit', () => {
+    expect(run(committed(), 'git status').text).toEqual(['On branch main', 'nothing to commit, working tree clean'])
+  })
+
+  it('colours staged green and unstaged red', () => {
+    const output = execute(run(committed(), 'echo x >> index.html').state, 'git status', gitCommands).output
+    expect(output.find((line) => lineText(line).includes('modified'))).toContainEqual(['unstaged', 'modified:   index.html'])
+  })
+
+  it('stages a deletion and a rename', () => {
+    const state = run(committed(), 'rm notes.md', 'mv style.css main.css', 'git add -A').state
+    const text = run(state, 'git status').text
+    expect(text).toContain('\tdeleted:    notes.md')
+    expect(text).toContain('\trenamed:    style.css -> main.css')
+  })
+
+  it('explains add errors', () => {
+    expect(run(committed(), 'git add').text[0]).toBe('Nothing specified, nothing added.')
+    expect(run(committed(), 'git add nope.txt').text).toEqual(["fatal: pathspec 'nope.txt' did not match any files"])
+    expect(run(committed(), 'git add ../elsewhere').text[0]).toContain('is outside repository')
+    expect(run(committed(), 'git add --everything').text[0]).toBe("error: unknown option `everything'")
+  })
+
+  it('accepts Windows paths in PowerShell', () => {
+    const state = run(start('powershell'), 'git init', 'mkdir docs', 'echo hi > docs\\a.md', 'git add .\\docs\\a.md').state
+    expect(repoOf(state).index.has('docs/a.md')).toBe(true)
+  })
+})
+
+describe('git commit', () => {
+  it('prints the real summary for the first commit', () => {
+    expect(run(start(), 'git init', 'git add index.html notes.md', 'git commit -m "Initial page"').text).toMatchObject([
+      expect.stringMatching(/^\[main \(root-commit\) [0-9a-f]{7}\] Initial page$/),
+      ' 2 files changed, 2 insertions(+)',
+      ' create mode 100644 index.html',
+      ' create mode 100644 notes.md',
+    ])
+  })
+
+  it('commits only what is staged', () => {
+    const state = run(committed(), 'echo a >> index.html', 'echo b >> style.css', 'echo c >> notes.md', 'git add index.html style.css', 'git commit -m "Two files"').state
+    expect(run(state, 'git status').text).toContain('\tmodified:   notes.md')
+    expect(run(state, 'git diff --staged').text).toEqual([])
+  })
+
+  it('handles the common mistakes', () => {
+    expect(run(committed(), 'git commit -m "Nothing"').text).toEqual(['On branch main', 'nothing to commit, working tree clean'])
+    expect(run(start(), 'git init', 'git commit -m "Empty"').text).toContain('Initial commit')
+    expect(run(committed(), 'echo x >> notes.md', 'git commit -am').text).toEqual(["error: switch `m' requires a value"])
+    expect(run(committed(), 'echo x >> notes.md', 'git add .', 'git commit').text[0]).toContain('text editor')
+    expect(run(committed(), 'echo x >> notes.md', 'git add .', 'git commit "Fix"').text).toEqual(["error: pathspec 'Fix' did not match any file(s) known to git"])
+    expect(run(committed(), 'echo x >> notes.md', 'git add .', 'git commit -m ""').text).toEqual(['Aborting commit due to an empty commit message.'])
+  })
+})
+
+describe('git diff', () => {
+  it('shows unstaged changes, then staged ones with --staged', () => {
+    const state = run(committed(), 'echo "<p>Join</p>" >> index.html').state
+    const unstaged = [
+      'diff --git a/index.html b/index.html',
+      expect.stringMatching(/^index [0-9a-f]{7}\.\.[0-9a-f]{7} 100644$/),
+      '--- a/index.html',
+      '+++ b/index.html',
+      '@@ -1 +1,2 @@',
+      ' <h1>Hi</h1>',
+      '+<p>Join</p>',
+    ]
+    expect(run(state, 'git diff').text).toMatchObject(unstaged)
+    expect(run(state, 'git diff --staged').text).toEqual([])
+    const staged = run(state, 'git add index.html')
+    expect(run(staged.state, 'git diff').text).toEqual([])
+    expect(run(staged.state, 'git diff --cached').text).toMatchObject(unstaged)
+  })
+
+  it('limits to a file, and explains a wrong name', () => {
+    const state = run(committed(), 'echo x >> index.html', 'echo y >> notes.md').state
+    expect(run(state, 'git diff notes.md').text[0]).toBe('diff --git a/notes.md b/notes.md')
+    expect(run(state, 'git diff nope').text[0]).toBe("fatal: ambiguous argument 'nope': unknown revision or path not in the working tree.")
+  })
+})
+
+describe('git log', () => {
+  it('lists commits newest first with HEAD and branch labels', () => {
+    const text = run(wrongBranch(), 'git log --oneline').text
+    expect(text).toHaveLength(3)
+    expect(text[0]).toMatch(/^[0-9a-f]{7} \(HEAD -> main\) Add signup form$/)
+    expect(text[2]).toMatch(/^[0-9a-f]{7} Initial page$/)
+  })
+
+  it('prints the long form and limits with -n', () => {
+    const text = run(wrongBranch(), 'git log -1').text
+    expect(text[0]).toMatch(/^commit [0-9a-f]{40} \(HEAD -> main\)$/)
+    expect(text.slice(1)).toEqual(['Author: you <you@example.com>', 'Date:   Thu Dec 3 18:02:00 2026 +0000', '', '    Add signup form'])
+  })
+
+  it('explains an empty repository and a bad name', () => {
+    expect(run(start(), 'git init', 'git log').text).toEqual(["fatal: your current branch 'main' does not have any commits yet"])
+    expect(run(committed(), 'git log nope').text[0]).toContain("ambiguous argument 'nope'")
+  })
+})
+
+describe('git restore and git reset', () => {
+  it('restore --staged unstages and keeps the edit', () => {
+    const state = run(committed(), 'echo x >> notes.md', 'git add notes.md', 'git restore --staged notes.md').state
+    expect(repoOf(state).index.get('notes.md')).toBe('todo\n')
+    expect(file(state, 'notes.md')).toBe('todo\nx\n')
+  })
+
+  it('restore without --staged throws the edit away', () => {
+    expect(file(run(committed(), 'echo x >> notes.md', 'git restore notes.md').state, 'notes.md')).toBe('todo\n')
+    expect(run(committed(), 'git restore nope.md').text).toEqual(["error: pathspec 'nope.md' did not match any file(s) known to git"])
+    expect(run(committed(), 'git restore').text).toEqual(['fatal: you must specify path(s) to restore'])
+  })
+
+  it('reset unstages a file, as git status used to suggest', () => {
+    const done = run(committed(), 'echo x >> notes.md', 'git add notes.md', 'git reset notes.md')
+    expect(done.text).toEqual(['Unstaged changes after reset:', 'M\tnotes.md'])
+    expect(repoOf(done.state).index.get('notes.md')).toBe('todo\n')
+  })
+
+  it('reset --hard moves the branch back and rewrites the files', () => {
+    const done = run(wrongBranch(), 'git reset --hard HEAD~2')
+    expect(done.text).toEqual([expect.stringMatching(/^HEAD is now at [0-9a-f]{7} Initial page$/)])
+    expect(file(done.state, 'index.html')).toBe('<h1>Hi</h1>\n')
+    expect(run(done.state, 'git status').text).toEqual(['On branch main', 'nothing to commit, working tree clean'])
+  })
+
+  it('reset --soft keeps the changes staged', () => {
+    const state = run(wrongBranch(), 'git reset --soft HEAD~1').state
+    expect(message(state)).toBe('Add signup styles')
+    expect(run(state, 'git status').text).toContain('\tmodified:   index.html')
+  })
+
+  it('explains going back too far', () => {
+    expect(run(committed(), 'git reset --hard HEAD~1').text[0]).toBe("fatal: ambiguous argument 'HEAD~1': unknown revision or path not in the working tree.")
+    expect(run(committed(), 'git reset --hard notes.md').text).toEqual(['fatal: Cannot do hard reset with paths.'])
+  })
+})
+
+describe('git branch', () => {
+  it('creates, lists and colours the current branch', () => {
+    const done = run(committed(), 'git branch signup', 'git branch')
+    expect(done.text).toEqual(['  signup', '* main'].sort((a, b) => a.slice(2).localeCompare(b.slice(2))))
+    expect(execute(done.state, 'git branch', gitCommands).output).toContainEqual([['staged', '* main']])
+  })
+
+  it('handles the common mistakes', () => {
+    expect(run(committed(), 'git branch main').text).toEqual(["fatal: a branch named 'main' already exists"])
+    expect(run(committed(), 'git branch "my branch"').text[0]).toBe("fatal: 'my branch' is not a valid branch name")
+    expect(run(start(), 'git init', 'git branch signup').text).toEqual(["fatal: not a valid object name: 'main'"])
+    expect(run(committed(), 'git branch -d main').text).toEqual(["error: cannot delete branch 'main' used by worktree at 'C:/Users/you/signup'"])
+    expect(run(committed(), 'git branch -d nope').text).toEqual(["error: branch 'nope' not found"])
+  })
+
+  it('refuses to delete unmerged work unless asked twice', () => {
+    const state = run(committed(), 'git switch -c draft', 'echo x >> notes.md', 'git commit -am "Draft"', 'git switch main').state
+    expect(run(state, 'git branch -d draft').text[0]).toBe("error: the branch 'draft' is not fully merged")
+    expect(run(state, 'git branch -D draft').text).toEqual([expect.stringMatching(/^Deleted branch draft \(was [0-9a-f]{7}\)\.$/)])
+  })
+
+  it('renames with -M, even before the first commit (GitHub’s setup steps)', () => {
+    expect(run(start(), 'git init -b master', 'git branch -M main', 'git status').text[0]).toBe('On branch main')
+    expect(run(committed(), 'git branch -m trunk', 'git branch --show-current').text).toEqual(['trunk'])
+  })
+
+  it('moves a branch with -f', () => {
+    const state = run(wrongBranch(), 'git switch -c signup', 'git branch -f main HEAD~2').state
+    expect(message(state, 'main')).toBe('Initial page')
+    expect(run(wrongBranch(), 'git branch -f main HEAD~2').text[0]).toBe("fatal: cannot force update branch 'main' used by worktree at 'C:/Users/you/signup'")
+  })
+})
+
+describe('git switch and git checkout', () => {
+  it('switches branches and rewrites the files', () => {
+    const state = run(committed(), 'git switch -c feature', 'echo x >> notes.md', 'git commit -am "Note"').state
+    const back = run(state, 'git switch main')
+    expect(back.text).toEqual(["Switched to branch 'main'"])
+    expect(file(back.state, 'notes.md')).toBe('todo\n')
+    expect(run(back.state, 'git switch main').text).toEqual(["Already on 'main'"])
+  })
+
+  it('checkout -b and checkout NAME do the same as switch', () => {
+    expect(run(committed(), 'git checkout -b feature').text).toEqual(["Switched to a new branch 'feature'"])
+    expect(run(committed(), 'git branch feature', 'git checkout feature').text).toEqual(["Switched to branch 'feature'"])
+  })
+
+  it('carries uncommitted changes along', () => {
+    const done = run(committed(), 'echo x >> notes.md', 'git switch -c feature')
+    expect(done.text).toEqual(['M\tnotes.md', "Switched to a new branch 'feature'"])
+    expect(file(done.state, 'notes.md')).toBe('todo\nx\n')
+  })
+
+  it('refuses to overwrite uncommitted changes', () => {
+    const state = run(committed(), 'git switch -c feature', 'echo x >> notes.md', 'git commit -am "Note"', 'git switch main', 'echo y >> notes.md').state
+    expect(run(state, 'git switch feature').text).toEqual([
+      'error: Your local changes to the following files would be overwritten by checkout:',
+      '\tnotes.md',
+      'Please commit your changes or stash them before you switch branches.',
+      'Aborting',
+    ])
+  })
+
+  it('handles the common mistakes', () => {
+    expect(run(committed(), 'git switch nope').text).toEqual(['fatal: invalid reference: nope'])
+    expect(run(committed(), 'git switch').text).toEqual(['fatal: missing branch or commit argument'])
+    expect(run(committed(), 'git switch -c main').text).toEqual(["fatal: a branch named 'main' already exists"])
+    expect(run(committed(), 'git checkout nope').text).toEqual(["error: pathspec 'nope' did not match any file(s) known to git"])
+    expect(run(committed(), 'git checkout notes.md').text[0]).toContain('for branches only')
+    expect(run(committed(), 'git checkout -- notes.md').text[0]).toContain('for branches only')
+  })
+})
+
+describe('git merge', () => {
+  const feature = () => run(committed(), 'git switch -c feature', 'echo "<form></form>" >> index.html', 'git commit -am "Add form"', 'git switch main').state
+
+  it('fast-forwards when main has not moved', () => {
+    const done = run(feature(), 'git merge feature')
+    expect(done.text).toMatchObject([
+      expect.stringMatching(/^Updating [0-9a-f]{7}\.\.[0-9a-f]{7}$/),
+      'Fast-forward',
+      ' index.html | 1 +',
+      ' 1 file changed, 1 insertion(+)',
+    ])
+    expect(message(done.state)).toBe('Add form')
+    expect(run(done.state, 'git merge feature').text).toEqual(['Already up to date.'])
+  })
+
+  it('makes a merge commit when both branches moved', () => {
+    const state = run(feature(), 'echo x >> notes.md', 'git commit -am "Note"').state
+    const done = run(state, 'git merge feature')
+    expect(done.text).toContain("Merge made by the 'ort' strategy.")
+    expect(message(done.state)).toBe("Merge branch 'feature'")
+    expect(file(done.state, 'index.html')).toBe('<h1>Hi</h1>\n<form></form>\n')
+    expect(file(done.state, 'notes.md')).toBe('todo\nx\n')
+  })
+
+  it('handles the common mistakes', () => {
+    expect(run(feature(), 'git merge nope').text).toEqual(['merge: nope - not something we can merge'])
+    expect(run(feature(), 'git merge').text).toEqual(['fatal: No remote for the current branch.'])
+    const both = run(feature(), 'echo y >> index.html', 'git commit -am "Other"').state
+    expect(run(both, 'git merge feature').text[0]).toContain('merge conflict')
+    expect(run(both, 'git merge --ff-only feature').text.at(-1)).toBe('fatal: Not possible to fast-forward, aborting.')
+  })
+})
+
+describe('git remote and git push', () => {
+  const linked = (lines: string[] = []) => run(committed(), `git remote add origin ${URL}`, ...lines).state
+
+  it('adds, lists and removes remotes', () => {
+    expect(run(linked(), 'git remote -v').text).toEqual([`origin\t${URL} (fetch)`, `origin\t${URL} (push)`])
+    expect(run(linked(), `git remote add origin ${URL}`).text).toEqual(['error: remote origin already exists.'])
+    expect(run(linked(), 'git remote remove origin', 'git remote').text).toEqual([])
+    expect(run(linked(), 'git remote remove nope').text).toEqual(["error: No such remote: 'nope'"])
+    expect(run(committed(), 'git remote add origin <repository-url>').text[0]).toContain('is a placeholder')
+  })
+
+  it('pushes a branch and sets its upstream', () => {
+    const done = run(linked(), 'git push -u origin main')
+    expect(done.text.slice(-3)).toEqual([`To ${URL}`, ' * [new branch]      main -> main', "branch 'main' set up to track 'origin/main'."])
+    expect(done.state.git.servers.get('github.com/you/signup')!.get('main')).toBe(headId(repoOf(done.state)))
+    expect(repoOf(done.state).upstream.get('main')).toEqual({ remote: 'origin', branch: 'main' })
+    expect(run(done.state, 'git status').text[1]).toBe("Your branch is up to date with 'origin/main'.")
+    expect(run(done.state, 'git push').text).toEqual(['Everything up-to-date'])
+  })
+
+  it('links to a pull request for a new branch', () => {
+    const done = run(linked(['git push -u origin main', 'git switch -c signup']), 'git push -u origin signup')
+    expect(done.text).toContain("remote: Create a pull request for 'signup' on GitHub by visiting:")
+    expect(run(done.state, 'git log --oneline -1').text[0]).toContain('(HEAD -> signup, origin/signup, origin/main, main)')
+  })
+
+  it('shows ahead and behind, then pushes the new commit', () => {
+    const state = run(linked(['git push -u origin main', 'echo x >> notes.md', 'git commit -am "Note"']), 'git status').state
+    expect(run(state, 'git status').text[1]).toBe("Your branch is ahead of 'origin/main' by 1 commit.")
+    expect(run(state, 'git push').text.at(-1)).toMatch(/^ {3}[0-9a-f]{7}\.\.[0-9a-f]{7} {2}main -> main$/)
+  })
+
+  it('explains the common mistakes', () => {
+    expect(run(committed(), 'git push').text[0]).toBe('fatal: No configured push destination.')
+    expect(run(linked(), 'git push').text[0]).toBe('fatal: The current branch main has no upstream branch.')
+    expect(run(linked(), 'git push').text).toContain('    git push --set-upstream origin main')
+    expect(run(linked(), 'git push orign main').text[0]).toBe("fatal: 'orign' does not appear to be a git repository")
+    expect(run(linked(), 'git push origin nope').text).toEqual(['error: src refspec nope does not match any', `error: failed to push some refs to '${URL}'`])
+    const empty = run(start(), 'git init', `git remote add origin ${URL}`, 'git push -u origin main')
+    expect(empty.text[0]).toBe('error: src refspec main does not match any')
+    const wrong = run(committed(), 'git remote add origin https://github.com/you/sigunp.git', 'git push -u origin main')
+    expect(wrong.text).toEqual(['remote: Repository not found.', "fatal: repository 'https://github.com/you/sigunp.git/' not found"])
+  })
+
+  it('fails with an auth error when not signed in', () => {
+    const state = run(start('gitbash', false), 'git init', 'git add .', 'git commit -m "Initial page"', `git remote add origin ${URL}`).state
+    expect(run(state, 'git push -u origin main').text[1]).toBe(`fatal: Authentication failed for '${URL}/'`)
+    expect(repoOf(run(state, 'git push -u origin main').state).upstream.size).toBe(0)
+  })
+
+  it('rejects a push when the remote has other work', () => {
+    const state = run(linked(['git push -u origin main', 'git reset --hard HEAD', 'echo a >> notes.md', 'git commit -am "Mine"'])).state
+    const remoteAhead = { ...state.git, servers: new Map([['github.com/you/signup', new Map([['main', [...state.git.commits.keys()].find((id) => state.git.commits.get(id)!.message === 'Initial page')!]])]]) }
+    const other = run({ ...state, git: remoteAhead }, 'git switch -c other HEAD~1', 'echo b >> notes.md', 'git commit -am "Theirs"', 'git push origin other:main', 'git switch main').state
+    const done = run(other, 'git push')
+    expect(done.text.find((line) => line.includes('[rejected]'))).toBeDefined()
+    expect(done.text).toContain(`error: failed to push some refs to '${URL}'`)
+  })
+})
+
+describe('the level 6 rescue', () => {
+  it('passes by branching, then resetting main', () => {
+    const state = run(wrongBranch(), 'git branch signup', 'git reset --hard HEAD~2').state
+    expect(message(state, 'main')).toBe('Initial page')
+    expect(message(state, 'signup')).toBe('Add signup form')
+  })
+
+  it('passes by switching, then moving main', () => {
+    const state = run(wrongBranch(), 'git switch -c signup', 'git branch -f main HEAD~2').state
+    expect(message(state, 'main')).toBe('Initial page')
+    expect(message(state, 'signup')).toBe('Add signup form')
+  })
+})
+
+describe('prompt branch and Tab completion', () => {
+  it('Git Bash shows the branch only inside a repository', () => {
+    let session = createSession(start())
+    session = enter(setInput(session, 'git init'), gitCommands)
+    session = enter(setInput(session, 'git switch -c signup'), gitCommands)
+    session = enter(setInput(session, 'pwd'), gitCommands)
+    const screen = session.scrollback.map(lineText)
+    expect(screen[0]).toBe('you@PC MINGW64 ~/signup')
+    expect(screen[3]).toBe('you@PC MINGW64 ~/signup (main)')
+    expect(screen.at(-3)).toBe('you@PC MINGW64 ~/signup (signup)')
+  })
+
+  it('shows a detached HEAD the way git-prompt does', () => {
+    const state = committed()
+    const repo = repoOf(state)
+    const fs = new Map(state.fs).set(`${ROOT}/.git`, { kind: 'dir', repo: { ...repo, head: { detached: headId(repo)! } } })
+    expect(promptBranch(fs, ROOT)).toMatch(/^\([0-9a-f]{7}\.\.\.\)$/)
+  })
+
+  it('completes branch and remote names', () => {
+    const state = run(committed(), 'git branch signup', `git remote add origin ${URL}`).state
+    const tab = (input: string) => complete(state, input, input.length).input
+    expect(tab('git sw')).toBe('git switch ')
+    expect(tab('git switch si')).toBe('git switch signup ')
+    expect(tab('git merge si')).toBe('git merge signup ')
+    expect(tab('git push -u or')).toBe('git push -u origin ')
+    expect(tab('git push origin ma')).toBe('git push origin main ')
+    expect(tab('git remote re')).toBe('git remote remove ')
+  })
+})

@@ -1,12 +1,21 @@
-// Tab completion: command names first, then file and folder names.
+// Tab completion: command names first, then git subcommands, branch and remote names, then file and folder names.
 import { locate } from './commands'
 import { list, joinPath } from './fs'
+import { GIT_SUBCOMMANDS } from './git'
+import { repoNames } from './git/model'
 import { profiles } from './profiles'
 import type { ShellState } from './shell'
 
 export type Completion = { input: string; cursor: number; choices: string[] }
 
-const GIT_SUBCOMMANDS = ['add', 'branch', 'checkout', 'commit', 'diff', 'init', 'log', 'merge', 'push', 'remote', 'reset', 'restore', 'status', 'switch']
+const TAKES_BRANCH = ['switch', 'checkout', 'merge', 'branch', 'reset', 'log', 'push']
+const REMOTE_ACTIONS = ['add', 'get-url', 'remove', 'set-url']
+
+/** The first word after "git push" (options aside), or the name after "git remote remove". */
+function wantsRemote(earlier: string[]) {
+  if (earlier[1] === 'push') return earlier.slice(2).every((word) => word.startsWith('-'))
+  return earlier[1] === 'remote' && earlier.length === 3 && ['remove', 'rm', 'set-url', 'get-url'].includes(earlier[2])
+}
 
 function commonPrefix(names: string[]) {
   let prefix = names[0] ?? ''
@@ -14,7 +23,7 @@ function commonPrefix(names: string[]) {
   return prefix
 }
 
-export function complete(state: ShellState, input: string, cursor: number, branches: string[] = []): Completion {
+export function complete(state: ShellState, input: string, cursor: number): Completion {
   const profile = profiles[state.shell]
   const before = input.slice(0, cursor)
   // A word may contain escaped spaces, such as My\ notes.
@@ -31,6 +40,8 @@ export function complete(state: ShellState, input: string, cursor: number, branc
     if (!fragment) return unchanged
     candidates = words(profile.commands)
   } else if (earlier[0] === 'git' && earlier.length === 1) candidates = words(GIT_SUBCOMMANDS)
+  else if (earlier[0] === 'git' && earlier[1] === 'remote' && earlier.length === 2) candidates = words(REMOTE_ACTIONS)
+  else if (earlier[0] === 'git' && wantsRemote(earlier)) candidates = words(repoNames(state.fs, state.cwd).remotes)
   else {
     const cut = Math.max(fragment.lastIndexOf('/'), profile.id === 'powershell' ? fragment.lastIndexOf('\\') : -1)
     prefix = fragment.slice(0, cut + 1)
@@ -39,7 +50,10 @@ export function complete(state: ShellState, input: string, cursor: number, branc
     candidates = list(state.fs, folder)
       .filter((name) => rest.startsWith('.') || !name.startsWith('.'))
       .map((name) => ({ name, end: state.fs.get(joinPath(folder, name))!.kind === 'dir' ? profile.separator : ' ' }))
-    if (earlier[0] === 'git' && ['switch', 'checkout', 'merge', 'branch', 'reset'].includes(earlier[1])) candidates.push(...words(branches))
+    if (earlier[0] === 'git' && TAKES_BRANCH.includes(earlier[1]) && !prefix) {
+      const taken = new Set(candidates.map((candidate) => candidate.name))
+      candidates.push(...words(repoNames(state.fs, state.cwd).branches.filter((name) => !taken.has(name))))
+    }
   }
 
   const rest = fragment.slice(prefix.length)

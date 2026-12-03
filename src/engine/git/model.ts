@@ -1,0 +1,168 @@
+// The simulated git data. A repository lives inside its ".git" folder entry, so moving or deleting
+// the folder moves or deletes the repository. Commits and servers are shared by the whole world.
+import { joinPath, list, parentOf, type FileSystem } from '../fs'
+
+/** Path relative to the repository root, then content. */
+export type Tree = ReadonlyMap<string, string>
+
+export type Commit = { id: string; parents: string[]; message: string; time: number; tree: Tree }
+
+export type Head = { branch: string } | { detached: string }
+
+export type Repo = {
+  head: Head
+  branches: ReadonlyMap<string, string>
+  index: Tree
+  remotes: ReadonlyMap<string, string>
+  /** Remote-tracking refs such as "origin/main". */
+  tracking: ReadonlyMap<string, string>
+  upstream: ReadonlyMap<string, { remote: string; branch: string }>
+}
+
+export type GitWorld = {
+  commits: ReadonlyMap<string, Commit>
+  /** Fake hosted repositories, keyed by `serverKey(url)`. Value: branch name to commit id. */
+  servers: ReadonlyMap<string, ReadonlyMap<string, string>>
+  signedIn: boolean
+}
+
+export const createWorld = (remoteUrls: string[] = [], signedIn = true): GitWorld => ({
+  commits: new Map(),
+  servers: new Map(remoteUrls.map((url) => [serverKey(url)!, new Map<string, string>()])),
+  signedIn,
+})
+
+/** HTTPS and SSH addresses of a hosted repository point at the same place. */
+export function serverKey(url: string): string | undefined {
+  const match = /^(?:https:\/\/|git@|ssh:\/\/git@)([\w.-]+\.\w+)[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(url)
+  return match ? `${match[1]}/${match[2]}/${match[3]}`.toLowerCase() : undefined
+}
+
+export const emptyRepo = (branch = 'main'): Repo => ({
+  head: { branch },
+  branches: new Map(),
+  index: new Map(),
+  remotes: new Map(),
+  tracking: new Map(),
+  upstream: new Map(),
+})
+
+export type Found = { root: string; repo: Repo }
+
+/** The repository containing this folder, looking upwards as git does. */
+export function findRepo(fs: FileSystem, cwd: string): Found | undefined {
+  for (let dir = cwd; ; dir = parentOf(dir)) {
+    const entry = fs.get(joinPath(dir, '.git'))
+    if (entry?.kind === 'dir' && entry.repo) return { root: dir, repo: entry.repo }
+    if (dir === '/') return undefined
+  }
+}
+
+export const saveRepo = (fs: FileSystem, root: string, repo: Repo): FileSystem =>
+  new Map(fs).set(joinPath(root, '.git'), { kind: 'dir', repo })
+
+export const headId = (repo: Repo): string | undefined =>
+  'branch' in repo.head ? repo.branches.get(repo.head.branch) : repo.head.detached
+
+export const treeOf = (world: GitWorld, id: string | undefined): Tree => (id ? world.commits.get(id)!.tree : new Map())
+
+export const short = (id: string) => id.slice(0, 7)
+
+/** First line of a commit message. */
+export const subject = (commit: Commit) => commit.message.split('\n')[0]
+
+/** What the Git Bash prompt shows in brackets. */
+export function promptBranch(fs: FileSystem, cwd: string): string | undefined {
+  const found = findRepo(fs, cwd)
+  if (!found) return undefined
+  const { head } = found.repo
+  return 'branch' in head ? head.branch : `(${short(head.detached)}...)`
+}
+
+export function repoNames(fs: FileSystem, cwd: string): { branches: string[]; remotes: string[] } {
+  const repo = findRepo(fs, cwd)?.repo
+  if (!repo) return { branches: [], remotes: [] }
+  return { branches: [...repo.branches.keys()].sort(), remotes: [...repo.remotes.keys()].sort() }
+}
+
+/** Every file under the repository root, except ".git" and nested repositories. */
+export function workingTree(fs: FileSystem, root: string): Map<string, string> {
+  const files = new Map<string, string>()
+  const walk = (dir: string, prefix: string) => {
+    for (const name of list(fs, dir)) {
+      if (name === '.git') continue
+      const path = joinPath(dir, name)
+      const entry = fs.get(path)!
+      if (entry.kind === 'file') files.set(prefix + name, entry.content)
+      else if (!fs.has(joinPath(path, '.git'))) walk(path, `${prefix}${name}/`)
+    }
+  }
+  walk(root, '')
+  return files
+}
+
+/** FNV-1a over five seeds: a stable, made-up 40 character id. Not cryptography. */
+function hash(text: string): string {
+  let id = ''
+  for (let seed = 0; seed < 5; seed++) {
+    let value = (0x811c9dc5 ^ (seed * 0x9e3779b1)) >>> 0
+    for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 0x01000193) >>> 0
+    id += value.toString(16).padStart(8, '0')
+  }
+  return id
+}
+
+export const blobId = (content: string | undefined) => (content === undefined ? '0000000' : short(hash(`blob ${content}`)))
+
+export function addCommit(world: GitWorld, parents: string[], message: string, tree: Tree): { world: GitWorld; id: string } {
+  const time = world.commits.size
+  const id = hash(JSON.stringify([parents, message, time, [...tree].sort()]))
+  return { id, world: { ...world, commits: new Map(world.commits).set(id, { id, parents, message, time, tree }) } }
+}
+
+/** The commit and everything before it. */
+export function ancestors(world: GitWorld, id: string | undefined): Set<string> {
+  const seen = new Set<string>()
+  const queue = id ? [id] : []
+  while (queue.length) {
+    const next = queue.pop()!
+    if (seen.has(next)) continue
+    seen.add(next)
+    queue.push(...world.commits.get(next)!.parents)
+  }
+  return seen
+}
+
+export const newestFirst = (world: GitWorld, ids: Iterable<string>) =>
+  [...ids].map((id) => world.commits.get(id)!).sort((a, b) => b.time - a.time)
+
+export function mergeBase(world: GitWorld, a: string, b: string): string | undefined {
+  const mine = ancestors(world, a)
+  return newestFirst(world, ancestors(world, b)).find((commit) => mine.has(commit.id))?.id
+}
+
+/** How many commits each side has that the other does not. */
+export function aheadBehind(world: GitWorld, local: string, other: string) {
+  const mine = ancestors(world, local)
+  const theirs = ancestors(world, other)
+  return { ahead: [...mine].filter((id) => !theirs.has(id)).length, behind: [...theirs].filter((id) => !mine.has(id)).length }
+}
+
+/** Branch, remote-tracking name, HEAD, HEAD~2, HEAD^ or a commit id of at least four characters. */
+export function resolveRev(world: GitWorld, repo: Repo, rev: string): string | undefined {
+  const match = /^(.+?)((?:[~^]\d*)*)$/.exec(rev)
+  if (!match) return undefined
+  const [, name, steps] = match
+  let id = name === 'HEAD' || name === '@' ? headId(repo) : (repo.branches.get(name) ?? repo.tracking.get(name))
+  if (!id && /^[0-9a-f]{4,40}$/.test(name)) {
+    const matches = [...world.commits.keys()].filter((key) => key.startsWith(name))
+    if (matches.length === 1) id = matches[0]
+  }
+  for (const [, kind, count] of steps.matchAll(/([~^])(\d*)/g)) {
+    const n = count === '' ? 1 : Number(count)
+    if (kind === '^') {
+      if (n > 0) id = id && world.commits.get(id)!.parents[n - 1]
+    } else for (let i = 0; i < n && id; i++) id = world.commits.get(id)!.parents[0]
+  }
+  return id
+}

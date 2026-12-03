@@ -1,6 +1,7 @@
 // File commands. Each one returns what to print and what changed.
 import { strings } from '../strings'
 import { HOME, joinPath, list, lookup, makeDir, move, nameOf, remove, resolvePath, writeFile, type FileSystem } from './fs'
+import type { GitWorld } from './git/model'
 import type { FileCommand, ShellProfile } from './profiles'
 import type { Line } from './types'
 
@@ -8,6 +9,8 @@ export type CommandContext = {
   fs: FileSystem
   cwd: string
   previousCwd?: string
+  /** Commits and fake hosted repositories, shared by every repository in the level. */
+  git: GitWorld
   profile: ShellProfile
   /** The command as typed, lower-cased in PowerShell. */
   name: string
@@ -18,6 +21,7 @@ export type CommandResult = {
   out?: Line[]
   errors?: string[]
   fs?: FileSystem
+  git?: GitWorld
   cwd?: string
   clear?: boolean
 }
