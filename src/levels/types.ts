@@ -12,6 +12,8 @@ export type Goal = {
   keep?: boolean
 }
 
+export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
+
 export type Level = {
   id: number
   chapter: number
@@ -31,6 +33,10 @@ export type Level = {
   welcome: string
   /** What hint 1 lights up in the picture: an absolute path, "zone:working|staging|commits", or "branch:<name>". */
   focus?: (state: ShellState) => string | undefined
+  /** Hint 1 in words that fit where the player stands right now. Falls back to the first hint's text. */
+  nudge?: (state: ShellState) => string
+  /** A new idea this level introduces: a short card opens with the level. */
+  concept?: ConceptId
   /** "Do it for real" steps on the player's own machine. */
   realWorld: (shell: ShellId) => readonly string[]
 }

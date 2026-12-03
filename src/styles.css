@@ -150,6 +150,15 @@ code { font-family: var(--font-mono); font-variant-ligatures: none; }
 .hint-item:not(.is-latest) { border-block-start: var(--border-width) solid var(--line); padding-block-start: var(--space-2); font-size: var(--text-sm); }
 .hint-commands { margin-block-start: var(--space-2); background: var(--terminal-bg); color: var(--terminal-fg); border-radius: var(--space-1); padding: var(--space-3); font: var(--text-sm)/var(--leading) var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* concept card: a new idea, in three sentences and a picture */
+.concept { display: grid; gap: var(--space-2); border: var(--border-width-strong) solid var(--magenta); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); }
+.concept h3 { font-size: var(--text-md); }
+.concept p { max-inline-size: 60ch; }
+.concept-terminal { background: var(--terminal-bg); color: var(--terminal-fg); border-radius: var(--space-1); padding: var(--space-3); font: var(--text-sm)/var(--leading) var(--font-mono); }
+.concept-flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.concept-flow code { font-weight: var(--weight-regular); color: var(--terminal-prompt-branch); }
+.concept-link { padding: 0; text-align: start; }
+
 /* do it for real */
 .real { border-block-start: var(--border-width) solid var(--line); }
 .real summary { display: list-item; min-block-size: var(--target-min); padding-block: var(--space-3); font-weight: var(--weight-bold); cursor: pointer; }

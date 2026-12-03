@@ -25,9 +25,9 @@ const after = (level: Level, shell: ShellId, lines: readonly string[]) => play(l
 /** Solving routes per level. More than one per level, so the checks judge the result, not the commands. */
 const routes: Record<number, (shell: ShellId) => string[][]> = {
   1: () => [
-    ['cd projects/website/docs'],
-    ['ls', 'cd projects', 'ls', 'cd website', 'ls', 'cd docs'],
-    ['cd projects/app/docs', 'ls', 'cd ../../website/docs'],
+    ['cd projects/juniper-bakery/docs'],
+    ['ls', 'cd projects', 'ls', 'cd juniper-bakery', 'ls', 'cd docs'],
+    ['cd projects/studio-site/docs', 'ls', 'cd ../../juniper-bakery/docs'],
   ],
   2: (shell) => {
     const blank = shell === 'powershell' ? 'ni notes/todo.md' : 'touch notes/todo.md'
@@ -38,13 +38,13 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ]
   },
   3: () => [
-    ['cd portfolio', 'git init', 'git add index.html about.html style.css', 'git commit -m "Start"'],
-    ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
+    ['cd projects/juniper-bakery', 'git init', 'git add index.html style.css menu.js brief-v2.md notes', 'git commit -m "Start"'],
+    ['cd projects', 'cd juniper-bakery', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
   ],
   4: () => [
-    ['git status', 'git diff', 'git add index.html style.css', 'git commit -m "Add cart link"'],
-    ['git add .', 'git restore --staged cart.js', 'git diff --staged', 'git commit -m "Add cart link"'],
-    ['git add index.html', 'git commit -m "Add cart link"', 'git add style.css', 'git commit -m "Style the cart link"'],
+    ['git status', 'git diff', 'git add index.html style.css', 'git commit -m "Add menu link"'],
+    ['git add .', 'git restore --staged menu.js', 'git diff --staged', 'git commit -m "Add menu link"'],
+    ['git add index.html', 'git commit -m "Add menu link"', 'git add style.css', 'git commit -m "Style the menu link"'],
   ],
   5: () => [
     ['git branch pricing', 'git switch pricing', 'git add .', 'git commit -m "Add pricing"'],
@@ -63,8 +63,8 @@ const startStatus: Record<number, boolean[]> = { 5: [false, true] }
 /** Half-done or wrong routes, with the goals each one should leave unmet (false). */
 const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
   1: () => [
-    { lines: ['cd projects/website'], goals: [false] },
-    { lines: ['cd projects/app/docs'], goals: [false] },
+    { lines: ['cd projects/juniper-bakery'], goals: [false] },
+    { lines: ['cd projects/studio-site/docs'], goals: [false] },
   ],
   2: (shell) => {
     const blank = shell === 'powershell' ? 'New-Item notes/todo.md' : 'touch notes/todo.md'
@@ -81,14 +81,16 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     ]
   },
   3: () => [
-    // git init in the home folder tracks everything, and portfolio never gets its own repository.
+    // git init in the home folder tracks everything, and the project never gets its own repository.
     { lines: ['git init', 'git add .', 'git commit -m "Everything"'], goals: [false, false] },
     // Right folder, but a repository was also started in home.
-    { lines: ['git init', 'cd portfolio', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, true] },
+    { lines: ['git init', 'cd projects/juniper-bakery', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, true] },
+    // A repository in projects, one level too high.
+    { lines: ['cd projects', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, false] },
     // Repository but no commit.
-    { lines: ['cd portfolio', 'git init', 'git add .'], goals: [true, false] },
+    { lines: ['cd projects/juniper-bakery', 'git init', 'git add .'], goals: [true, false] },
     // Only one file committed.
-    { lines: ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
+    { lines: ['cd projects/juniper-bakery', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
   ],
   4: () => [
     // Everything committed, unfinished line included.
@@ -97,7 +99,7 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Only one of the two finished files.
     { lines: ['git add index.html', 'git commit -m "Link"'], goals: [false, true] },
     // Right commit, but the unfinished work was thrown away.
-    { lines: ['git add index.html style.css', 'git commit -m "Cart"', 'git restore cart.js'], goals: [true, false] },
+    { lines: ['git add index.html style.css', 'git commit -m "Cart"', 'git restore menu.js'], goals: [true, false] },
   ],
   5: () => [
     // Committed straight onto main.
@@ -157,6 +159,16 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
       const { state, errors } = after(lvl, shell, [...(first.commands ?? []), ...(second.commands ?? [])])
       expect(errors).toEqual([])
       expect(isSolved(lvl, state)).toBe(false)
+    })
+
+    it('hint 1 fits where the player stands: at the start, after each wrong route, and once solved', () => {
+      const nudge = lvl.nudge
+      if (!nudge) throw new Error('every level has a state-aware hint 1')
+      const states = [lvl.start(shell), ...wrong[id](shell).map(({ lines }) => after(lvl, shell, lines).state), after(lvl, shell, routes[id](shell)[0]).state]
+      const said = states.map((state) => nudge(state))
+      for (const text of said) expect(text.length).toBeGreaterThan(20)
+      // A wrong route never gets the same words as a fresh start: the hint has noticed something.
+      expect(new Set(said).size).toBeGreaterThan(1)
     })
 
     it('hint 3 solves the level from the start', () => {

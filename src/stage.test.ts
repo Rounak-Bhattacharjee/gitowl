@@ -60,8 +60,8 @@ describe('L5 keep rule', () => {
 describe('what changed', () => {
   it('names moves, new files and folders', () => {
     const stage = type(createStage(level(2), 'gitbash'), 'mkdir notes')
-    expect(stage.changed).toEqual(['New folder: ~/launch/notes'])
-    expect(type(stage, 'cd notes').changed).toEqual(['You moved to ~/launch/notes.'])
+    expect(stage.changed).toEqual(['New folder: ~/projects/juniper-bakery/notes'])
+    expect(type(stage, 'cd notes').changed).toEqual(['You moved to ~/projects/juniper-bakery/notes.'])
   })
 
   it('names staging, commits and new branches', () => {
@@ -103,30 +103,31 @@ describe('visual panel', () => {
     expect(tree.here).toBe(true)
     expect(tree.children.map((child) => child.name)).toEqual(['Desktop', 'Downloads', 'projects'])
     expect(find(tree, 'projects')!.open).toBe(false)
-    expect(find(tree, 'website')).toBeUndefined()
+    expect(find(tree, 'juniper-bakery')).toBeUndefined()
   })
 
   it('moves "you are here" on cd and opens only the folders on the way', () => {
-    const tree = folder(type(createStage(level(1), 'gitbash'), 'cd projects/website'))
+    const tree = folder(type(createStage(level(1), 'gitbash'), 'cd projects/juniper-bakery'))
     expect(tree.here).toBe(false)
-    expect(find(tree, 'website')!.here).toBe(true)
-    expect(find(tree, 'website')!.open).toBe(true)
-    expect(find(tree, 'app')!.open).toBe(false)
+    expect(find(tree, 'juniper-bakery')!.here).toBe(true)
+    expect(find(tree, 'juniper-bakery')!.open).toBe(true)
+    expect(find(tree, 'studio-site')!.open).toBe(false)
     expect(find(tree, 'docs')!.dir).toBe(true)
   })
 
   it('marks what the last command made or changed', () => {
     const stage = type(createStage(level(2), 'gitbash'), 'mkdir notes', 'mv ideas.txt notes')
-    expect(stage.fresh).toEqual(['/Users/you/launch/notes/ideas.txt'])
+    expect(stage.fresh).toEqual(['/Users/you/projects/juniper-bakery/notes/ideas.txt'])
   })
 
   it('moves files between the three git zones', () => {
     let stage = createStage(level(4), 'gitbash')
-    expect(repo(stage).working).toEqual([
-      { path: 'cart.js', kind: 'modified' },
+    expect(repo(stage).working.filter((file) => file.kind !== 'clean')).toEqual([
       { path: 'index.html', kind: 'modified' },
+      { path: 'menu.js', kind: 'modified' },
       { path: 'style.css', kind: 'modified' },
     ])
+    expect(repo(stage).working).toContainEqual({ path: 'notes/README.md', kind: 'clean' })
     stage = type(stage, 'git add index.html')
     expect(repo(stage).staged).toEqual([{ path: 'index.html', kind: 'modified' }])
     expect(repo(stage).working.find((file) => file.path === 'index.html')!.kind).toBe('clean')
@@ -143,24 +144,30 @@ describe('visual panel', () => {
   it('draws L6 history once, with a fork row after the fix', () => {
     const start = createStage(level(6), 'gitbash')
     const before = repo(start)
-    expect(before.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 0]])
-    expect(before.lanes).toEqual([{ branch: 'main', head: true, row: 0, tip: { col: 2, row: 0 } }])
-    const fixed = repo(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])))
-    expect(fixed.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 1], [2, 1]])
-    expect(fixed.edges).toContainEqual({ from: { col: 0, row: 0 }, to: { col: 1, row: 1 } })
-    expect(fixed.lanes.map((lane) => [lane.branch, lane.tip])).toEqual([
-      ['main', { col: 0, row: 0 }],
-      [expect.any(String), { col: 2, row: 1 }],
+    // First version, menu, pricing (its own branch), then the two newsletter commits on main.
+    expect(before.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 1], [3, 0], [4, 0]])
+    expect(before.lanes.map((lane) => [lane.branch, lane.head, lane.tip])).toEqual([
+      ['main', true, { col: 4, row: 0 }],
+      ['pricing', false, { col: 2, row: 1 }],
     ])
-    expect(repoSummary(fixed)).toBe('2 branches, 3 commits, HEAD on main, clean')
+    const fixed = repo(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])))
+    expect(fixed.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 2], [3, 1], [4, 1]])
+    expect(fixed.edges).toContainEqual({ from: { col: 1, row: 0 }, to: { col: 3, row: 1 } })
+    expect(fixed.lanes.map((lane) => [lane.branch, lane.tip])).toEqual([
+      ['main', { col: 1, row: 0 }],
+      ['newsletter', { col: 4, row: 1 }],
+      ['pricing', { col: 2, row: 2 }],
+    ])
+    expect(repoSummary(fixed)).toBe('3 branches, 5 commits, HEAD on main, clean')
   })
 
   it('lights a spot in the picture once a hint is shown', () => {
     const l1 = createStage(level(1), 'gitbash')
     expect(hintFocus(l1)).toBeUndefined()
     expect(hintFocus(showHint(l1))).toBe('/Users/you/projects')
-    expect(hintFocus(showHint(type(l1, 'cd projects/app')))).toBe('/Users/you/projects/website')
-    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:staging')
+    expect(hintFocus(showHint(type(l1, 'cd projects/studio-site')))).toBe('/Users/you/projects/juniper-bakery')
+    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:working')
+    expect(hintFocus(showHint(type(createStage(level(4), 'gitbash'), 'git add .')))).toBe('zone:staging')
     for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash')))).toBeTruthy()
   })
 })

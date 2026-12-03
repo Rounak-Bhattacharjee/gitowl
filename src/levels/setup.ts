@@ -2,6 +2,7 @@
 import { createFs, HOME, joinPath } from '../engine/fs'
 import { gitCommands } from '../engine/git'
 import { ancestors, createWorld, headId, newestFirst, subject, treeOf, workingTree, type Repo } from '../engine/git/model'
+import { profiles } from '../engine/profiles'
 import { createShell, execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
 
@@ -75,3 +76,12 @@ export function stepToward(state: ShellState, target: string): string | undefine
 /** First lines of the messages of a commit and everything before it, newest first. */
 export const subjects = (state: ShellState, id: string | undefined) =>
   newestFirst(state.git, ancestors(state.git, id)).map(subject)
+
+/** Paths as the player reads them: "~/launch" in Git Bash and zsh, "C:\Users\you\launch" in PowerShell. */
+export function showPath(shell: ShellId, path: string): string {
+  if (shell === 'powershell') return profiles.powershell.showPath(path)
+  return path === HOME || path.startsWith(`${HOME}/`) ? `~${path.slice(HOME.length)}` : profiles[shell].showPath(path)
+}
+
+/** Where the player stands, as they read it. */
+export const where = (state: ShellState) => showPath(state.shell, state.cwd)

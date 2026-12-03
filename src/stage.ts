@@ -5,11 +5,11 @@ import { gitCommands } from './engine/git'
 import { inspect } from './engine/git/local'
 import { sameTree } from './engine/git/diff'
 import { ancestors, findRepo, newestFirst, short, subject, type Repo } from './engine/git/model'
-import { profiles } from './engine/profiles'
 import { createSession, enter, promptLines, type Session } from './engine/session'
 import { lineText, type ShellState } from './engine/shell'
 import type { ShellId } from './engine/types'
 import { goalStatus, type Level } from './levels'
+import { showPath } from './levels/setup'
 import { strings } from './strings'
 
 export type Stage = {
@@ -73,11 +73,7 @@ export function splitGoals(stage: Stage) {
   return { tasks: rows.filter((row) => !row.keep), keeps: rows.filter((row) => row.keep) }
 }
 
-/** Paths as the player reads them: "~/launch" in Git Bash and zsh, "C:\Users\you\launch" in PowerShell. */
-export function showPath(shell: ShellId, path: string): string {
-  if (shell === 'powershell') return profiles.powershell.showPath(path)
-  return path === HOME || path.startsWith(`${HOME}/`) ? `~${path.slice(HOME.length)}` : profiles[shell].showPath(path)
-}
+export { showPath }
 
 // ---- What changed ----
 

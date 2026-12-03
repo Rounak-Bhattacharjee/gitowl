@@ -33,10 +33,13 @@ type Props = {
   checked?: 'clear' | 'open'
   onCheck: () => void
   onNext?: () => void
+  /** The level's concept card title, to reopen it. */
+  concept?: string
+  onConcept: () => void
 }
 
 /** The level's story, its goals and Check it, in one band above the terminal and the picture. */
-export function Mission({ id, title, report, tasks, keeps, debrief, checked, onCheck, onNext }: Props) {
+export function Mission({ id, title, report, tasks, keeps, debrief, checked, onCheck, onNext, concept, onConcept }: Props) {
   const [open, setOpen] = useState(false)
   const text = strings.story
   const done = tasks.filter((task) => task.met).length
@@ -48,6 +51,11 @@ export function Mission({ id, title, report, tasks, keeps, debrief, checked, onC
       <div className="mission-head">
         <p className="mission-level">{strings.mission.level(id)}</p>
         <h1 id="mission-title">{title.replace(/^Level \d+: /, '')}</h1>
+        {concept && (
+          <button type="button" className="text-button concept-link" onClick={onConcept}>
+            {concept}
+          </button>
+        )}
       </div>
       <button type="button" className="mission-toggle" aria-expanded={expanded} aria-controls="mission-body" onClick={() => setOpen(!open)}>
         <span className="mission-short">{report}</span>

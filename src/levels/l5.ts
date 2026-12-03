@@ -1,12 +1,19 @@
-// Level 5: commit new work on a branch and leave main alone.
+// Level 5: the AI assistant drafted a pricing page. Commit it on a new branch and leave main alone.
+import { findRepo, treeOf } from '../engine/git/model'
 import { strings } from '../strings'
-import { build, HOME, repoAt, subjects } from './setup'
-import { treeOf } from '../engine/git/model'
+import { build, repoAt, subjects } from './setup'
+import { FIRST, history, MENU, SITE, siteFiles } from './story'
 import type { Level } from './types'
 
 const text = strings.levels.l5
-const ROOT = `${HOME}/studio`
-export const PRICING = '<h1>Pricing</h1>\n<p>Free for students.</p>\n'
+const ROOT = SITE
+export const PRICING = '<h1>Pricing</h1>\n<p>Bread box: 12 a week.</p>\n'
+const MAIN = [MENU, FIRST].join('\n')
+
+const onBranch = (state: Parameters<NonNullable<Level['nudge']>>[0]) => {
+  const head = findRepo(state.fs, ROOT)?.repo.head
+  return head && 'branch' in head ? head.branch : undefined
+}
 
 export const l5: Level = {
   id: 5,
@@ -15,14 +22,14 @@ export const l5: Level = {
   report: text.report,
   welcome: text.welcome,
   debrief: text.debrief,
+  concept: 'branch',
   start: (shell) =>
-    build(shell, { 'studio/index.html': '<h1>Studio</h1>\n' }, ROOT, [
-      'git init',
-      'git add .',
-      'git commit -m "Home page"',
+    build(shell, siteFiles(), ROOT, [
+      ...history.first,
+      ...history.menu,
       // The assistant's draft: a new, untracked file.
       'echo "<h1>Pricing</h1>" > pricing.html',
-      'echo "<p>Free for students.</p>" >> pricing.html',
+      'echo "<p>Bread box: 12 a week.</p>" >> pricing.html',
     ]),
   goals: [
     {
@@ -37,18 +44,24 @@ export const l5: Level = {
       text: text.goals[1],
       keep: true,
       check: (state) => {
-        const repo = repoAt(state, ROOT)
-        const main = repo?.branches.get('main')
-        return !!main && subjects(state, main).join('\n') === 'Home page'
+        const main = repoAt(state, ROOT)?.branches.get('main')
+        return !!main && subjects(state, main).join('\n') === MAIN
       },
     },
   ],
   hints: () => [
     { text: text.hints[0], commands: ['git status', 'git branch'] },
-    { text: text.hints[1], commands: ['git switch -c pricing-page'] },
-    { text: text.hints[2], commands: ['git switch -c pricing-page', 'git add pricing.html', 'git commit -m "Add pricing page"'] },
+    { text: text.hints[1], commands: ['git switch -c pricing'] },
+    { text: text.hints[2], commands: ['git switch -c pricing', 'git add pricing.html', 'git commit -m "Add pricing page"'] },
   ],
+  nudge: (state) => {
+    const [saved, kept] = l5.goals.map((goal) => goal.check(state))
+    if (!kept) return text.nudges.broken
+    if (saved) return text.nudges.done
+    const branch = onBranch(state)
+    return branch === 'main' || !branch ? text.nudges.onMain : text.nudges.onBranch(branch)
+  },
+  focus: (state) => (onBranch(state) === 'main' ? 'branch:main' : 'zone:working'),
   chips: () => ['git status', 'git branch', 'git switch -c ', 'git add ', 'git commit -m ""', 'git log --oneline --all'],
-  focus: () => 'branch:main',
   realWorld: () => text.realWorld,
 }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import type { Hint } from '../levels'
+import type { ConceptId, Hint } from '../levels'
 import type { FileChip, Point, RepoView, TreeNode } from '../stage'
 import { strings } from '../strings'
+import { ConceptCard } from './ConceptCard'
 import { HintPanel } from './HintPanel'
 
 type Repo = Extract<RepoView, { kind: 'repo' }>
@@ -165,19 +166,23 @@ type Props = {
   fresh: readonly string[]
   focus?: string
   hints: readonly Hint[]
+  nudge?: string
   hintsShown: number
+  /** Set while the level's concept card is open. */
+  concept?: ConceptId
+  onCloseConcept: () => void
   hintOpen: boolean
   onHint: () => void
   onCloseHint: () => void
 }
 
 /** A live picture of the files and the repository, beside the terminal. Hints appear here and light up the part that matters. */
-export function Visual({ view, summary, changed, started, fresh, focus, hints, hintsShown, hintOpen, onHint, onCloseHint }: Props) {
+export function Visual({ view, summary, changed, started, fresh, focus, hints, nudge, hintsShown, concept, onCloseConcept, hintOpen, onHint, onCloseHint }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const text = strings.visual
   const left = 3 - hintsShown
   const freshSet = new Set(fresh)
-  const open = sheetOpen || hintOpen
+  const open = sheetOpen || hintOpen || !!concept
 
   return (
     <aside
@@ -205,7 +210,8 @@ export function Visual({ view, summary, changed, started, fresh, focus, hints, h
       </div>
       <p className="visual-summary">{summary}</p>
       <div id="visual-body" className="visual-body">
-        {hintOpen && <HintPanel hints={hints} shown={hintsShown} onClose={onCloseHint} />}
+        {concept && <ConceptCard id={concept} onClose={onCloseConcept} />}
+        {hintOpen && <HintPanel hints={hints} shown={hintsShown} nudge={nudge} onClose={onCloseHint} />}
         {view.kind === 'folder' ? (
           <div className="folder-map">
             <ul role="list">

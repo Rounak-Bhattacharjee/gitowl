@@ -15,6 +15,8 @@ export function App() {
   const [index, setIndex] = useState(0)
   const [stage, setStage] = useState<Stage>(() => createStage(levels[0], shell))
   const [hintOpen, setHintOpen] = useState(false)
+  // A level that brings in a new idea opens with its concept card.
+  const [conceptOpen, setConceptOpen] = useState(!!levels[0].concept)
   // Bumped to hand focus back to the terminal after a button.
   const [focusKey, setFocusKey] = useState(0)
   const refocus = () => setFocusKey((key) => key + 1)
@@ -29,6 +31,7 @@ export function App() {
     setIndex(next)
     setStage(createStage(levels[next], shell))
     setHintOpen(false)
+    setConceptOpen(!!levels[next].concept)
     refocus()
   }
 
@@ -46,6 +49,8 @@ export function App() {
         checked={stage.checked}
         onCheck={() => setStage(check)}
         onNext={isLast ? undefined : () => pick(index + 1)}
+        concept={level.concept && strings.concepts[level.concept].title}
+        onConcept={() => setConceptOpen(true)}
       />
       <main className="stage">
         <Terminal
@@ -69,11 +74,18 @@ export function App() {
           fresh={stage.fresh}
           focus={hintFocus(stage)}
           hints={level.hints(shell)}
+          nudge={level.nudge?.(stage.session.shell)}
+          concept={conceptOpen ? level.concept : undefined}
+          onCloseConcept={() => {
+            setConceptOpen(false)
+            refocus()
+          }}
           hintsShown={stage.hintsShown}
           hintOpen={hintOpen && stage.hintsShown > 0}
           onHint={() => {
             setStage(showHint)
             setHintOpen(true)
+            setConceptOpen(false)
           }}
           onCloseHint={() => {
             setHintOpen(false)

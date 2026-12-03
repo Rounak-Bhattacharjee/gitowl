@@ -129,19 +129,59 @@ export const strings = {
     checkoutBranches: 'gitowl uses git checkout for branches only. To undo changes to a file, use git restore <file>.',
     diffRevision: 'gitowl’s git diff shows your uncommitted changes only: use git diff, or git diff --staged.',
   },
+  concepts: {
+    close: 'Got it',
+    terminal: {
+      title: 'What is a terminal?',
+      body: [
+        'A terminal is a window where you type commands instead of clicking.',
+        'It always stands in one folder, like an open folder in Finder or File Explorer.',
+        'You type a command, press Enter, and it answers with text.',
+      ],
+    },
+    git: {
+      title: 'What is git?',
+      body: [
+        'git keeps a history of one project folder: every version you choose to save.',
+        'Each saved version is a commit. You can look back at it, or go back to it.',
+        'The history lives in a hidden .git folder inside the project.',
+      ],
+    },
+    staging: {
+      title: 'What is the staging area?',
+      body: [
+        'Before a commit, you pick what goes into it. That pick is the staging area.',
+        'git add puts a file in. git commit saves everything in it as one version.',
+        'Anything you did not add stays in your folder, unsaved but safe.',
+      ],
+    },
+    branch: {
+      title: 'What is a branch?',
+      body: [
+        'A branch is a separate line of history, so you can work without touching main.',
+        'The team ships main. New work lives on its own branch until it is ready.',
+        'HEAD shows the branch you are on: new commits go there.',
+      ],
+    },
+  },
   levels: {
     l1: {
       title: 'Level 1: Where am I?',
-      report: 'A teammate says the brief is somewhere in the projects folder. Find it and stand in the folder that holds it.',
-      welcome: 'Welcome to Git Bash. Type pwd and press Enter to see where you are.',
+      report: 'Day one at the studio. Mia says the Juniper Bakery brief is somewhere in projects: find it and stand in its folder.',
+      welcome: 'Welcome to the terminal. Type pwd and press Enter to see where you are.',
       goals: ['You are in the folder that holds brief.md'],
       hints: [
-        'The terminal always stands in one folder. Ask where you are, then look at what is in it.',
-        'ls lists what is in a folder. cd followed by a folder name steps into it, and cd .. steps back out. Keep looking until you see brief.md.',
-        'The brief is in projects, then website, then docs. One cd can take the whole path:',
+        'The terminal always stands in one folder. pwd says which one, and ls lists what is in it.',
+        'cd and a folder name steps into it; cd .. steps back out. The brief sits in a docs folder inside the bakery project.',
+        'One cd can take the whole path:',
       ],
+      nudges: {
+        there: 'You are in the right folder. Press Check it.',
+        deeper: (here: string) => `You are in ${here}, on the way to the brief. Step into the lit folder, then use ls to look around.`,
+        wrongWay: (here: string) => `You are in ${here}, which is off the path. cd .. steps back out; the lit folder is the way to the brief.`,
+      },
       debrief:
-        'pwd tells you where you are, ls shows what is there, and cd moves you. Many terminal mistakes happen in the wrong folder, so check with pwd before any command that changes things.',
+        'pwd told you where you were, ls showed what was there, and cd moved you. Many terminal mistakes happen in the wrong folder, so check with pwd before any command that changes things.',
       realWorld: [
         'Open a terminal on your computer.',
         'Type pwd to see which folder you are in.',
@@ -150,9 +190,9 @@ export const strings = {
       ],
     },
     l2: {
-      title: 'Level 2: Spring cleaning',
-      report: 'The new launch folder is messy and has no notes. Tidy it and leave notes the team can read.',
-      welcome: 'Type ls and press Enter to see what is in this folder.',
+      title: 'Level 2: Tidy up',
+      report: 'Mia reviews the bakery folder this afternoon, and it is a mess. Tidy it into notes and keep only the current brief.',
+      welcome: 'You are in the bakery folder. Type ls to see what is in it.',
       goals: [
         'A notes folder exists',
         'notes/README.md says what the folder is for',
@@ -162,14 +202,25 @@ export const strings = {
       ],
       hints: [
         'Make the folder first, then the files inside it. Read both briefs before deleting anything: rm skips the bin, so there is no undo.',
-        'mkdir makes a folder, touch makes a blank file, echo "text" > file writes one, mv moves, rm deletes, cat reads.',
+        'mkdir notes makes the folder. touch notes/todo.md makes a blank file. echo "text" > notes/README.md writes one. mv moves a file, cat shows one, rm deletes one.',
         'brief.md says it was replaced, so it is the one to delete. Then:',
       ],
       powershellHints: [
         'Make the folder first, then the files inside it. Read both briefs before deleting anything: rm skips the Recycle Bin, so there is no undo.',
-        'mkdir makes a folder, New-Item makes a blank file, echo "text" > file writes one, mv moves, rm deletes, cat reads.',
+        'mkdir notes makes the folder. New-Item notes/todo.md makes a blank file. echo "text" > notes/README.md writes one. mv moves a file, cat shows one, rm deletes one.',
         'brief.md says it was replaced, so it is the one to delete. Then:',
       ],
+      nudges: {
+        away: (here: string) => `You are in ${here}. The mess is in the bakery folder: step back into it (it is lit).`,
+        done: 'Tidy. Press Check it.',
+        next: [
+          'First, a home for the notes: there is no notes folder yet. Which command makes a folder?',
+          'notes exists (lit). Now notes/README.md needs a line saying what the folder is for: echo can write that line.',
+          'README.md has text. todo.md should exist but stay blank: make an empty file, do not write into it.',
+          'ideas.txt is still loose in the project (lit). It belongs inside notes.',
+          'Two briefs are here. Read both with cat: one says it was replaced. Delete only that one.',
+        ],
+      },
       debrief:
         'You made a folder and files, wrote and moved one, and deleted the right brief after reading it. Deleting in a terminal is permanent, so read a file or list a folder before you remove it.',
       realWorld: [
@@ -187,14 +238,24 @@ export const strings = {
     },
     l3: {
       title: 'Level 3: Save point',
-      report: 'Your portfolio project has no history yet. Save a first version before anyone changes it.',
-      welcome: 'Type ls to look around. git status tells you whether a folder is a repository.',
-      goals: ['The portfolio folder, and only that folder, is a git repository', 'A first commit saves every file in portfolio'],
+      report: 'Mia wants a safe copy before the client sees anything. Make the bakery folder a git repository and save its first version.',
+      welcome: 'Back in your home folder. git status tells you whether a folder is a repository.',
+      goals: ['juniper-bakery, and only that folder, is a git repository', 'A first commit saves every file in the project'],
       hints: [
-        'Git tracks one project folder. Go into portfolio before you start, and check with pwd.',
-        'git init starts a repository in the folder you are in. git add picks the files to save, git commit saves them, and git status shows where you are at each step.',
-        'Step in, start the repository, stage everything, then commit with a message:',
+        'git tracks one project folder. Go into the bakery folder first, and check with pwd.',
+        'git init starts a repository in the folder you are in. git add . puts every file in the staging area. git commit -m "message" saves them as a version.',
+        'Step in, start the repository, stage everything, then commit:',
       ],
+      nudges: {
+        done: 'Saved. Press Check it.',
+        tooHigh: (folder: string) =>
+          `Careful: there is a repository in ${folder}, so git would track far more than the bakery site. Remove it with rm -rf .git in that folder, then start again in juniper-bakery.`,
+        away: (here: string) => `You are in ${here}. git should track only the bakery project, so step into that folder first (it is lit).`,
+        noRepo: 'You are in the bakery folder, but it is not a repository yet. Start one here, then check with git status.',
+        empty: 'The repository exists but is empty. Files go to the staging area first (lit), then into a commit.',
+        staged: 'Files are in the staging area. One more command saves them as the first version.',
+        partly: 'Some files are saved, but not all of them. Stage the rest and commit again.',
+      },
       debrief:
         'git init made a hidden .git folder: that is the repository. git add put the files in the staging area, and git commit saved them as a version you can go back to. Run git init in your home folder and git would try to track everything you own, so check pwd first.',
       realWorld: [
@@ -206,19 +267,24 @@ export const strings = {
     },
     l4: {
       title: 'Level 4: Not that one',
-      report: 'Three files changed, but one is not ready. Commit only the other two.',
-      welcome: 'Type git status to see which files changed.',
-      goals: [
-        'A new commit has the finished changes to index.html and style.css',
-        'The unfinished file stays out of the commit, and its edit is still in your folder',
-      ],
+      report: 'The menu link and its styles are done, but menu.js still has placeholder prices. Commit only the two finished files.',
+      welcome: 'Type git status to see which files changed since the first version.',
+      goals: ['A new commit has the finished index.html and style.css', 'menu.js stays out of the commit, and its edit is still in your folder'],
       hints: [
         'Look before you save. git status lists the changed files, and git diff shows the changed lines.',
-        'git add followed by file names stages only those files. git diff --staged shows what the commit will hold, and git restore --staged takes a file back out.',
-        'cart.js has the unfinished line. Stage the other two, then commit:',
+        'git add and a file name stages just that file. git diff --staged shows what the commit will hold, and git restore --staged takes a file back out.',
+        'Stage the two finished files, then commit:',
       ],
+      nudges: {
+        done: 'Done. Press Check it.',
+        lost: 'menu.js lost its unfinished edit, so that work is gone. Reset the level and keep it this time.',
+        wrongCommit: 'A commit was made. Run git status: if a finished file is still waiting, stage and commit it too. If menu.js went in, reset the level.',
+        menuStaged: 'menu.js is in the staging area (lit), but its prices are placeholders. Take it back out before you commit.',
+        ready: 'The two finished files are staged and menu.js is not. Save them as a commit.',
+        look: 'Three files changed (lit). git diff shows the lines: one file is not finished. Stage only the other two.',
+      },
       debrief:
-        'git add lets you choose what goes into each commit, so one commit holds one finished idea. git add . and git commit -a take everything, unfinished work included. Check git diff --staged before you commit.',
+        'git add let you choose what went into the commit, so it holds one finished idea. git add . and git commit -a take everything, unfinished work included. Check git diff --staged before you commit.',
       realWorld: [
         'In a practice repository, change two files.',
         'Run git status and git diff to see what changed.',
@@ -228,16 +294,22 @@ export const strings = {
     },
     l5: {
       title: 'Level 5: Side quest',
-      report: 'Your AI assistant drafted a pricing page. The team ships from main, so save it without touching main.',
-      welcome: 'Type git status to see your branch and the new file.',
-      goals: ['pricing.html is saved in a commit on a new branch', 'main stays untouched: only the “Home page” commit'],
+      report: 'The bakery wants a pricing page, and your AI assistant drafted one. Save it on a new branch so main stays ready to ship.',
+      welcome: 'Type git status to see your branch and the assistant’s draft.',
+      goals: ['pricing.html is saved in a commit on a new branch', 'main stays untouched: only “First version” and “Add menu link and styles”'],
       hints: [
         'A branch is a separate line of work. Make one before you commit. git status shows which branch you are on.',
-        'git switch -c and a name makes a branch and moves you onto it. git add and git commit then save the work there.',
+        'git switch -c and a name makes a branch and moves you onto it. git add and git commit then save the work there, not on main.',
         'Make the branch, then stage and commit the page on it:',
       ],
+      nudges: {
+        broken: 'main got a new commit, so the rule is broken. Reset the level and make a branch first.',
+        done: 'Saved on a branch, and main is untouched. Press Check it.',
+        onMain: 'You are on main (lit), the branch the team ships. Make a new branch before you commit the pricing page.',
+        onBranch: (branch: string) => `You are on ${branch}, not main. Now stage pricing.html and commit it here.`,
+      },
       debrief:
-        'Your commit went on a new branch, so main stayed exactly as the team ships it. Commit on main by mistake and everyone pulling main gets your draft. Check the branch in git status before every commit.',
+        'Your commit went on a new branch, so main stayed exactly as the team ships it. Commit on main by mistake and everyone who pulls main gets the draft. Check the branch in git status before every commit.',
       realWorld: [
         'In a practice repository, run git switch -c my-feature.',
         'Change a file, then git add and git commit it.',
@@ -247,14 +319,21 @@ export const strings = {
     },
     l6: {
       title: 'Level 6: Wrong branch',
-      report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',
-      welcome: 'Type git log --oneline to see what is on main.',
-      goals: ['Both signup commits are on a new branch', 'main is back at the “Initial page” commit, with no leftover changes'],
+      report: 'Your AI assistant committed the newsletter form straight to main. Nothing is pushed yet, so move it to its own branch.',
+      welcome: 'Type git log --oneline to see what landed on main.',
+      goals: ['Both newsletter commits are on a new branch', 'main is back at “Add menu link and styles”, with no leftover changes'],
       hints: [
-        'Look at the history first: git log --oneline shows which commits sit on main. Save the work on a branch before you move main.',
-        'git branch and a name makes a branch right where you are, without moving you. git reset --hard moves the current branch back and throws away uncommitted changes, so make the branch first.',
-        'Mark the work with a branch, then move main back two commits:',
+        'Look at the history first: git log --oneline shows which commits sit on main. Keep the work on a branch before you move main.',
+        'git branch and a name makes a branch where you are, without moving you. git reset --hard HEAD~2 moves the current branch back two commits and drops uncommitted changes.',
+        'Keep the work on a branch, then move main back two commits:',
       ],
+      nudges: {
+        done: 'Moved. Press Check it.',
+        start: 'main (lit) has two newsletter commits that should not be there. Give them a branch of their own first, so moving main loses nothing.',
+        lost: 'main moved back, but no branch kept the newsletter commits, so that work is lost. Reset the level and make the branch first.',
+        safe: 'The newsletter work is safe on its own branch. Now move main back two commits.',
+        leftovers: 'main is back, but the newsletter changes are still in your folder. A hard reset clears them.',
+      },
       debrief:
         'The new branch kept both commits, so moving main back lost nothing. This is safe only because nothing was pushed: once others have the commits, rewriting main breaks their copies. Make the branch before you reset.',
       realWorld: [
@@ -263,6 +342,15 @@ export const strings = {
         'Run git reset --hard HEAD~2 to move main back.',
         'Run git log --oneline --all to see the commits safe on rescue.',
       ],
+    },
+    // Story text for the levels built in engine step 5.
+    l7: {
+      title: 'Level 7: Ship it',
+      report: 'Mia approved the pricing page. Merge it into main before the bakery opens online.',
+    },
+    l8: {
+      title: 'Level 8: Launch day',
+      report: 'Launch day. Push your branch to the team’s repository so Mia can see it.',
     },
   },
 } as const

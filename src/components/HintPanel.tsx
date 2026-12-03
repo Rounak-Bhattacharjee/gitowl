@@ -1,8 +1,11 @@
 import type { Hint } from '../levels'
 import { strings } from '../strings'
 
-/** The hints shown so far, at the top of the picture. The owl appears here only, because it is giving the hint. */
-export function HintPanel({ hints, shown, onClose }: { hints: readonly Hint[]; shown: number; onClose: () => void }) {
+/**
+ * The hints shown so far, at the top of the picture. The owl appears here only, because it is giving the hint.
+ * `nudge` replaces hint 1's text with words about where the player stands right now.
+ */
+export function HintPanel({ hints, shown, nudge, onClose }: { hints: readonly Hint[]; shown: number; nudge?: string; onClose: () => void }) {
   if (!shown) return null
   const text = strings.hints
   return (
@@ -22,7 +25,7 @@ export function HintPanel({ hints, shown, onClose }: { hints: readonly Hint[]; s
           .reverse()
           .map(({ hint, index }) => (
             <div key={index} className={index === shown - 1 ? 'hint-item is-latest' : 'hint-item'}>
-              <p>{hint.text}</p>
+              <p>{index === 0 && nudge ? nudge : hint.text}</p>
               {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
               {index === 2 && hint.commands && <pre className="hint-commands">{hint.commands.join('\n')}</pre>}
             </div>

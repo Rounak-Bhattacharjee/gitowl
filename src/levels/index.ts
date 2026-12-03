@@ -7,7 +7,7 @@ import { l5 } from './l5'
 import { l6 } from './l6'
 import type { Level } from './types'
 
-export type { Goal, Hint, Level } from './types'
+export type { ConceptId, Goal, Hint, Level } from './types'
 
 export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6]
 
