@@ -23,13 +23,17 @@ export type Stage = {
   changed: string[]
   /** What the last command printed, for the screen-reader live region. */
   said: string
+  /** Paths the last command added or edited. */
+  fresh: string[]
   /** Set by Check it; cleared by the next command. */
   checked?: 'clear' | 'open'
 }
 
 export function createStage(level: Level, shell: ShellId): Stage {
   const state = level.start(shell)
-  return { level, session: createSession(state), goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '' }
+  // A real terminal often greets you; this line says what to try first.
+  const session = { ...createSession(state), scrollback: [[level.welcome]] }
+  return { level, session, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
 /** Enter: runs the typed line, then re-checks the goals against the files and repositories. */
@@ -43,9 +47,13 @@ export function run(stage: Stage): Stage {
     goals: goalStatus(stage.level, session.shell),
     changed: describeChanges(stage.session.shell, session.shell),
     said: printed.map(lineText).join('\n'),
+    fresh: freshPaths(stage.session.shell.fs, session.shell.fs),
     checked: undefined,
   }
 }
+
+/** What hint 1 lights up in the picture: a path, a zone ("zone:staging") or a branch ("branch:main"). Only while a hint is shown. */
+export const hintFocus = (stage: Stage) => (stage.hintsShown ? stage.level.focus?.(stage.session.shell) : undefined)
 
 export const setSession = (stage: Stage, session: Session): Stage => ({ ...stage, session })
 
@@ -123,55 +131,105 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
   return out
 }
 
-// ---- Repo panel ----
+// ---- Visual panel ----
 
-export type GraphRow = { branch: string; head: boolean; columns: number[] }
+/** A folder or file in the folder map. Only folders on the way to where you stand are open, so the map never gives away an answer. */
+export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[] }
+export type FileKind = 'clean' | 'new' | 'modified' | 'deleted' | 'renamed' | 'untracked'
+/** A file in one of the three git zones. `path` is relative to the repository. */
+export type FileChip = { path: string; kind: FileKind }
+export type Point = { col: number; row: number }
+export type GraphNode = Point & { id: string; subject: string }
+/** One row per branch. A branch with no commits of its own is drawn as a label joined to its tip. */
+export type Lane = { branch: string; head: boolean; row: number; tip?: Point }
+
 export type RepoView =
-  | { kind: 'folder'; path: string; entries: string[] }
+  | { kind: 'folder'; path: string; tree: TreeNode }
   | {
       kind: 'repo'
       path: string
+      /** Absolute path of the repository folder. */
+      root: string
       head: string
       /** Oldest first. */
-      commits: { id: string; subject: string }[]
-      rows: GraphRow[]
-      working: string[]
-      staged: string[]
+      commits: GraphNode[]
+      edges: { from: Point; to: Point }[]
+      lanes: Lane[]
+      working: FileChip[]
+      staged: FileChip[]
     }
 
 /** Shown commits are capped so the graph stays readable on a phone. */
 export const MAX_COMMITS = 6
 
-const changeLine = (change: { kind: string; path: string }) => `${strings.repo.kinds[change.kind as keyof typeof strings.repo.kinds]}: ${change.path}`
+const isInside = (path: string, folder: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`)
+
+function folderTree(state: ShellState): TreeNode {
+  const { fs, cwd } = state
+  const node = (path: string, name: string): TreeNode => {
+    const dir = fs.get(path)?.kind === 'dir'
+    const open = dir && isInside(cwd, path)
+    const children = open
+      ? list(fs, path)
+          .filter((child) => !child.startsWith('.'))
+          .map((child) => node(joinPath(path, child), child))
+      : []
+    return { path, name, dir, here: path === cwd, open, children }
+  }
+  const top = isInside(cwd, HOME) ? HOME : '/'
+  return node(top, showPath(state.shell, top))
+}
+
+/** "main" first, then the other branches by name. */
+const laneOrder = (names: string[]) => [...names].sort((a, b) => (a === 'main' ? -1 : b === 'main' ? 1 : a.localeCompare(b)))
 
 export function repoView(state: ShellState): RepoView {
-  const show = (path: string) => showPath(state.shell, path)
   const found = findRepo(state.fs, state.cwd)
-  if (!found) {
-    const entries = list(state.fs, state.cwd).map((name) => (state.fs.get(joinPath(state.cwd, name))?.kind === 'dir' ? `${name}/` : name))
-    return { kind: 'folder', path: show(state.cwd), entries }
-  }
+  if (!found) return { kind: 'folder', path: showPath(state.shell, state.cwd), tree: folderTree(state) }
+
   const { root, repo } = found
-  const tips = [...repo.branches]
-  const reach = new Map(tips.map(([name, id]) => [name, ancestors(state.git, id)]))
-  const all = new Set(tips.flatMap(([name]) => [...reach.get(name)!]))
-  const ordered = newestFirst(state.git, all).slice(0, MAX_COMMITS).reverse().map((commit) => commit.id)
-  const commits = ordered.map((id) => ({ id: short(id), subject: subject(state.git.commits.get(id)!) }))
+  const { git } = state
+  const names = laneOrder([...repo.branches.keys()])
+  const reach = names.map((name) => ancestors(git, repo.branches.get(name)))
+  const all = new Set(reach.flatMap((ids) => [...ids]))
+  const ordered = newestFirst(git, all).slice(0, MAX_COMMITS).reverse()
+  const place = new Map<string, Point>()
+  const commits = ordered.map((commit, col) => {
+    // A commit sits on the first lane that reaches it, so shared history is drawn once.
+    const row = Math.max(0, reach.findIndex((ids) => ids.has(commit.id)))
+    place.set(commit.id, { col, row })
+    return { id: short(commit.id), subject: subject(commit), col, row }
+  })
+  const edges = ordered.flatMap((commit) =>
+    commit.parents.filter((parent) => place.has(parent)).map((parent) => ({ from: place.get(parent)!, to: place.get(commit.id)! })),
+  )
   const head = 'branch' in repo.head ? repo.head.branch : short(repo.head.detached)
-  const rows = tips.map(([name]) => ({
-    branch: name,
-    head: head === name,
-    columns: ordered.flatMap((id, column) => (reach.get(name)!.has(id) ? [column] : [])),
-  }))
-  const seen = inspect({ git: state.git, fs: state.fs, root, repo })
-  const working = [...seen.unstaged.map(changeLine), ...seen.untracked.map((path) => `${strings.repo.kinds.untracked}: ${path}`)]
-  return { kind: 'repo', path: show(root), head, commits, rows, working, staged: seen.staged.map(changeLine) }
+  const lanes = names.map((branch, row) => ({ branch, head: head === branch, row, tip: place.get(repo.branches.get(branch)!) }))
+
+  const seen = inspect({ git, fs: state.fs, root, repo })
+  const unstaged = new Map(seen.unstaged.map((change) => [change.path, change.kind as FileKind]))
+  const untracked = new Set(seen.untracked)
+  const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].sort()
+  const working = paths.map((path) => ({ path, kind: untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
+  const staged = seen.staged.map((change) => ({ path: change.path, kind: change.kind as FileKind }))
+  return { kind: 'repo', path: showPath(state.shell, root), root, head, commits, edges, lanes, working, staged }
 }
 
 /** One line for the closed phone sheet, and the graph's screen-reader text. */
 export function repoSummary(view: RepoView): string {
   const text = strings.repo
   if (view.kind === 'folder') return text.noRepo(view.path)
-  const clean = !view.working.length && !view.staged.length
-  return text.summary(view.head, view.commits.length, view.rows.length, clean)
+  const clean = view.working.every((file) => file.kind === 'clean') && !view.staged.length
+  return text.summary(view.head, view.commits.length, view.lanes.length, clean)
+}
+
+/** Files and folders added or edited by the last command, so the picture can flash them. */
+export function freshPaths(before: FileSystem, after: FileSystem): string[] {
+  const out: string[] = []
+  for (const [path, entry] of after) {
+    if (path.endsWith('/.git') || path.includes('/.git/')) continue
+    const was = before.get(path)
+    if (!was || (was.kind === 'file' && entry.kind === 'file' && was.content !== entry.content)) out.push(path)
+  }
+  return out
 }

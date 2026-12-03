@@ -13,6 +13,7 @@ export const l5: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
   debrief: text.debrief,
   start: (shell) =>
     build(shell, { 'studio/index.html': '<h1>Studio</h1>\n' }, ROOT, [
@@ -48,5 +49,6 @@ export const l5: Level = {
     { text: text.hints[2], commands: ['git switch -c pricing-page', 'git add pricing.html', 'git commit -m "Add pricing page"'] },
   ],
   chips: () => ['git status', 'git branch', 'git switch -c ', 'git add ', 'git commit -m ""', 'git log --oneline --all'],
+  focus: () => 'branch:main',
   realWorld: () => text.realWorld,
 }

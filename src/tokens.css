@@ -77,6 +77,7 @@
   --graph-max: 11rem;
   --terminal-min: 12rem;
   --sheet-max: 55dvh;
+  --terminal-phone: 45dvh;   /* phone: the terminal keeps most of the screen */
   --check-size: 1.125rem;
 
   /* motion */

@@ -59,6 +59,19 @@ export function isClean(state: ShellState, root: string) {
   return sameTree(repo.index, head) && sameTree(workingTree(state.fs, root), head)
 }
 
+/**
+ * The folder to light up on the way to `target`: the next folder to step into,
+ * whether that is down from where you stand or across from a shared parent. Undefined once you are there.
+ */
+export function stepToward(state: ShellState, target: string): string | undefined {
+  if (state.cwd === target) return undefined
+  const mine = state.cwd.split('/')
+  const theirs = target.split('/')
+  let shared = 0
+  while (shared < mine.length && shared < theirs.length && mine[shared] === theirs[shared]) shared++
+  return theirs.slice(0, shared + 1).join('/') || '/'
+}
+
 /** First lines of the messages of a commit and everything before it, newest first. */
 export const subjects = (state: ShellState, id: string | undefined) =>
   newestFirst(state.git, ancestors(state.git, id)).map(subject)

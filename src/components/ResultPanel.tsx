@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { strings } from '../strings'
-import type { GoalRow } from './StoryCard'
+import type { GoalRow } from './Mission'
 
 type Props = {
   result: 'clear' | 'open'

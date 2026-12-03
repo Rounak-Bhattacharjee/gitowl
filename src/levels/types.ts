@@ -27,6 +27,10 @@ export type Level = {
   hints: (shell: ShellId) => readonly [Hint, Hint, Hint]
   /** Tap-to-insert commands. */
   chips: (shell: ShellId) => readonly string[]
+  /** First line in the terminal: what to try first. */
+  welcome: string
+  /** What hint 1 lights up in the picture: an absolute path, "zone:working|staging|commits", or "branch:<name>". */
+  focus?: (state: ShellState) => string | undefined
   /** "Do it for real" steps on the player's own machine. */
   realWorld: (shell: ShellId) => readonly string[]
 }

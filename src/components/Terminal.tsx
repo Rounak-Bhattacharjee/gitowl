@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { complete } from '../engine/complete'
+import { promptBranch } from '../engine/git/model'
 import { profiles } from '../engine/profiles'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
@@ -22,11 +23,16 @@ type Props = {
   /** What the last command printed, announced to screen readers. */
   said: string
   chips: readonly string[]
+  /** The folder as the player reads it, for the status strip. */
+  where: string
+  /** Changes whenever the terminal should take focus back, such as after a hint or a reset. */
+  focusKey: number
   onSession: (session: Session) => void
   onEnter: () => void
+  onReset: () => void
 }
 
-export function Terminal({ session, said, chips, onSession, onEnter }: Props) {
+export function Terminal({ session, said, chips, where, focusKey, onSession, onEnter, onReset }: Props) {
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
@@ -35,12 +41,18 @@ export function Terminal({ session, said, chips, onSession, onEnter }: Props) {
   const prompt = promptLines(session, '')
   const lead = prompt.slice(0, -1)
   const typingLine = prompt[prompt.length - 1]
+  const branch = promptBranch(session.shell.fs, session.shell.cwd)
 
   // Like a real terminal, stay on the latest line.
   useEffect(() => {
     const element = screen.current
     if (element) element.scrollTop = element.scrollHeight
   }, [session.scrollback, choices])
+
+  // Ready to type, like a real terminal window. Not on touch screens, where focus would pop up the keyboard over the story.
+  useEffect(() => {
+    if (window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
+  }, [focusKey])
 
   // Put the caret where Tab completion or a chip left it.
   useEffect(() => {
@@ -93,51 +105,56 @@ export function Terminal({ session, said, chips, onSession, onEnter }: Props) {
   }
 
   return (
-    <>
-      <section className="term" aria-labelledby="term-heading">
-        <h2 id="term-heading" className="sr-only">
-          {text.heading}
-        </h2>
-        <p className="term-bar">{profiles[session.shell.shell].label}</p>
-        <div
-          ref={screen}
-          className="term-screen"
-          // Clicking anywhere in the terminal types into it, unless the player is selecting text to copy.
-          onClick={() => {
-            if (!window.getSelection()?.toString()) input.current?.focus()
-          }}
-        >
-          <pre aria-label={text.outputLabel}>
-            {[...session.scrollback, ...lead].map((line, row, all) => (
-              <span key={row}>
-                <Row line={line} />
-                {/* The typing line below is a block of its own, so the last row needs no line break. */}
-                {row < all.length - 1 && '\n'}
-              </span>
-            ))}
-            <span className="term-line">
-              <Row line={typingLine} />
-              <input
-                ref={input}
-                className="term-input"
-                aria-label={text.inputLabel}
-                value={session.input}
-                onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
-                onKeyDown={onKeyDown}
-                autoCapitalize="off"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="send"
-              />
+    <section className="term" aria-labelledby="term-heading">
+      <h2 id="term-heading" className="sr-only">
+        {text.heading}
+      </h2>
+      <div className="term-bar">
+        <p>{profiles[session.shell.shell].label}</p>
+        <button type="button" className="text-button" onClick={onReset}>
+          {strings.actions.reset}
+        </button>
+      </div>
+      <div
+        ref={screen}
+        className="term-screen"
+        // Clicking anywhere in the terminal types into it, unless the player is selecting text to copy.
+        onClick={() => {
+          if (!window.getSelection()?.toString()) input.current?.focus()
+        }}
+      >
+        <pre aria-label={text.outputLabel}>
+          {[...session.scrollback, ...lead].map((line, row, all) => (
+            <span key={row}>
+              <Row line={line} />
+              {/* The typing line below is a block of its own, so the last row needs no line break. */}
+              {row < all.length - 1 && '\n'}
             </span>
-            {choices.length > 0 && <span className="term-choices">{'\n' + choices.join('  ')}</span>}
-          </pre>
-        </div>
-        <p className="sr-only" aria-live="polite">
-          {choices.length ? text.choices(choices) : said}
-        </p>
-      </section>
+          ))}
+          <span className="term-line">
+            <Row line={typingLine} />
+            <input
+              ref={input}
+              className="term-input"
+              aria-label={text.inputLabel}
+              value={session.input}
+              onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
+              onKeyDown={onKeyDown}
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              placeholder={session.history.length ? undefined : text.placeholder}
+            />
+          </span>
+          {choices.length > 0 && <span className="term-choices">{'\n' + choices.join('  ')}</span>}
+        </pre>
+      </div>
+      <p className="term-status">
+        <span>{where}</span>
+        <span>{branch ? text.onBranch(branch) : text.noRepo}</span>
+      </p>
       <div className="chips" role="group" aria-label={text.chipsLabel}>
         {chips.map((command) => (
           <button type="button" className="chip" key={command} onClick={() => insert(command)}>
@@ -145,6 +162,9 @@ export function Terminal({ session, said, chips, onSession, onEnter }: Props) {
           </button>
         ))}
       </div>
-    </>
+      <p className="sr-only" aria-live="polite">
+        {choices.length ? text.choices(choices) : said}
+      </p>
+    </section>
   )
 }

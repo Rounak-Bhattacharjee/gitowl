@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setInput } from './engine/session'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, type Stage } from './stage'
+import { check, createStage, hintFocus, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -19,7 +19,7 @@ describe('stage, played the way the screen plays it', () => {
         expect(check(solved).checked).toBe('clear')
         const again = reset(showHint(solved))
         expect(again.goals).toEqual(start.goals)
-        expect(again.session.scrollback).toEqual([])
+        expect(again.session.scrollback).toEqual(start.session.scrollback)
         expect(again.session.history.length).toBeGreaterThan(0)
         expect(again.hintsShown).toBe(1)
       })
@@ -83,29 +83,84 @@ describe('what changed', () => {
   })
 })
 
-describe('repo panel', () => {
-  it('lists the folder when there is no repository', () => {
-    const view = repoView(createStage(level(1), 'gitbash').session.shell)
-    expect(view.kind).toBe('folder')
-    expect(repoSummary(view)).toContain('not a git repository')
+describe('visual panel', () => {
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+  const folder = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'folder') throw new Error('expected a folder map')
+    return view.tree
+  }
+  const find = (node: TreeNode, name: string): TreeNode | undefined =>
+    node.name === name ? node : node.children.map((child) => find(child, name)).find(Boolean)
+
+  it('maps folders without giving away where the brief is', () => {
+    const tree = folder(createStage(level(1), 'gitbash'))
+    expect(tree.name).toBe('~')
+    expect(tree.here).toBe(true)
+    expect(tree.children.map((child) => child.name)).toEqual(['Desktop', 'Downloads', 'projects'])
+    expect(find(tree, 'projects')!.open).toBe(false)
+    expect(find(tree, 'website')).toBeUndefined()
   })
 
-  it('draws L6 before and after the fix', () => {
+  it('moves "you are here" on cd and opens only the folders on the way', () => {
+    const tree = folder(type(createStage(level(1), 'gitbash'), 'cd projects/website'))
+    expect(tree.here).toBe(false)
+    expect(find(tree, 'website')!.here).toBe(true)
+    expect(find(tree, 'website')!.open).toBe(true)
+    expect(find(tree, 'app')!.open).toBe(false)
+    expect(find(tree, 'docs')!.dir).toBe(true)
+  })
+
+  it('marks what the last command made or changed', () => {
+    const stage = type(createStage(level(2), 'gitbash'), 'mkdir notes', 'mv ideas.txt notes')
+    expect(stage.fresh).toEqual(['/Users/you/launch/notes/ideas.txt'])
+  })
+
+  it('moves files between the three git zones', () => {
+    let stage = createStage(level(4), 'gitbash')
+    expect(repo(stage).working).toEqual([
+      { path: 'cart.js', kind: 'modified' },
+      { path: 'index.html', kind: 'modified' },
+      { path: 'style.css', kind: 'modified' },
+    ])
+    stage = type(stage, 'git add index.html')
+    expect(repo(stage).staged).toEqual([{ path: 'index.html', kind: 'modified' }])
+    expect(repo(stage).working.find((file) => file.path === 'index.html')!.kind).toBe('clean')
+    expect(repo(type(stage, 'git restore --staged index.html')).staged).toEqual([])
+    stage = type(stage, 'git commit -m "Home"')
+    expect(repo(stage).staged).toEqual([])
+    expect(repo(stage).commits.at(-1)!.subject).toBe('Home')
+  })
+
+  it('shows untracked files as untracked', () => {
+    expect(repo(createStage(level(5), 'gitbash')).working).toContainEqual({ path: 'pricing.html', kind: 'untracked' })
+  })
+
+  it('draws L6 history once, with a fork row after the fix', () => {
     const start = createStage(level(6), 'gitbash')
-    const before = repoView(start.session.shell)
-    expect(before.kind === 'repo' && before.rows).toEqual([{ branch: 'main', head: true, columns: [0, 1, 2] }])
-    const fixed = repoView(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])).session.shell)
-    if (fixed.kind !== 'repo') throw new Error('expected a repo')
-    expect(fixed.rows.find((row) => row.branch === 'main')!.columns).toEqual([0])
-    expect(fixed.rows.find((row) => row.branch !== 'main')!.columns).toEqual([0, 1, 2])
+    const before = repo(start)
+    expect(before.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 0]])
+    expect(before.lanes).toEqual([{ branch: 'main', head: true, row: 0, tip: { col: 2, row: 0 } }])
+    const fixed = repo(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])))
+    expect(fixed.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 1], [2, 1]])
+    expect(fixed.edges).toContainEqual({ from: { col: 0, row: 0 }, to: { col: 1, row: 1 } })
+    expect(fixed.lanes.map((lane) => [lane.branch, lane.tip])).toEqual([
+      ['main', { col: 0, row: 0 }],
+      [expect.any(String), { col: 2, row: 1 }],
+    ])
     expect(repoSummary(fixed)).toBe('2 branches, 3 commits, HEAD on main, clean')
   })
 
-  it('shows staged and unstaged files in L4', () => {
-    const stage = type(createStage(level(4), 'gitbash'), 'git add index.html')
-    const view = repoView(stage.session.shell)
-    if (view.kind !== 'repo') throw new Error('expected a repo')
-    expect(view.staged).toEqual(['modified: index.html'])
-    expect(view.working).toEqual(expect.arrayContaining(['modified: style.css', 'modified: cart.js']))
+  it('lights a spot in the picture once a hint is shown', () => {
+    const l1 = createStage(level(1), 'gitbash')
+    expect(hintFocus(l1)).toBeUndefined()
+    expect(hintFocus(showHint(l1))).toBe('/Users/you/projects')
+    expect(hintFocus(showHint(type(l1, 'cd projects/app')))).toBe('/Users/you/projects/website')
+    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:staging')
+    for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash')))).toBeTruthy()
   })
 })

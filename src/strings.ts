@@ -11,6 +11,9 @@ export const strings = {
     label: 'Level',
     option: (id: number, title: string) => title.replace(/^Level \d+/, `${id}`),
   },
+  mission: {
+    level: (id: number) => `Level ${id} of 8`,
+  },
   story: {
     heading: 'What happened',
     goalsHeading: 'Done when',
@@ -28,6 +31,9 @@ export const strings = {
     inputLabel: 'Command',
     choices: (names: readonly string[]) => `Tab choices: ${names.join(', ')}`,
     chipsLabel: 'Command shortcuts: insert into the command line',
+    placeholder: 'type a command and press Enter',
+    onBranch: (branch: string) => `on branch ${branch}`,
+    noRepo: 'not a git repository',
   },
   real: {
     summary: 'Do it for real',
@@ -51,10 +57,22 @@ export const strings = {
     empty: 'Empty. Nothing is staged.',
     nothingChanged: 'Nothing yet.',
     noChange: 'Nothing changed.',
-    kinds: { new: 'new', modified: 'modified', deleted: 'deleted', renamed: 'renamed', untracked: 'untracked' },
+    kinds: { clean: 'saved', new: 'new', modified: 'modified', deleted: 'deleted', renamed: 'renamed', untracked: 'untracked' },
     noRepo: (path: string) => `${path}, not a git repository`,
     summary: (head: string, commits: number, branches: number, clean: boolean) =>
       `${branches} ${branches === 1 ? 'branch' : 'branches'}, ${commits} ${commits === 1 ? 'commit' : 'commits'}, HEAD on ${head}, ${clean ? 'clean' : 'uncommitted changes'}`,
+  },
+  visual: {
+    folderHeading: 'Your folders',
+    repoHeading: 'Your repository',
+    here: 'you are here',
+    fresh: 'just now',
+    focused: '(the hint points here)',
+    working: 'Working folder',
+    staging: 'Staging area',
+    commits: 'Commits',
+    emptyFolder: 'No files.',
+    showHints: 'Show hints',
   },
   changes: {
     moved: (path: string) => `You moved to ${path}.`,
@@ -76,6 +94,7 @@ export const strings = {
     heading: 'Hint',
     owlAlt: '',
     count: (shown: number) => `Hint ${shown} of 3`,
+    close: 'Close hint',
   },
   actions: {
     hint: (left: number) => `Hint (${left})`,
@@ -114,6 +133,7 @@ export const strings = {
     l1: {
       title: 'Level 1: Where am I?',
       report: 'A teammate says the brief is somewhere in the projects folder. Find it and stand in the folder that holds it.',
+      welcome: 'Welcome to Git Bash. Type pwd and press Enter to see where you are.',
       goals: ['You are in the folder that holds brief.md'],
       hints: [
         'The terminal always stands in one folder. Ask where you are, then look at what is in it.',
@@ -132,6 +152,7 @@ export const strings = {
     l2: {
       title: 'Level 2: Spring cleaning',
       report: 'The new launch folder is messy and has no notes. Tidy it and leave notes the team can read.',
+      welcome: 'Type ls and press Enter to see what is in this folder.',
       goals: [
         'A notes folder exists',
         'notes/README.md says what the folder is for',
@@ -167,6 +188,7 @@ export const strings = {
     l3: {
       title: 'Level 3: Save point',
       report: 'Your portfolio project has no history yet. Save a first version before anyone changes it.',
+      welcome: 'Type ls to look around. git status tells you whether a folder is a repository.',
       goals: ['The portfolio folder, and only that folder, is a git repository', 'A first commit saves every file in portfolio'],
       hints: [
         'Git tracks one project folder. Go into portfolio before you start, and check with pwd.',
@@ -185,6 +207,7 @@ export const strings = {
     l4: {
       title: 'Level 4: Not that one',
       report: 'Three files changed, but one is not ready. Commit only the other two.',
+      welcome: 'Type git status to see which files changed.',
       goals: [
         'A new commit has the finished changes to index.html and style.css',
         'The unfinished file stays out of the commit, and its edit is still in your folder',
@@ -206,6 +229,7 @@ export const strings = {
     l5: {
       title: 'Level 5: Side quest',
       report: 'Your AI assistant drafted a pricing page. The team ships from main, so save it without touching main.',
+      welcome: 'Type git status to see your branch and the new file.',
       goals: ['pricing.html is saved in a commit on a new branch', 'main stays untouched: only the “Home page” commit'],
       hints: [
         'A branch is a separate line of work. Make one before you commit. git status shows which branch you are on.',
@@ -224,6 +248,7 @@ export const strings = {
     l6: {
       title: 'Level 6: Wrong branch',
       report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',
+      welcome: 'Type git log --oneline to see what is on main.',
       goals: ['Both signup commits are on a new branch', 'main is back at the “Initial page” commit, with no leftover changes'],
       hints: [
         'Look at the history first: git log --oneline shows which commits sit on main. Save the work on a branch before you move main.',

@@ -1,6 +1,6 @@
 // Level 3: first repository and first commit, in the right folder.
 import { strings } from '../strings'
-import { build, headTree, HOME, repoAt } from './setup'
+import { build, headTree, HOME, repoAt, stepToward } from './setup'
 import type { Level } from './types'
 
 const text = strings.levels.l3
@@ -17,6 +17,7 @@ export const l3: Level = {
   chapter: 1,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
   debrief: text.debrief,
   // Starts in the home folder, next to other files, so git init in the wrong place is possible.
   start: (shell) =>
@@ -45,5 +46,9 @@ export const l3: Level = {
     { text: text.hints[2], commands: ['cd portfolio', 'git init', 'git add .', 'git commit -m "First version of the portfolio"'] },
   ],
   chips: () => ['pwd', 'cd ', 'git init', 'git status', 'git add .', 'git commit -m ""'],
+  focus: (state) => {
+    if (state.cwd !== ROOT) return stepToward(state, ROOT)
+    return repoAt(state, ROOT) ? 'zone:staging' : ROOT
+  },
   realWorld: () => text.realWorld,
 }

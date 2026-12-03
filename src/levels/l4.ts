@@ -27,6 +27,7 @@ export const l4: Level = {
   chapter: 1,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
   debrief: text.debrief,
   start: (shell) =>
     build(
@@ -60,5 +61,6 @@ export const l4: Level = {
     { text: text.hints[2], commands: ['git add index.html style.css', 'git commit -m "Add cart link and style"'] },
   ],
   chips: () => ['git status', 'git diff', 'git add ', 'git diff --staged', 'git restore --staged ', 'git commit -m ""'],
+  focus: () => 'zone:staging',
   realWorld: () => text.realWorld,
 }

@@ -12,6 +12,7 @@ export const l6: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
   debrief: text.debrief,
   start: (shell) =>
     build(
@@ -51,5 +52,6 @@ export const l6: Level = {
     { text: text.hints[2], commands: ['git branch signup', 'git reset --hard HEAD~2'] },
   ],
   chips: () => ['git log --oneline', 'git status', 'git branch ', 'git reset --hard HEAD~2', 'git switch ', 'git log --oneline --all'],
+  focus: () => 'branch:main',
   realWorld: () => text.realWorld,
 }

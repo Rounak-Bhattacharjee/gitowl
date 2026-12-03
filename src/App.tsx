@@ -1,14 +1,11 @@
 import { useState } from 'react'
-import { ActionBar } from './components/ActionBar'
 import { Header } from './components/Header'
-import { HintPanel } from './components/HintPanel'
-import { RepoPanel } from './components/RepoPanel'
-import { ResultPanel } from './components/ResultPanel'
-import { StoryCard } from './components/StoryCard'
+import { Mission } from './components/Mission'
 import { Terminal } from './components/Terminal'
+import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import { levels } from './levels'
-import { check, createStage, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, type Stage } from './stage'
+import { check, createStage, hintFocus, repoSummary, repoView, reset, run, setSession, showHint, showPath, splitGoals, type Stage } from './stage'
 import { strings } from './strings'
 
 // Until the "Which terminal?" card exists: Git Bash on Windows and others, zsh on Mac.
@@ -17,8 +14,10 @@ const shell = detectShell(navigator.userAgent)
 export function App() {
   const [index, setIndex] = useState(0)
   const [stage, setStage] = useState<Stage>(() => createStage(levels[0], shell))
-  const [note, setNote] = useState<string>(strings.actions.start)
-  const [repoHidden, setRepoHidden] = useState(false)
+  const [hintOpen, setHintOpen] = useState(false)
+  // Bumped to hand focus back to the terminal after a button.
+  const [focusKey, setFocusKey] = useState(0)
+  const refocus = () => setFocusKey((key) => key + 1)
 
   const level = stage.level
   const { tasks, keeps } = splitGoals(stage)
@@ -29,70 +28,68 @@ export function App() {
   const pick = (next: number) => {
     setIndex(next)
     setStage(createStage(levels[next], shell))
-    setNote(strings.actions.start)
-  }
-
-  const enter = () => {
-    const next = run(stage)
-    setStage(next)
-    const done = splitGoals(next).tasks.filter((task) => task.met).length
-    setNote(strings.actions.progress(done, tasks.length))
+    setHintOpen(false)
+    refocus()
   }
 
   return (
     <div className="app">
-      <Header title={level.title} xp={0} streak={0} levels={levels} current={index} onPick={pick} />
-      <main className={repoHidden ? 'stage repo-hidden' : 'stage'}>
-        <div className="work">
-          <StoryCard key={level.id} report={level.report} tasks={tasks} keeps={keeps} />
-          <Terminal
-            session={stage.session}
-            said={stage.said}
-            chips={level.chips(shell)}
-            onSession={(session) => setStage((current) => setSession(current, session))}
-            onEnter={enter}
-          />
-          {stage.checked && (
-            <ResultPanel
-              result={stage.checked}
-              debrief={level.debrief}
-              tasks={tasks}
-              keeps={keeps}
-              onNext={isLast ? undefined : () => pick(index + 1)}
-            />
-          )}
-          <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} />
-          <details className="real">
-            <summary>{strings.real.summary}</summary>
-            <p>{strings.real.body}</p>
-            <ol>
-              {level.realWorld(shell).map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </details>
-        </div>
-        <div className="dock">
-          <RepoPanel
-            view={view}
-            summary={summary}
-            changed={stage.changed}
-            started={stage.session.history.length > 0}
-            hidden={repoHidden}
-            onToggleHidden={() => setRepoHidden((value) => !value)}
-          />
-          <ActionBar
-            hintsLeft={3 - stage.hintsShown}
-            note={note}
-            onHint={() => setStage(showHint)}
-            onCheck={() => setStage(check)}
-            onReset={() => {
-              setStage(reset)
-              setNote(strings.actions.resetDone)
-            }}
-          />
-        </div>
+      <Header xp={0} streak={0} levels={levels} current={index} onPick={pick} />
+      <Mission
+        key={level.id}
+        id={level.id}
+        title={level.title}
+        report={level.report}
+        tasks={tasks}
+        keeps={keeps}
+        debrief={level.debrief}
+        checked={stage.checked}
+        onCheck={() => setStage(check)}
+        onNext={isLast ? undefined : () => pick(index + 1)}
+      />
+      <main className="stage">
+        <Terminal
+          session={stage.session}
+          said={stage.said}
+          chips={level.chips(shell)}
+          where={showPath(shell, stage.session.shell.cwd)}
+          focusKey={focusKey}
+          onSession={(session) => setStage((current) => setSession(current, session))}
+          onEnter={() => setStage(run)}
+          onReset={() => {
+            setStage(reset)
+            refocus()
+          }}
+        />
+        <Visual
+          view={view}
+          summary={summary}
+          changed={stage.changed}
+          started={stage.session.history.length > 0}
+          fresh={stage.fresh}
+          focus={hintFocus(stage)}
+          hints={level.hints(shell)}
+          hintsShown={stage.hintsShown}
+          hintOpen={hintOpen && stage.hintsShown > 0}
+          onHint={() => {
+            setStage(showHint)
+            setHintOpen(true)
+          }}
+          onCloseHint={() => {
+            setHintOpen(false)
+            refocus()
+          }}
+        />
       </main>
+      <details className="real">
+        <summary>{strings.real.summary}</summary>
+        <p>{strings.real.body}</p>
+        <ol>
+          {level.realWorld(shell).map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </details>
     </div>
   )
 }

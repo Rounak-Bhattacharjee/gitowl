@@ -1,6 +1,6 @@
 // Level 2: make, write, read, move and delete files.
 import { strings } from '../strings'
-import { build, fileAt, HOME, isDir } from './setup'
+import { build, fileAt, HOME, isDir, stepToward } from './setup'
 import type { Level } from './types'
 
 const text = strings.levels.l2
@@ -16,6 +16,7 @@ export const l2: Level = {
   chapter: 0,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
   debrief: text.debrief,
   start: (shell) =>
     build(
@@ -56,5 +57,11 @@ export const l2: Level = {
     ]
   },
   chips: (shell) => ['ls', 'cat ', 'mkdir ', shell === 'powershell' ? 'New-Item ' : 'touch ', 'echo "" > ', 'mv ', 'rm '],
+  focus: (state) => {
+    if (!state.cwd.startsWith(ROOT)) return stepToward(state, ROOT)
+    // Light the place the first unfinished goal is about.
+    const places = [ROOT, `${ROOT}/notes`, `${ROOT}/notes`, `${ROOT}/ideas.txt`, `${ROOT}/brief.md`]
+    return places[l2.goals.findIndex((goal) => !goal.check(state))]
+  },
   realWorld: (shell) => (shell === 'powershell' ? text.powershellRealWorld : text.realWorld),
 }
