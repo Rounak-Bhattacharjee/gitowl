@@ -1,3 +1,6 @@
+# Local tool settings
+.claude/
+
 # Code and secrets
 node_modules/
 dist/

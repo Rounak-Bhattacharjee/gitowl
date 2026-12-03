@@ -1,0 +1,56 @@
+// All player-facing text. Simulated git output lives with the level data.
+export const strings = {
+  header: {
+    logoAlt: 'GitOwl',
+    xp: 'XP',
+    streak: 'Streak',
+    repoLink: 'GitHub',
+    repoLinkLabel: 'GitOwl source code on GitHub',
+  },
+  story: {
+    heading: 'What happened',
+    goalsHeading: 'Done when',
+    notDone: 'Not done:',
+    show: (done: number, total: number) => `Goals ${done}/${total}`,
+    hide: 'Hide goals',
+  },
+  terminal: {
+    heading: 'Terminal',
+    shell: 'Git Bash',
+    outputLabel: 'Terminal output',
+    chipsLabel: 'Command shortcuts',
+  },
+  real: {
+    summary: 'Do it for real',
+    body: 'Steps for practising this fix on your own machine come after you clear the level. Use a practice repository, not your real work.',
+  },
+  repo: {
+    short: 'Repo:',
+    heading: 'Repository now',
+    show: 'Show repo',
+    hide: 'Hide repo',
+    open: 'Open',
+    close: 'Close',
+    working: 'Working folder',
+    staging: 'Staging area',
+    changed: 'What changed',
+    clean: 'Clean. No uncommitted changes.',
+    empty: 'Empty. Nothing is staged.',
+    nothingChanged: 'Nothing yet.',
+  },
+  actions: {
+    hint: (left: number) => `Hint (${left})`,
+    hintName: 'Hint',
+    check: 'Check it',
+    preview: 'Preview: commands and checks don’t run yet.',
+    notYet: (name: string) => `“${name}” doesn’t work in this preview yet.`,
+  },
+  l6: {
+    title: 'Level 6: Wrong branch',
+    report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',
+    short: 'Signup work landed on main.',
+    goals: ['Both signup commits are on a new branch', 'main is back at the “Initial page” commit'],
+    repoSummary: 'main, 3 commits, clean',
+    graphLabel: '1 branch, 3 commits, HEAD on main',
+  },
+} as const
