@@ -45,6 +45,12 @@ export const strings = {
     preview: 'Preview: commands and checks don’t run yet.',
     notYet: (name: string) => `“${name}” doesn’t work in this preview yet.`,
   },
+  simulator: {
+    scope: 'gitowl simulates git and basic file commands.',
+    operator: (operator: string) => `gitowl runs one command at a time, so “${operator}” isn’t supported.`,
+    placeholder: (placeholder: string) => `${placeholder} is a placeholder. Replace it, including < and >, with a real value.`,
+    powershellTouch: (name: string) => `PowerShell has no touch command. To make an empty file, use: New-Item ${name}`,
+  },
   l6: {
     title: 'Level 6: Wrong branch',
     report: 'Your AI assistant committed the signup work to main. Nothing is pushed yet, so move it off main safely.',
