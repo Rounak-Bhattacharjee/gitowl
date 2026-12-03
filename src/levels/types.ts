@@ -5,7 +5,12 @@ import type { ShellId } from '../engine/types'
 export type Hint = { text: string; commands?: readonly string[] }
 
 /** One goal. The check looks only at the files and repositories, never at what was typed. */
-export type Goal = { text: string; check: (state: ShellState) => boolean }
+export type Goal = {
+  text: string
+  check: (state: ShellState) => boolean
+  /** A rule that starts met and must stay met, such as "main is untouched". Shown as "Keep", never as a task. */
+  keep?: boolean
+}
 
 export type Level = {
   id: number

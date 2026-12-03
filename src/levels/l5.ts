@@ -34,6 +34,7 @@ export const l5: Level = {
     },
     {
       text: text.goals[1],
+      keep: true,
       check: (state) => {
         const repo = repoAt(state, ROOT)
         const main = repo?.branches.get('main')
