@@ -1,0 +1,102 @@
+/* GitOwl design tokens. The only place for colour, type, spacing, size and motion values. */
+:root {
+  /* brand and signal colour */
+  --ink: #1B1719;
+  --ink-raised: #241F22;
+  --shadow: #453F43;       /* hard offset shadow */
+  --cream: #F3EEE3;
+  --white: #FFFFFF;
+  --magenta: #DD0097;      /* brand, primary buttons, borders; not small text */
+  --magenta-edge: #8F0063; /* button bottom edge */
+  --coin: #FFD23F;         /* XP, streak, hints */
+  --win: #2BD36B;          /* correct */
+  --fail: #FF5A5F;         /* wrong answer sheet */
+
+  /* theme roles (dark default): components use these */
+  --bg: var(--ink);
+  --surface: var(--ink-raised);
+  --text: var(--cream);
+  --card-bg: var(--cream);
+  --card-text: var(--ink);
+  --on-accent: var(--white);
+  --focus-ring: var(--coin);
+  --hud-number: var(--coin);
+  --line: var(--shadow);   /* panel borders and dividers */
+
+  /* terminal: dark in both themes */
+  --terminal-bg: #0E0B0D;
+  --terminal-fg: #F3EEE3;
+  --terminal-prompt-user: #7CFFB2;
+  --terminal-prompt-host: #C792EA;
+  --terminal-prompt-path: #FFD23F;
+  --terminal-prompt-branch: #5CD3E6;
+  --terminal-staged: #2BD36B;
+  --terminal-unstaged: #FF7A7E;
+  --terminal-hash: var(--terminal-prompt-path);
+  --terminal-head: var(--terminal-prompt-branch);
+  --terminal-ref: var(--terminal-staged);
+  --terminal-focus: var(--coin);
+
+  /* type */
+  --font-display: "Jersey 10", ui-monospace, monospace;   /* logo, titles, HUD numbers, 14px+ only */
+  --font-body: "Nunito", system-ui, sans-serif;           /* story, hints, buttons, labels */
+  --font-mono: "JetBrains Mono", ui-monospace, monospace; /* terminal only */
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-display: clamp(2.75rem, 8vw, 4.5rem);
+  --leading: 1.5;
+  --leading-tight: 1.15;
+  --weight-regular: 400;
+  --weight-bold: 700;
+
+  /* spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* shape */
+  --radius-card: 14px;
+  --radius-button: 14px;
+  --radius-chip: 999px;
+  --offset: 6px;           /* hard shadow offset, no blur */
+  --press: 4px;            /* button press travel */
+  --focus-width: 3px;
+  --target-min: 44px;
+  --border-width: 1px;
+  --border-width-strong: 2px;  /* chip outline */
+  --tilt-card: -3deg;          /* decorative cards only */
+  --graph-stroke: 4px;
+  --logo-width: 9rem;
+  --owl-size: 4.5rem;
+  --page-max: 75rem;
+  --graph-max: 11rem;
+  --terminal-min: 12rem;
+  --sheet-max: 55dvh;
+  --check-size: 1.125rem;
+
+  /* motion */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-pop: cubic-bezier(.34,1.56,.64,1);
+  --t-press-down: 120ms;
+  --t-press-up: 180ms;
+  --t-node: 300ms;
+  --t-feedback: 250ms;
+  --t-count: 400ms;
+}
+:root[data-theme="light"] {
+  --bg: var(--cream);
+  --surface: var(--white);
+  --text: var(--ink);
+  --card-bg: var(--white);
+  --card-text: var(--ink);
+  --focus-ring: var(--ink);
+  --hud-number: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-press-down: 0ms; --t-press-up: 0ms; --t-node: 0ms; --t-feedback: 0ms; --t-count: 0ms; }
+}
