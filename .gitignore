@@ -16,3 +16,9 @@ HANDOFF.md
 GLOSSARY.md
 DESIGN.md
 design/
+
+# Design skill tools (local only)
+PRODUCT.md
+.impeccable/
+.agents/
+skills-lock.json
