@@ -1,4 +1,4 @@
-// All player-facing text. Simulated git output lives with the level data.
+// All player-facing text. Output copied from real shells and git lives in src/engine, because it must match them word for word.
 export const strings = {
   header: {
     logoAlt: 'GitOwl',
@@ -44,6 +44,21 @@ export const strings = {
     check: 'Check it',
     preview: 'Preview: commands and checks don’t run yet.',
     notYet: (name: string) => `“${name}” doesn’t work in this preview yet.`,
+  },
+  simulator: {
+    scope: 'gitowl simulates git and basic file commands.',
+    operator: (operator: string) => `gitowl runs one command at a time, so “${operator}” isn’t supported.`,
+    placeholder: (placeholder: string) => `${placeholder} is a placeholder. Replace it, including < and >, with a real value.`,
+    powershellTouch: (name: string) => `PowerShell has no touch command. To make an empty file, use: New-Item ${name}`,
+    gitCommands: (names: readonly string[]) => `gitowl simulates these git commands: ${names.join(', ')}.`,
+    gitNotSimulated: (name: string) => `git ${name} is a real command, but gitowl doesn’t simulate it yet.`,
+    gitOptions: (command: string) => `gitowl simulates the common options of git ${command} only.`,
+    commitMessage: 'Real git would open a text editor for the message here. In gitowl, add the message with -m, for example: git commit -m "Add signup form"',
+    mergeEditor: 'Real git opens a text editor here with the message “Merge branch …”. Save and close it to finish the merge.',
+    mergeConflict: (files: readonly string[]) =>
+      `Both branches changed ${files.join(', ')}. That makes a merge conflict, which gitowl doesn’t simulate yet. Nothing was changed.`,
+    checkoutBranches: 'gitowl uses git checkout for branches only. To undo changes to a file, use git restore <file>.',
+    diffRevision: 'gitowl’s git diff shows your uncommitted changes only: use git diff, or git diff --staged.',
   },
   l6: {
     title: 'Level 6: Wrong branch',
