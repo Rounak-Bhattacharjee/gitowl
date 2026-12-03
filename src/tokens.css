@@ -1,103 +1,79 @@
-/* GitOwl design tokens. The only place for colour, type, spacing, size and motion values. */
+/* GitOwl design tokens, approved 2026-12-04. The only place for colour, type, spacing, size and motion values.
+   Dark is data-theme="dark" on <html>; light is the default. Terminal stays dark in both. */
 :root {
-  /* brand and signal colour */
-  --ink: #1B1719;
-  --ink-raised: #241F22;
-  --shadow: #453F43;       /* hard offset shadow */
-  --cream: #F3EEE3;
-  --white: #FFFFFF;
-  --magenta: #DD0097;      /* brand, primary buttons, borders; not small text */
-  --magenta-edge: #8F0063; /* button bottom edge */
-  --coin: #FFD23F;         /* XP, streak, hints */
-  --win: #2BD36B;          /* correct */
-  --fail: #FF5A5F;         /* wrong answer sheet */
-
-  /* theme roles (dark default): components use these */
-  --bg: var(--ink);
-  --surface: var(--ink-raised);
-  --text: var(--cream);
-  --card-bg: var(--cream);
-  --card-text: var(--ink);
-  --on-accent: var(--white);
-  --focus-ring: var(--coin);
-  --hud-number: var(--coin);
-  --line: var(--shadow);   /* panel borders and dividers */
-
-  /* terminal: dark in both themes */
-  --terminal-bg: #0E0B0D;
-  --terminal-fg: #F3EEE3;
-  --terminal-prompt-user: #7CFFB2;
-  --terminal-prompt-host: #C792EA;
-  --terminal-prompt-path: #FFD23F;
-  --terminal-prompt-branch: #5CD3E6;
-  --terminal-staged: #2BD36B;
-  --terminal-unstaged: #FF7A7E;
-  --terminal-hash: var(--terminal-prompt-path);
-  --terminal-head: var(--terminal-prompt-branch);
-  --terminal-ref: var(--terminal-staged);
-  --terminal-focus: var(--coin);
+  /* surfaces and text */
+  --bg: #F5F5F7; --surface: #FFFFFF; --surface-2: #F0EFF3;
+  --border: #E2E0E7; --border-strong: #C8C5D0;
+  --text: #1D1B22; --text-soft: #5D5A66; --text-faint: #8A8794;
+  /* the one next action */
+  --act: #B5146F; --act-edge: #820E50; --on-act: #FFFFFF; --act-tint: #FBE7F1; --act-text: #A3125F;
+  /* feedback, always with an icon or words */
+  --ok: #23955F; --ok-edge: #17693F; --ok-tint: #E5F4EC; --ok-text: #17693F;
+  --tip-tint: #FFF4D6; --tip-line: #E9C46A; --tip-text: #6B4E00; --tip-solid: #F2B705;
+  --no-tint: #FDECEE; --no-line: #F0B3BC; --no-text: #A1263A; --no-solid: #D2344F;
+  --info-tint: #E8EEFC; --info-text: #2449B0;
+  /* staging area cloth */
+  --stage-tint: #FDF3F8; --stage-dot: #F2C9DD;
+  /* terminal, dark in both themes */
+  --term: #17161C; --term-bar: #1F1E25; --term-line: #2E2C36; --term-text: #ECEAF1; --term-soft: #A3A0AE;
+  --t-user: #7EE2A8; --t-host: #C9A6F2; --t-path: #F2CD6B; --t-branch: #79D4EA; --t-green: #5BD48E; --t-red: #FF8E98;
+  --focus-ring: #2D5BD3; --focus-width: 3px;
 
   /* type */
-  --font-display: "Jersey 10", ui-monospace, monospace;   /* logo, titles, HUD numbers, 14px+ only */
-  --font-body: "Nunito", system-ui, sans-serif;           /* story, hints, buttons, labels */
-  --font-mono: "JetBrains Mono", ui-monospace, monospace; /* terminal only */
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
-  --text-display: clamp(2.75rem, 8vw, 4.5rem);
-  --leading: 1.5;
-  --leading-tight: 1.15;
-  --weight-regular: 400;
-  --weight-bold: 700;
+  --font-body: "Bricolage Grotesque Variable", system-ui, sans-serif;  /* all UI and sentences */
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;      /* terminal, files, commands */
+  --font-pixel: "Jersey 10", ui-monospace, monospace;          /* numbers and stage-clear title only */
+  --fs-title: 30px; --fs-title-phone: 22px; --fs-body: 15px; --fs-small: 13px; --fs-term: 14px; --fs-term-phone: 12.5px;
+  --fw-title: 750; --track-title: -.02em;
 
-  /* spacing */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
+  /* shape and space */
+  --r-panel: 14px; --r-ctl: 10px; --r-chip: 8px;
+  --edge: 2px;           /* hard bottom edge on panels; buttons use 3px */
+  --target-min: 44px; --btn-h: 48px;
+  --gutter: 32px; --gutter-phone: 12px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
 
-  /* shape */
-  --radius-card: 14px;
-  --radius-button: 14px;
-  --radius-chip: 999px;
-  --offset: 6px;           /* hard shadow offset, no blur */
-  --press: 4px;            /* button press travel */
-  --focus-width: 3px;
-  --target-min: 44px;
-  --border-width: 1px;
-  --border-width-strong: 2px;  /* chip outline */
-  --tilt-card: -3deg;          /* decorative cards only */
-  --graph-stroke: 4px;
-  --logo-width: 9rem;
-  --owl-size: 4.5rem;
-  --page-max: 75rem;
-  --graph-max: 11rem;
-  --terminal-min: 12rem;
-  --sheet-max: 55dvh;
-  --terminal-phone: 45dvh;   /* phone: the terminal keeps most of the screen */
-  --check-size: 1.125rem;
+  /* motion: transform and opacity only, once per action, nothing while typing */
+  --d-press: 90ms; --d-quick: 160ms; --d-base: 260ms; --d-move: 460ms; --d-slow: 700ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-move: cubic-bezier(.5, 0, .2, 1);
 
-  /* motion */
-  --ease-out: cubic-bezier(.2,.8,.2,1);
-  --ease-pop: cubic-bezier(.34,1.56,.64,1);
-  --t-press-down: 120ms;
-  --t-press-up: 180ms;
-  --t-node: 300ms;
-  --t-feedback: 250ms;
-  --t-count: 400ms;
+  /* extra signal colours */
+  --on-ok: #FFFFFF; --on-no: #FFFFFF; --no-edge: #8E1E33; --on-tip: #3D2C00; --tip-wash: #FFFFFFA8; --tip-hover: #00000014;
+  --fire: #E8622C; --avatar: #F6D9B8; --on-avatar: #6A3B12; --veil: #17151CB3;
+  --file-css: #2D5BD3; --file-html: #C0177A; --file-md: #B88300; --term-accent-line: #5C5430;
+  --panel-edge: var(--border-strong); --term-edge: #000000;
+
+  /* more type */
+  --fs-large: 16px; --fs-lead: 17px; --fs-micro: 11px; --fs-label: 12px; --fs-ui: 14px; --fs-head: 26px; --fs-stat: 22px;
+  --fs-input: 16px;      /* phones zoom into inputs smaller than this */
+  --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;
+  --leading: 1.45; --leading-tight: 1.15; --leading-term: 1.65;
+
+  /* component sizes, read from the final screens */
+  --line: 1px; --line-2: 2px; --btn-edge: 3px; --r-card: 18px; --r-small: 6px; --r-pill: 999px;
+  --header-h: 60px; --header-h-phone: 48px; --footer-h: 76px; --bar-h: 46px; --prompt-h: 52px;
+  --ctl-h: 40px; --chip-h: 34px; --tab-h: 34px; --goal-h: 48px; --goal-h-phone: 30px; --file-h: 40px; --row-h: 34px;
+  --logo-w: 82px; --vis-w: 440px; --card-w: 460px; --btn-min-w: 132px; --measure: 64ch;
+  --icon-s: 14px; --icon: 18px; --badge: 36px; --mark: 22px; --mark-phone: 18px; --dot: 8px; --commit-dot: 14px;
+  --prog-h: 8px; --prog-w: 420px; --meter-w: 56px; --meter-h: 10px; --caret-room: 8ch; --stage-grid: 14px;
+  --tip-max: 45%; --term-min: 12rem; --shadow-card: 0 24px 60px #00000066;
+  color-scheme: light;
 }
-:root[data-theme="light"] {
-  --bg: var(--cream);
-  --surface: var(--white);
-  --text: var(--ink);
-  --card-bg: var(--white);
-  --card-text: var(--ink);
-  --focus-ring: var(--ink);
-  --hud-number: var(--ink);
+:root[data-theme="dark"] {
+  --bg: #141318; --surface: #1C1B22; --surface-2: #24232B;
+  --border: #302E39; --border-strong: #45424F;
+  --text: #ECEAF1; --text-soft: #A9A5B5; --text-faint: #7F7B8B;
+  --act: #C41D7C; --act-edge: #7E0E4D; --act-tint: #3A1629; --act-text: #F08BC2;
+  --ok: #2BA36A; --ok-edge: #176A43; --ok-tint: #15301F; --ok-text: #86DDAE;
+  --tip-tint: #352B10; --tip-line: #6E5A1E; --tip-text: #F3D27C;
+  --no-tint: #3A1A20; --no-line: #6E2C38; --no-text: #F5A6B1;
+  --info-tint: #1D2747; --info-text: #AFC3FF;
+  --stage-tint: #241B22; --stage-dot: #4A2A3C;
+  --term: #0F0E13; --term-bar: #17161C; --term-line: #29272F;
+  --focus-ring: #F2CD6B;
+  --panel-edge: #000000;
+  color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --t-press-down: 0ms; --t-press-up: 0ms; --t-node: 0ms; --t-feedback: 0ms; --t-count: 0ms; }
+  :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
 }

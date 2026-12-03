@@ -12,6 +12,11 @@ export type Goal = {
   keep?: boolean
 }
 
+/** A short goal shown above the terminal. It is met when every goal it stands for is met. */
+export type Pill = { label: string; goals: readonly number[] }
+
+export const onePerGoal = (labels: readonly string[]): readonly Pill[] => labels.map((label, index) => ({ label, goals: [index] }))
+
 export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
 
 export type Level = {
@@ -25,6 +30,12 @@ export type Level = {
   /** A fresh starting state. Every level starts from its own folders and repositories. */
   start: (shell: ShellId) => ShellState
   goals: readonly Goal[]
+  /** One to three, covering every goal once. */
+  pills: readonly Pill[]
+  /** Mia's message, shown when the level opens. */
+  note: string
+  /** The takeaway in the note, for levels without a concept card. */
+  learn?: string
   /** Nudge, command family, full answer. */
   hints: (shell: ShellId) => readonly [Hint, Hint, Hint]
   /** Tap-to-insert commands. */

@@ -2,7 +2,7 @@
 import { strings } from '../strings'
 import { build, HOME, stepToward, where } from './setup'
 import { CURRENT_BRIEF, IN_SITE, SITE } from './story'
-import type { Level } from './types'
+import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l1
 const DOCS = `${SITE}/docs`
@@ -13,6 +13,8 @@ export const l1: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'terminal',
   start: (shell) =>

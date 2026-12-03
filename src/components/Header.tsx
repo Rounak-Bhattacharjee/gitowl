@@ -1,39 +1,83 @@
+import type { CSSProperties } from 'react'
 import type { Level } from '../levels'
 import { strings } from '../strings'
+import { Icon } from './Icon'
 
 const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
+const TOTAL = 8
 
-type Props = { xp: number; streak: number; levels: readonly Level[]; current: number; onPick: (index: number) => void }
+export type Theme = 'light' | 'dark'
 
-export function Header({ xp, streak, levels, current, onPick }: Props) {
+type Props = {
+  levels: readonly Level[]
+  current: number
+  /** Level ids cleared since the page loaded. */
+  cleared: ReadonlySet<number>
+  /** How much of the current level is done, 0 to 1. */
+  progress: number
+  xp: number
+  streak: number
+  theme: Theme
+  onPick: (index: number) => void
+  onTheme: () => void
+}
+
+export function Header({ levels, current, cleared, progress, xp, streak, theme, onPick, onTheme }: Props) {
   const text = strings.header
+  const level = levels[current]
+  // Only the level number goes into the issue; nothing the player typed.
+  const issue = `${REPO_URL}/issues/new?title=${encodeURIComponent(text.stuckTitle(level.id))}`
+  const themeLabel = theme === 'dark' ? text.light : text.dark
   return (
-    <header className="hud">
-      <img className="logo" src="/logo-dark.svg" alt={text.logoAlt} width={323} height={126} />
-      {/* Stands in for the map until it exists. */}
-      <label className="level-pick">
-        <span>{strings.levelPicker.label}</span>
+    <header className="hd">
+      <img className="logo" src={theme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'} alt={text.logoAlt} width={323} height={126} />
+      {/* Stands in for the map until it exists. The native select sits on top of the drawn button. */}
+      <label className="level-menu">
+        <span className="sr-only">{text.levelMenu}</span>
+        <span aria-hidden="true">
+          {text.level(level.id)} <small>{text.ofTotal}</small>
+        </span>
+        <Icon name="down" />
         <select value={current} onChange={(event) => onPick(Number(event.target.value))}>
-          {levels.map((level, index) => (
-            <option key={level.id} value={index}>
-              {strings.levelPicker.option(level.id, level.title)}
+          {levels.map((each, index) => (
+            <option key={each.id} value={index}>
+              {strings.levelPicker.option(each.id, each.title)}
             </option>
           ))}
         </select>
       </label>
-      <dl className="counters">
-        <div>
-          <dt>{text.xp}</dt>
-          <dd>{xp}</dd>
+      <div className="journey">
+        <div className="bar8" role="img" aria-label={text.progress(level.id)}>
+          {Array.from({ length: TOTAL }, (_, index) => {
+            const id = index + 1
+            if (id === level.id) return <i key={id} className="is-now" style={{ '--done': `${Math.round(progress * 100)}%` } as CSSProperties} />
+            return <i key={id} className={cleared.has(id) ? 'is-done' : undefined} />
+          })}
         </div>
-        <div>
-          <dt>{text.streak}</dt>
-          <dd>{streak}</dd>
-        </div>
-      </dl>
-      <a className="repo-link" href={REPO_URL} aria-label={text.repoLinkLabel}>
-        {text.repoLink}
-      </a>
+        <p className="chapter">
+          {text.chapter(level.chapter + 1)} <b>{text.chapters[level.chapter]}</b>
+        </p>
+      </div>
+      <div className="hud">
+        <p className="stat stat-xp" title={text.xp}>
+          <Icon name="coin" />
+          <span className="sr-only">{text.xp} </span>
+          {xp}
+        </p>
+        <p className="stat stat-streak" title={text.streak}>
+          <Icon name="fire" />
+          <span className="sr-only">{text.streak} </span>
+          {streak}
+        </p>
+        <span className="sep" aria-hidden="true" />
+        <button type="button" className="icon-button" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+        </button>
+        <a className="icon-button stuck" href={issue} target="_blank" rel="noreferrer" aria-label={text.stuckLabel}>
+          <Icon name="help" />
+          <span>{text.stuck}</span>
+        </a>
+      </div>
     </header>
   )
 }

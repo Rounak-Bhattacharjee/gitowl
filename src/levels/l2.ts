@@ -15,6 +15,13 @@ export const l2: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  learn: text.learn,
+  pills: [
+    { label: text.pills[0], goals: [0, 1, 2] },
+    { label: text.pills[1], goals: [3] },
+    { label: text.pills[2], goals: [4] },
+  ],
   debrief: text.debrief,
   start: (shell) =>
     build(

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setInput } from './engine/session'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, hintFocus, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, type Stage, type TreeNode } from './stage'
+import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -169,5 +169,58 @@ describe('visual panel', () => {
     expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:working')
     expect(hintFocus(showHint(type(createStage(level(4), 'gitbash'), 'git add .')))).toBe('zone:staging')
     for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash')))).toBeTruthy()
+  })
+})
+
+describe('goal pills', () => {
+  for (const lvl of levels)
+    it(`L${lvl.id} shows one to three pills that cover every goal once`, () => {
+      expect(lvl.pills.length).toBeGreaterThanOrEqual(1)
+      expect(lvl.pills.length).toBeLessThanOrEqual(3)
+      expect(lvl.pills.flatMap((pill) => pill.goals)).toEqual(lvl.goals.map((_, index) => index))
+    })
+
+  it('ticks a grouped pill only when all its goals are met', () => {
+    const start = createStage(level(2), 'gitbash')
+    const half = type(start, 'mkdir notes', 'echo "x" > notes/README.md')
+    expect(pillRows(half).map((pill) => pill.met)).toEqual([false, false, false])
+    expect(pillRows(type(half, 'touch notes/todo.md')).map((pill) => pill.met)).toEqual([true, false, false])
+  })
+
+  it('marks the L5 keep rule', () => {
+    expect(pillRows(createStage(level(5), 'gitbash')).map((pill) => [pill.keep, pill.met])).toEqual([[false, false], [true, true]])
+  })
+
+  it('Keep going puts the result away', () => {
+    expect(dismiss(check(createStage(level(1), 'gitbash'))).checked).toBeUndefined()
+  })
+})
+
+describe('picture inside a repository', () => {
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+
+  it('maps the folder with each file’s state', () => {
+    const view = repo(type(createStage(level(4), 'gitbash'), 'git add index.html'))
+    const find = (node: TreeNode, name: string): TreeNode | undefined =>
+      node.name === name ? node : node.children.map((child) => find(child, name)).find(Boolean)
+    expect(find(view.tree, 'juniper-bakery')!.here).toBe(true)
+    expect(['index.html', 'menu.js', 'brief-v2.md'].map((name) => find(view.tree, name)!.state)).toEqual(['staged', 'changed', 'saved'])
+    expect(find(view.tree, 'notes')!.state).toBeUndefined()
+  })
+
+  it('lists the commits of the branch you are on, newest first', () => {
+    const start = createStage(level(6), 'gitbash')
+    expect(repo(start).log.map((commit) => commit.subject)).toEqual(['Add newsletter form', 'Add newsletter styles', 'Add menu link and styles', 'First version'])
+    expect(repo(type(start, 'git switch pricing')).log[0].subject).toBe('Add pricing page')
+  })
+
+  it('opens the view a hint points at', () => {
+    expect(viewFor('zone:staging', true)).toBe('repo')
+    expect(viewFor('branch:main', true)).toBe('graph')
+    expect(viewFor('/Users/you/projects', false)).toBe('folder')
   })
 })

@@ -1,0 +1,57 @@
+import type { RepoView } from '../stage'
+import { strings } from '../strings'
+
+type Repo = Extract<RepoView, { kind: 'repo' }>
+
+// Drawing units inside the graph. Each commit is one row of text, so the picture and its labels stay level.
+const ROW = 56
+const LANE = 26
+const DOT = 8
+
+/** History as a tree: newest at the top, one column per branch, shared commits drawn once. */
+export function Graph({ view, focus, label }: { view: Repo; focus?: string; label: string }) {
+  const text = strings.visual
+  const rows = [...view.commits].reverse()
+  const columns = Math.max(1, ...view.commits.map((commit) => commit.row + 1))
+  const x = (lane: number) => LANE / 2 + lane * LANE
+  const y = (col: number) => (view.commits.length - 1 - col) * ROW + ROW / 2
+  const height = rows.length * ROW
+  const headTip = view.lanes.find((lane) => lane.head)?.tip?.col
+  return (
+    <div className="graph">
+      <svg viewBox={`0 0 ${columns * LANE} ${height}`} width={columns * LANE} height={height} role="img" aria-label={label}>
+        {view.edges.map(({ from, to }) => {
+          const a = { x: x(from.row), y: y(from.col) }
+          const b = { x: x(to.row), y: y(to.col) }
+          // A fork leaves its parent sideways, then runs straight up to the child.
+          const d = a.x === b.x ? `M${a.x} ${a.y}V${b.y}` : `M${a.x} ${a.y}C${b.x} ${a.y} ${b.x} ${a.y} ${b.x} ${a.y - ROW / 2}V${b.y}`
+          return <path key={`${from.col}-${to.col}`} d={d} />
+        })}
+        {view.commits.map((commit) => (
+          <circle key={commit.id} className={commit.col === headTip ? 'is-head' : undefined} cx={x(commit.row)} cy={y(commit.col)} r={DOT} />
+        ))}
+      </svg>
+      <ol>
+        {rows.map((commit) => (
+          <li key={commit.id} style={{ blockSize: ROW }}>
+            <p className="graph-subject">{commit.subject}</p>
+            <p className="graph-refs">
+              <code>{commit.id}</code>
+              {view.lanes
+                .filter((lane) => lane.tip?.col === commit.col)
+                .map((lane) => {
+                  const lit = focus === `branch:${lane.branch}`
+                  return (
+                    <span key={lane.branch} className={['ref', lane.head && 'is-head', lit && 'is-focus'].filter(Boolean).join(' ')}>
+                      {lane.head ? text.headPill(lane.branch) : lane.branch}
+                      {lit && <span className="sr-only"> {text.focused}</span>}
+                    </span>
+                  )
+                })}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

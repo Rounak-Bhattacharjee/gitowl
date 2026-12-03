@@ -55,17 +55,12 @@ function Picture({ id }: { id: ConceptId }) {
   )
 }
 
-/** Opens with the level that first uses an idea: three plain sentences and a picture. */
-export function ConceptCard({ id, onClose }: { id: ConceptId; onClose: () => void }) {
+/** Part of the note on a level that first uses an idea: three plain sentences and a picture. */
+export function ConceptCard({ id }: { id: ConceptId }) {
   const text = strings.concepts[id]
   return (
     <section className="concept" aria-labelledby="concept-heading">
-      <div className="hint-top">
-        <h3 id="concept-heading">{text.title}</h3>
-        <button type="button" className="text-button" onClick={onClose}>
-          {strings.concepts.close}
-        </button>
-      </div>
+      <h3 id="concept-heading">{text.title}</h3>
       <Picture id={id} />
       {text.body.map((line) => (
         <p key={line}>{line}</p>

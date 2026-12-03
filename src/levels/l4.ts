@@ -4,7 +4,7 @@ import type { ShellState } from '../engine/shell'
 import { strings } from '../strings'
 import { build, fileAt, headTree, repoAt, subjects } from './setup'
 import { history, MENU_WORK, SITE, SITE_FILES, siteFiles } from './story'
-import type { Level } from './types'
+import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l4
 const ROOT = SITE
@@ -24,6 +24,8 @@ export const l4: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'staging',
   start: (shell) =>

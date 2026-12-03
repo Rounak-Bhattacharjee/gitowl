@@ -1,50 +1,89 @@
-import { useState, type ReactNode } from 'react'
-import type { ConceptId, Hint } from '../levels'
-import type { FileChip, Point, RepoView, TreeNode } from '../stage'
+import type { ReactNode } from 'react'
+import type { FileChip, RepoView, TreeNode, View } from '../stage'
 import { strings } from '../strings'
-import { ConceptCard } from './ConceptCard'
-import { HintPanel } from './HintPanel'
+import { Graph } from './Graph'
+import { Icon } from './Icon'
+import { Tabs } from './Tabs'
 
 type Repo = Extract<RepoView, { kind: 'repo' }>
 
-function FolderIcon({ dir }: { dir: boolean }) {
-  return (
-    <svg className="node-icon" viewBox="0 0 16 16" aria-hidden="true">
-      {dir ? <path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z" /> : <path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3" />}
-    </svg>
-  )
-}
+const text = strings.visual
 
-/** Folders on the way to where you stand are open; the rest stay closed, so the map points without telling. */
-function FolderMap({ node, focus, fresh }: { node: TreeNode; focus?: string; fresh: ReadonlySet<string> }) {
-  const text = strings.visual
-  const classes = ['node', node.here && 'is-here', focus === node.path && 'is-focus', fresh.has(node.path) && 'is-fresh'].filter(Boolean).join(' ')
+/** A line of words with one command in the middle, from the strings file. */
+const WithCommand = ({ parts: [before, command, after] }: { parts: readonly string[] }) => (
+  <>
+    {before}
+    <code>{command}</code>
+    {after}
+  </>
+)
+
+const fileTone = (path: string) => `ext-${path.slice(path.lastIndexOf('.') + 1)}`
+
+function Node({ node, root, focus, fresh }: { node: TreeNode; root?: string; focus?: string; fresh: ReadonlySet<string> }) {
+  const classes = ['row', node.dir && 'is-dir', node.here && 'is-here', focus === node.path && 'is-focus', fresh.has(node.path) && 'is-fresh'].filter(Boolean).join(' ')
+  const hasGit = node.path === root && node.open
   return (
     <li>
       <span className={classes}>
-        <FolderIcon dir={node.dir} />
-        <span className="node-name">{node.dir && !node.open ? `${node.name}/` : node.name}</span>
-        {node.here && <span className="tag">{text.here}</span>}
-        {fresh.has(node.path) && <span className="tag tag-fresh">{text.fresh}</span>}
+        <Icon name={node.dir ? 'folder' : 'file'} />
+        <span className="row-name">{node.dir && !node.open ? `${node.name}/` : node.name}</span>
+        <span className="tags">
+          {fresh.has(node.path) && <span className="tag tag-fresh">{text.fresh}</span>}
+          {node.here && <span className="tag tag-here">{text.here}</span>}
+          {node.state && <span className={`tag tag-${node.state}`}>{text.states[node.state]}</span>}
+        </span>
         {focus === node.path && <span className="sr-only">{text.focused}</span>}
       </span>
-      {node.children.length > 0 && (
+      {(node.children.length > 0 || hasGit) && (
         <ul>
           {node.children.map((child) => (
-            <FolderMap key={child.path} node={child} focus={focus} fresh={fresh} />
+            <Node key={child.path} node={child} root={root} focus={focus} fresh={fresh} />
           ))}
+          {hasGit && (
+            <li>
+              <span className="row is-dir is-hidden-folder">
+                <Icon name="folder" />
+                <span className="row-name">.git</span>
+                <span className="tags">
+                  <span className="tag">{text.hidden}</span>
+                </span>
+              </span>
+            </li>
+          )}
         </ul>
       )}
     </li>
   )
 }
 
-function Chips({ files, fresh, empty }: { files: readonly FileChip[]; fresh: (path: string) => boolean; empty: string }) {
-  if (!files.length) return <p className="zone-empty">{empty}</p>
+function Folder({ view, focus, fresh }: { view: RepoView; focus?: string; fresh: ReadonlySet<string> }) {
   return (
-    <ul className="file-chips">
+    <>
+      <ul className="tree" role="list">
+        <Node node={view.tree} root={view.kind === 'repo' ? view.root : undefined} focus={focus} fresh={fresh} />
+      </ul>
+      {view.kind === 'repo' && (
+        <p className="legend">
+          {(['changed', 'staged', 'saved'] as const).map((state) => (
+            <span key={state}>
+              <span className={`tag tag-${state}`}>{text.states[state]}</span>
+              {text.legend[state]}
+            </span>
+          ))}
+        </p>
+      )}
+    </>
+  )
+}
+
+function Files({ files, fresh, empty }: { files: readonly FileChip[]; fresh: (path: string) => boolean; empty: ReactNode }) {
+  if (!files.length) return <p className="empty">{empty}</p>
+  return (
+    <ul className="files">
       {files.map((file) => (
-        <li key={file.path} className={`file-chip kind-${file.kind}${fresh(file.path) ? ' is-fresh' : ''}`}>
+        <li key={file.path} className={fresh(file.path) ? 'file is-fresh' : 'file'}>
+          <Icon name="file" className={fileTone(file.path)} />
           <span className="file-name">{file.path}</span>
           <span className="file-kind">{strings.repo.kinds[file.kind]}</span>
         </li>
@@ -53,187 +92,136 @@ function Chips({ files, fresh, empty }: { files: readonly FileChip[]; fresh: (pa
   )
 }
 
-function Zone({ id, title, focus, children }: { id: string; title: string; focus?: string; children: ReactNode }) {
+function Zone({ id, title, aside, focus, children }: { id: string; title: string; aside: string; focus?: string; children: ReactNode }) {
   const lit = focus === `zone:${id}`
   return (
     <section className={`zone zone-${id}${lit ? ' is-focus' : ''}`} aria-labelledby={`zone-${id}`}>
-      <h3 id={`zone-${id}`}>
-        {title}
-        {lit && <span className="sr-only"> {strings.visual.focused}</span>}
-      </h3>
+      <div className="zone-head">
+        <h3 id={`zone-${id}`}>
+          {title}
+          {lit && <span className="sr-only"> {text.focused}</span>}
+        </h3>
+        <small>{aside}</small>
+      </div>
       {children}
     </section>
   )
 }
 
-/** Moves a file from one zone to the next: the command that does it, on the arrow between them. */
-function Step({ command }: { command: string }) {
-  return (
-    <p className="zone-step" aria-hidden="true">
-      <svg viewBox="0 0 16 16">
-        <path d="M8 2v11M3.5 8.5L8 13l4.5-4.5" />
-      </svg>
-      <code>{command}</code>
-    </p>
-  )
-}
+/** The command that moves files from one zone to the next. Lit when it is the likely next move. */
+const Arrow = ({ command, next }: { command: string; next: boolean }) => (
+  <p className={next ? 'arrow is-next' : 'arrow'} aria-hidden="true">
+    <Icon name="arrow" />
+    {command}
+  </p>
+)
 
-const STEP_X = 40
-const ROW_Y = 34
-const PAD = 16
-const CHAR = 8.5
-const DOT = 7
-
-/** History: one row per branch, oldest commit on the left. Shared commits are drawn once; a new branch forks off its parent. */
-function Graph({ view, focus, label }: { view: Repo; focus?: string; label: string }) {
-  const names = view.lanes.map((lane) => (lane.head ? `HEAD -> ${lane.branch}` : lane.branch))
-  const labelWidth = Math.max(...names.map((name) => name.length)) * CHAR + PAD
-  const width = labelWidth + view.commits.length * STEP_X + PAD
-  const height = view.lanes.length * ROW_Y + PAD
-  const at = ({ col, row }: Point) => ({ x: labelWidth + col * STEP_X + DOT * 2, y: PAD + row * ROW_Y })
-  const tips = new Set(view.lanes.filter((lane) => lane.head && lane.tip).map((lane) => `${lane.tip!.col}:${lane.tip!.row}`))
+function Zones({ view, focus, fresh }: { view: Repo; focus?: string; fresh: ReadonlySet<string> }) {
+  const changed = view.working.filter((file) => file.kind !== 'clean')
+  const staged = view.staged.length
   return (
-    <svg className="graph" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
-      {view.edges.map(({ from, to }) => {
-        const a = at(from)
-        const b = at(to)
-        const d = a.y === b.y ? `M${a.x} ${a.y}H${b.x}` : `M${a.x} ${a.y}C${a.x + STEP_X / 2} ${a.y} ${b.x - STEP_X / 2} ${b.y} ${b.x} ${b.y}`
-        return <path key={`${from.col}-${to.col}`} d={d} />
-      })}
-      {view.lanes.map((lane, index) => {
-        const y = PAD + lane.row * ROW_Y
-        const lit = focus === `branch:${lane.branch}`
-        // A branch with no commits of its own points at a commit on another row.
-        const stub = lane.tip && lane.tip.row !== lane.row ? at(lane.tip) : undefined
-        return (
-          <g key={lane.branch} className={[lane.head && 'is-head', lit && 'is-focus'].filter(Boolean).join(' ') || undefined}>
-            {lit && <rect className="lane-focus" x={PAD / 4} y={y - ROW_Y / 2 + 2} width={labelWidth - PAD / 2} height={ROW_Y - 4} rx={DOT} />}
-            <text x={labelWidth - PAD / 2} y={y} textAnchor="end" dominantBaseline="middle">
-              {names[index]}
-            </text>
-            {stub && <path className="stub" d={`M${stub.x} ${stub.y}V${y}`} />}
-            {stub && <circle className="stub-end" cx={stub.x} cy={y} r={DOT / 2} />}
-          </g>
-        )
-      })}
-      {view.commits.map((commit) => {
-        const { x, y } = at(commit)
-        return <circle key={commit.id} className={tips.has(`${commit.col}:${commit.row}`) ? 'is-head' : undefined} cx={x} cy={y} r={DOT} />
-      })}
-    </svg>
-  )
-}
-
-function GitView({ view, focus, fresh, summary }: { view: Repo; focus?: string; fresh: ReadonlySet<string>; summary: string }) {
-  const text = strings.visual
-  const isFresh = (path: string) => fresh.has(`${view.root}/${path}`)
-  return (
-    <div className="git-view">
-      <p className="visual-path">{view.path}</p>
-      <Zone id="working" title={text.working} focus={focus}>
-        <Chips files={view.working} fresh={isFresh} empty={text.emptyFolder} />
+    <>
+      <Zone id="working" title={text.working} aside={text.changedCount(changed.length)} focus={focus}>
+        <Files files={changed} fresh={(path) => fresh.has(`${view.root}/${path}`)} empty={text.nothingChanged} />
       </Zone>
-      <Step command="git add" />
-      <Zone id="staging" title={text.staging} focus={focus}>
-        <Chips files={view.staged} fresh={() => false} empty={strings.repo.empty} />
+      <Arrow command="git add" next={!staged && changed.length > 0} />
+      <Zone id="staging" title={text.staging} aside={text.readyCount(staged)} focus={focus}>
+        <Files files={view.staged} fresh={() => false} empty={<WithCommand parts={text.stagingEmpty} />} />
       </Zone>
-      <Step command="git commit" />
-      <Zone id="commits" title={text.commits} focus={focus}>
-        {view.commits.length ? (
-          <>
-            <Graph view={view} focus={focus} label={summary} />
-            <ol className="commit-list">
-              {[...view.commits].reverse().map((commit) => (
-                <li key={commit.id}>
-                  <code>{commit.id}</code> {commit.subject}
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <p className="zone-empty">{strings.repo.noCommits}</p>
-        )}
+      <Arrow command="git commit" next={staged > 0} />
+      <Zone id="commits" title={text.commits} aside={text.onBranch(view.head)} focus={focus}>
+        <ol className="commits">
+          {(staged > 0 || !view.log.length) && (
+            <li className="commit is-slot">
+              <i aria-hidden="true" />
+              <span className="commit-subject">{text.nextCommit}</span>
+              <span className="commit-id">{text.filesReady(staged)}</span>
+            </li>
+          )}
+          {view.log.map((commit) => (
+            <li key={commit.id} className="commit">
+              <i aria-hidden="true" />
+              <span className="commit-subject">{commit.subject}</span>
+              <code className="commit-id">{commit.id}</code>
+            </li>
+          ))}
+        </ol>
       </Zone>
-    </div>
+    </>
   )
 }
 
 type Props = {
   view: RepoView
   summary: string
-  changed: readonly string[]
-  started: boolean
-  fresh: readonly string[]
+  selected: View
+  onSelect: (view: View) => void
+  /** What the hint points at: a path, "zone:..." or "branch:...". */
   focus?: string
-  hints: readonly Hint[]
-  nudge?: string
-  hintsShown: number
-  /** Set while the level's concept card is open. */
-  concept?: ConceptId
-  onCloseConcept: () => void
-  hintOpen: boolean
-  onHint: () => void
-  onCloseHint: () => void
+  fresh: readonly string[]
+  /** The last command's name, and what it changed. */
+  ran?: string
+  changed: readonly string[]
 }
 
-/** A live picture of the files and the repository, beside the terminal. Hints appear here and light up the part that matters. */
-export function Visual({ view, summary, changed, started, fresh, focus, hints, nudge, hintsShown, concept, onCloseConcept, hintOpen, onHint, onCloseHint }: Props) {
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const text = strings.visual
-  const left = 3 - hintsShown
+/** A live picture of the folders and the repository, beside the terminal. */
+export function Visual({ view, summary, selected, onSelect, focus, fresh, ran, changed }: Props) {
   const freshSet = new Set(fresh)
-  const open = sheetOpen || hintOpen || !!concept
-
+  // Inside a repository, paths read from its folder, and every change ends as a sentence.
+  const said = changed
+    .map((line) => (view.kind === 'repo' ? line.replaceAll(`${view.path}/`, '').replaceAll(`${view.path}\\`, '') : line))
+    .map((line) => (/[.”]$/.test(line) ? line : `${line}.`))
+    .join(' ')
+  const tabs = (['repo', 'folder', 'graph'] as const).map((id) => ({ id, text: text.tabs[id], icon: id }))
   return (
-    <aside
-      className={open ? 'visual is-open' : 'visual'}
-      aria-labelledby="visual-heading"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setSheetOpen(false)
-      }}
-    >
-      <div className="visual-head">
-        <h2 id="visual-heading">{view.kind === 'folder' ? text.folderHeading : text.repoHeading}</h2>
-        <button
-          type="button"
-          className="button secondary hint-button"
-          onClick={() => {
-            setSheetOpen(true)
-            onHint()
-          }}
-        >
-          {left ? strings.actions.hint(left) : text.showHints}
-        </button>
-        <button type="button" className="text-button sheet-toggle" aria-expanded={open} aria-controls="visual-body" onClick={() => setSheetOpen(!open)}>
-          {open ? strings.repo.close : strings.repo.open}
-        </button>
-      </div>
-      <p className="visual-summary">{summary}</p>
-      <div id="visual-body" className="visual-body">
-        {concept && <ConceptCard id={concept} onClose={onCloseConcept} />}
-        {hintOpen && <HintPanel hints={hints} shown={hintsShown} nudge={nudge} onClose={onCloseHint} />}
-        {view.kind === 'folder' ? (
-          <div className="folder-map">
-            <ul role="list">
-              <FolderMap node={view.tree} focus={focus} fresh={freshSet} />
-            </ul>
-          </div>
-        ) : (
-          <GitView view={view} focus={focus} fresh={freshSet} summary={summary} />
+    <section className="visual" aria-labelledby="visual-heading">
+      <h2 id="visual-heading" className="sr-only">
+        {text.heading}
+      </h2>
+      <div className="visual-bar">
+        <Tabs label={text.tabsLabel} tabs={tabs} selected={selected} prefix="view" onSelect={onSelect} />
+        {view.kind === 'repo' && (
+          <span className="branch" title={text.branch(view.head)}>
+            <Icon name="branch" />
+            <span className="sr-only">{text.branch(view.head)}</span>
+            <span aria-hidden="true">{view.head}</span>
+          </span>
         )}
-        <section className="visual-changed" aria-labelledby="changed-heading">
-          <h3 id="changed-heading">{strings.repo.changed}</h3>
-          {changed.length ? (
-            <ul>
-              {changed.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>{started ? strings.repo.noChange : strings.repo.nothingChanged}</p>
-          )}
-        </section>
       </div>
-    </aside>
+      {/* Focusable, so keyboard players can scroll a long picture. */}
+      <div id="view-panel" className="view" role="tabpanel" aria-labelledby={`view-${selected}`} tabIndex={0}>
+        {selected === 'folder' ? (
+          <Folder view={view} focus={focus} fresh={freshSet} />
+        ) : view.kind !== 'repo' ? (
+          <p className="empty is-alone">{selected === 'repo' ? <WithCommand parts={text.notRepo} /> : text.noGraph}</p>
+        ) : selected === 'repo' ? (
+          <Zones view={view} focus={focus} fresh={freshSet} />
+        ) : view.commits.length ? (
+          <>
+            <Graph view={view} focus={focus} label={summary} />
+            <p className="graph-note">{text.graphNote(view.head)}</p>
+          </>
+        ) : (
+          <p className="empty is-alone">{text.noGraph}</p>
+        )}
+      </div>
+      <p className="changed" aria-live="polite">
+        <i aria-hidden="true" />
+        <span>
+          <b>{text.lastChange}</b>{' '}
+          {!ran ? (
+            text.nothingYet
+          ) : changed.length ? (
+            <>
+              {text.from} <code>{ran}</code>: {said}
+            </>
+          ) : (
+            <>
+              <code>{ran}</code> {text.noEffect}
+            </>
+          )}
+        </span>
+      </p>
+    </section>
   )
 }

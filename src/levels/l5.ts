@@ -3,7 +3,7 @@ import { findRepo, treeOf } from '../engine/git/model'
 import { strings } from '../strings'
 import { build, repoAt, subjects } from './setup'
 import { FIRST, history, MENU, SITE, siteFiles } from './story'
-import type { Level } from './types'
+import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l5
 const ROOT = SITE
@@ -21,6 +21,8 @@ export const l5: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'branch',
   start: (shell) =>

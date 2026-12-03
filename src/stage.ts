@@ -19,6 +19,8 @@ export type Stage = {
   goals: boolean[]
   /** 0 to 3. */
   hintsShown: number
+  /** The last command run, shortened to its name: "git add". Unset until something runs. */
+  ran?: string
   /** Plain sentences about what the last command changed. */
   changed: string[]
   /** What the last command printed, for the screen-reader live region. */
@@ -36,6 +38,12 @@ export function createStage(level: Level, shell: ShellId): Stage {
   return { level, session, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
+/** "git add" for "git add .", "mkdir" for "mkdir notes". Undefined for an empty line. */
+function commandName(line: string) {
+  const [first, second] = line.trim().split(/\s+/)
+  return first ? (first === 'git' && second ? `git ${second}` : first) : undefined
+}
+
 /** Enter: runs the typed line, then re-checks the goals against the files and repositories. */
 export function run(stage: Stage): Stage {
   const session = enter(stage.session, gitCommands)
@@ -44,6 +52,7 @@ export function run(stage: Stage): Stage {
   return {
     ...stage,
     session,
+    ran: commandName(stage.session.input) ?? stage.ran,
     goals: goalStatus(stage.level, session.shell),
     changed: describeChanges(stage.session.shell, session.shell),
     said: printed.map(lineText).join('\n'),
@@ -71,6 +80,26 @@ export function reset(stage: Stage): Stage {
 export function splitGoals(stage: Stage) {
   const rows = stage.level.goals.map((goal, index) => ({ text: goal.text, met: stage.goals[index], keep: !!goal.keep }))
   return { tasks: rows.filter((row) => !row.keep), keeps: rows.filter((row) => row.keep) }
+}
+
+export type PillRow = { label: string; met: boolean; keep: boolean }
+
+export const pillRows = (stage: Stage): PillRow[] =>
+  stage.level.pills.map((pill) => ({
+    label: pill.label,
+    met: pill.goals.every((index) => stage.goals[index]),
+    keep: pill.goals.every((index) => stage.level.goals[index].keep),
+  }))
+
+/** Puts away the Check it result. */
+export const dismiss = (stage: Stage): Stage => ({ ...stage, checked: undefined })
+
+export type View = 'repo' | 'folder' | 'graph'
+
+/** The view that shows what a hint points at. */
+export function viewFor(focus: string, inRepo: boolean): View {
+  if (focus.startsWith('branch:')) return 'graph'
+  return focus.startsWith('zone:') || !inRepo ? (inRepo ? 'repo' : 'folder') : 'folder'
 }
 
 export { showPath }
@@ -130,7 +159,9 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
 // ---- Visual panel ----
 
 /** A folder or file in the folder map. Only folders on the way to where you stand are open, so the map never gives away an answer. */
-export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[] }
+export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[]; state?: FileState }
+/** How a file in a repository stands: not staged, in the next commit, or the same as the last one. */
+export type FileState = 'changed' | 'staged' | 'saved'
 export type FileKind = 'clean' | 'new' | 'modified' | 'deleted' | 'renamed' | 'untracked'
 /** A file in one of the three git zones. `path` is relative to the repository. */
 export type FileChip = { path: string; kind: FileKind }
@@ -144,6 +175,9 @@ export type RepoView =
   | {
       kind: 'repo'
       path: string
+      tree: TreeNode
+      /** The commits on the branch you are on, newest first. */
+      log: { id: string; subject: string }[]
       /** Absolute path of the repository folder. */
       root: string
       head: string
@@ -160,7 +194,7 @@ export const MAX_COMMITS = 6
 
 const isInside = (path: string, folder: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`)
 
-function folderTree(state: ShellState): TreeNode {
+function folderTree(state: ShellState, stateOf: (path: string) => FileState | undefined = () => undefined): TreeNode {
   const { fs, cwd } = state
   const node = (path: string, name: string): TreeNode => {
     const dir = fs.get(path)?.kind === 'dir'
@@ -170,7 +204,7 @@ function folderTree(state: ShellState): TreeNode {
           .filter((child) => !child.startsWith('.'))
           .map((child) => node(joinPath(path, child), child))
       : []
-    return { path, name, dir, here: path === cwd, open, children }
+    return { path, name, dir, here: path === cwd, open, children, state: dir ? undefined : stateOf(path) }
   }
   const top = isInside(cwd, HOME) ? HOME : '/'
   return node(top, showPath(state.shell, top))
@@ -208,7 +242,14 @@ export function repoView(state: ShellState): RepoView {
   const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].sort()
   const working = paths.map((path) => ({ path, kind: untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
   const staged = seen.staged.map((change) => ({ path: change.path, kind: change.kind as FileKind }))
-  return { kind: 'repo', path: showPath(state.shell, root), root, head, commits, edges, lanes, working, staged }
+  const changed = new Set(working.filter((file) => file.kind !== 'clean').map((file) => `${root}/${file.path}`))
+  const ready = new Set(staged.map((file) => `${root}/${file.path}`))
+  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
+  const tip = 'branch' in repo.head ? repo.branches.get(repo.head.branch) : repo.head.detached
+  const log = newestFirst(git, ancestors(git, tip))
+    .slice(0, MAX_COMMITS)
+    .map((commit) => ({ id: short(commit.id), subject: subject(commit) }))
+  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log, commits, edges, lanes, working, staged }
 }
 
 /** One line for the closed phone sheet, and the graph's screen-reader text. */

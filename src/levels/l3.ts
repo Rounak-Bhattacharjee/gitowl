@@ -3,7 +3,7 @@ import { findRepo } from '../engine/git/model'
 import { strings } from '../strings'
 import { build, headTree, HOME, repoAt, stepToward, where } from './setup'
 import { SITE, SITE_FILES, siteFiles } from './story'
-import type { Level } from './types'
+import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l3
 const ROOT = SITE
@@ -15,6 +15,8 @@ export const l3: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'git',
   // Starts in the home folder, next to other files, so git init in the wrong place is possible.

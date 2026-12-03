@@ -52,7 +52,11 @@ export const git: Command = (context): CommandResult => {
     return print('usage: git [-v | --version] [-h | --help] <command> [<args>]', '', strings.simulator.gitCommands(GIT_SUBCOMMANDS))
   }
   if (sub === '--version' || sub === '-v' || sub === 'version') return print(VERSION[context.profile.id])
-  if (sub.startsWith('-')) return error(`unknown option: ${sub}`, 'usage: git [-v | --version] [-h | --help] <command> [<args>]')
+  if (sub.startsWith('-')) {
+    const failure = error(`unknown option: ${sub}`, 'usage: git [-v | --version] [-h | --help] <command> [<args>]')
+    const meant = sub.replace(/^-+/, '')
+    return GIT_SUBCOMMANDS.includes(meant) ? { ...failure, tips: [strings.simulator.tipDash(['git', meant, ...args].join(' '))] } : failure
+  }
 
   const gitContext = { ...context, sub, args }
   if (sub === 'init') return init(gitContext)

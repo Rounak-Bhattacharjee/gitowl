@@ -2,7 +2,7 @@
 import { strings } from '../strings'
 import { build, isClean, repoAt, subjects } from './setup'
 import { FIRST, history, MENU, NEWSLETTER, SITE, siteFiles } from './story'
-import type { Level } from './types'
+import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l6
 const ROOT = SITE
@@ -14,6 +14,9 @@ export const l6: Level = {
   title: text.title,
   report: text.report,
   welcome: text.welcome,
+  note: text.note,
+  learn: text.learn,
+  pills: onePerGoal(text.pills),
   debrief: text.debrief,
   start: (shell) =>
     build(shell, siteFiles(), ROOT, [
