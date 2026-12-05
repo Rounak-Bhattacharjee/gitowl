@@ -3,6 +3,10 @@ import { gitCommands } from '../engine/git'
 import { execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
 import { goalStatus, isSolved, levels, type Level } from '.'
+import { TEAM_URLS } from './story'
+
+const GH = TEAM_URLS.github
+const GL = TEAM_URLS.gitlab
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const ERROR = /fatal|error|not recognized|no such|cannot|not found|not a git|usage:|is a placeholder/i
@@ -25,9 +29,9 @@ const after = (level: Level, shell: ShellId, lines: readonly string[]) => play(l
 /** Solving routes per level. More than one per level, so the checks judge the result, not the commands. */
 const routes: Record<number, (shell: ShellId) => string[][]> = {
   1: () => [
-    ['cd projects/website/docs'],
-    ['ls', 'cd projects', 'ls', 'cd website', 'ls', 'cd docs'],
-    ['cd projects/app/docs', 'ls', 'cd ../../website/docs'],
+    ['cd projects/juniper-bakery/docs'],
+    ['ls', 'cd projects', 'ls', 'cd juniper-bakery', 'ls', 'cd docs'],
+    ['cd projects/studio-site/docs', 'ls', 'cd ../../juniper-bakery/docs'],
   ],
   2: (shell) => {
     const blank = shell === 'powershell' ? 'ni notes/todo.md' : 'touch notes/todo.md'
@@ -38,13 +42,13 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ]
   },
   3: () => [
-    ['cd portfolio', 'git init', 'git add index.html about.html style.css', 'git commit -m "Start"'],
-    ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
+    ['cd projects/juniper-bakery', 'git init', 'git add index.html style.css menu.js brief-v2.md notes', 'git commit -m "Start"'],
+    ['cd projects', 'cd juniper-bakery', 'git init', 'git add index.html', 'git commit -m "Home page"', 'git add .', 'git commit -m "The rest"'],
   ],
   4: () => [
-    ['git status', 'git diff', 'git add index.html style.css', 'git commit -m "Add cart link"'],
-    ['git add .', 'git restore --staged cart.js', 'git diff --staged', 'git commit -m "Add cart link"'],
-    ['git add index.html', 'git commit -m "Add cart link"', 'git add style.css', 'git commit -m "Style the cart link"'],
+    ['git status', 'git diff', 'git add index.html style.css', 'git commit -m "Add menu link"'],
+    ['git add .', 'git restore --staged menu.js', 'git diff --staged', 'git commit -m "Add menu link"'],
+    ['git add index.html', 'git commit -m "Add menu link"', 'git add style.css', 'git commit -m "Style the menu link"'],
   ],
   5: () => [
     ['git branch pricing', 'git switch pricing', 'git add .', 'git commit -m "Add pricing"'],
@@ -55,16 +59,29 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch -c signup', 'git switch main', 'git reset --hard HEAD~2'],
     ['git checkout -b signup', 'git branch -f main HEAD~2'],
   ],
+  7: () => [
+    ['git switch main', 'git merge pricing'],
+    ['git status', 'git checkout main', 'git merge -m "Ship pricing" pricing'],
+    // Main into pricing first, then main fast-forwards to it.
+    ['git merge --no-edit main', 'git switch main', 'git merge pricing'],
+  ],
+  8: () => [
+    ['gh auth status', 'gh auth login', `git remote add origin ${GH}`, 'git push -u origin newsletter'],
+    ['glab auth login', `git remote add origin ${GL}`, 'git remote -v', 'git push --set-upstream origin newsletter'],
+    ['gh auth login', 'git remote add team git@github.com:juniper-studio/juniper-bakery.git', 'git push -u team HEAD'],
+    // Pushed without -u first, then set the upstream on a second push.
+    ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter', 'git push -u origin newsletter'],
+  ],
 }
 
 /** Goals already met at the start. Only guard goals ("main is untouched") may be. */
-const startStatus: Record<number, boolean[]> = { 5: [false, true] }
+const startStatus: Record<number, boolean[]> = { 5: [false, true], 7: [false, true] }
 
 /** Half-done or wrong routes, with the goals each one should leave unmet (false). */
 const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
   1: () => [
-    { lines: ['cd projects/website'], goals: [false] },
-    { lines: ['cd projects/app/docs'], goals: [false] },
+    { lines: ['cd projects/juniper-bakery'], goals: [false] },
+    { lines: ['cd projects/studio-site/docs'], goals: [false] },
   ],
   2: (shell) => {
     const blank = shell === 'powershell' ? 'New-Item notes/todo.md' : 'touch notes/todo.md'
@@ -81,14 +98,16 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     ]
   },
   3: () => [
-    // git init in the home folder tracks everything, and portfolio never gets its own repository.
+    // git init in the home folder tracks everything, and the project never gets its own repository.
     { lines: ['git init', 'git add .', 'git commit -m "Everything"'], goals: [false, false] },
     // Right folder, but a repository was also started in home.
-    { lines: ['git init', 'cd portfolio', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, true] },
+    { lines: ['git init', 'cd projects/juniper-bakery', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, true] },
+    // A repository in projects, one level too high.
+    { lines: ['cd projects', 'git init', 'git add .', 'git commit -m "Start"'], goals: [false, false] },
     // Repository but no commit.
-    { lines: ['cd portfolio', 'git init', 'git add .'], goals: [true, false] },
+    { lines: ['cd projects/juniper-bakery', 'git init', 'git add .'], goals: [true, false] },
     // Only one file committed.
-    { lines: ['cd portfolio', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
+    { lines: ['cd projects/juniper-bakery', 'git init', 'git add index.html', 'git commit -m "Home"'], goals: [true, false] },
   ],
   4: () => [
     // Everything committed, unfinished line included.
@@ -97,7 +116,7 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Only one of the two finished files.
     { lines: ['git add index.html', 'git commit -m "Link"'], goals: [false, true] },
     // Right commit, but the unfinished work was thrown away.
-    { lines: ['git add index.html style.css', 'git commit -m "Cart"', 'git restore cart.js'], goals: [true, false] },
+    { lines: ['git add index.html style.css', 'git commit -m "Cart"', 'git restore menu.js'], goals: [true, false] },
   ],
   5: () => [
     // Committed straight onto main.
@@ -115,6 +134,28 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     { lines: ['git branch signup', 'git reset HEAD~2'], goals: [true, false] },
     // Branch made, main never moved.
     { lines: ['git switch -c signup'], goals: [true, false] },
+  ],
+  7: () => [
+    // Merged while still on pricing: "Already up to date", main unchanged.
+    { lines: ['git merge pricing'], goals: [false, true] },
+    // Merged the wrong way round: pricing gets main, main gets nothing.
+    { lines: ['git merge --no-edit main'], goals: [false, true] },
+    // Moved main onto pricing instead of merging: the opening hours are gone.
+    { lines: ['git switch main', 'git reset --hard pricing'], goals: [false, true] },
+    // Shipped the unreviewed newsletter.
+    { lines: ['git switch main', 'git reset --hard newsletter'], goals: [false, false] },
+  ],
+  8: () => [
+    // Connected, but the push fails: nobody signed in.
+    { lines: [`git remote add origin ${GH}`, 'git push -u origin newsletter'], goals: [true, false] },
+    // Signed in to GitHub, but the remote is on GitLab.
+    { lines: ['gh auth login', `git remote add origin ${GL}`, 'git push -u origin newsletter'], goals: [true, false] },
+    // Pushed without -u: the branch is there, but not linked.
+    { lines: ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter'], goals: [true, false] },
+    // A typo in the address: the repository is not found.
+    { lines: ['gh auth login', 'git remote add origin https://github.com/juniper-studio/juniper-bakry.git', 'git push -u origin newsletter'], goals: [false, false] },
+    // Pushed main, not the branch Mia asked for.
+    { lines: ['gh auth login', `git remote add origin ${GH}`, 'git push -u origin main'], goals: [true, false] },
   ],
 }
 
@@ -159,11 +200,54 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
       expect(isSolved(lvl, state)).toBe(false)
     })
 
+    it('hint 1 fits where the player stands: at the start, after each wrong route, and once solved', () => {
+      const nudge = lvl.nudge
+      if (!nudge) throw new Error('every level has a state-aware hint 1')
+      const states = [lvl.start(shell), ...wrong[id](shell).map(({ lines }) => after(lvl, shell, lines).state), after(lvl, shell, routes[id](shell)[0]).state]
+      const said = states.map((state) => nudge(state))
+      for (const text of said) expect(text.length).toBeGreaterThan(20)
+      // A wrong route never gets the same words as a fresh start: the hint has noticed something.
+      expect(new Set(said).size).toBeGreaterThan(1)
+    })
+
     it('hint 3 solves the level from the start', () => {
       const { state, errors } = after(lvl, shell, lvl.hints(shell)[2].commands ?? [])
       expect(errors).toEqual([])
       expect(isSolved(lvl, state)).toBe(true)
     })
+  })
+})
+
+describe('L8 sign-in', () => {
+  it('starts signed out when setup was skipped: the push fails with the real auth error and the hint points back', () => {
+    const { state, errors } = after(level(8), 'gitbash', [`git remote add origin ${GH}`, 'git push -u origin newsletter'])
+    expect(errors.join(' ')).toContain(`fatal: Authentication failed for '${GH}/'`)
+    expect(level(8).nudge!(state)).toContain('gh auth login')
+    expect(level(8).nudge!(state)).toContain('Get ready for GitHub')
+    expect(level(8).hints('gitbash')[1].text).toContain('gh auth login')
+  })
+
+  it('starts signed in to GitHub when setup was done', () => {
+    const { state, errors } = play(level(8).start('gitbash', true), [`git remote add origin ${GH}`, 'git push -u origin newsletter'])
+    expect(errors).toEqual([])
+    expect(isSolved(level(8), state)).toBe(true)
+  })
+
+  it('points GitLab players to glab', () => {
+    const { state } = after(level(8), 'gitbash', ['gh auth login', `git remote add origin ${GL}`, 'git push -u origin newsletter'])
+    expect(level(8).nudge!(state)).toContain('glab auth login')
+  })
+
+  it('rejects a placeholder address copied from a guide', () => {
+    const { state, errors } = after(level(8), 'gitbash', ['git remote add origin <repository-url>'])
+    expect(errors.join(' ')).toContain('is a placeholder')
+    expect(goalStatus(level(8), state)).toEqual([false, false])
+  })
+
+  it('shows the pull request link, since main is already on the team repository', () => {
+    const { state } = after(level(8), 'gitbash', ['gh auth login', `git remote add origin ${GH}`])
+    const pushed = execute(state, 'git push -u origin newsletter', gitCommands).output.map(lineText)
+    expect(pushed).toContain('remote:      https://github.com/juniper-studio/juniper-bakery/pull/new/newsletter')
   })
 })
 

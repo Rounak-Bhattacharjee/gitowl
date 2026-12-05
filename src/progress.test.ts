@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+import { failCheck, fresh, load, markActive, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, xpFor } from './progress'
+
+describe('reading saved progress', () => {
+  it('starts fresh when nothing is saved', () => {
+    expect(parse(null)).toEqual(fresh())
+  })
+
+  it.each(['{', 'null', '[]', '"text"', '42', '{"version":99}', '{"levels":{}}'])('starts fresh from broken data %s', (raw) => {
+    expect(parse(raw)).toEqual(fresh())
+  })
+
+  it('keeps good fields and repairs bad ones', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      currentLevel: 40,
+      streak: -3,
+      lastActiveDate: 'yesterday',
+      setupDone: 'yes',
+      xp: 'lots',
+      theme: 'dark',
+      shell: 'fish',
+      levels: { 1: { started: true, passed: true, stars: 9, hintsUsed: 1.7 }, 2: 'oops', 99: { passed: true }, x: {} },
+    })
+    const progress = parse(raw)
+    expect(progress.currentLevel).toBe(8)
+    expect(progress.streak).toBe(0)
+    expect(progress.lastActiveDate).toBeNull()
+    expect(progress.setupDone).toBe(false)
+    expect(progress.xp).toBe(0)
+    expect(progress.theme).toBe('dark')
+    expect(progress.shell).toBeNull()
+    expect(Object.keys(progress.levels)).toEqual(['1', '2'])
+    expect(progress.levels[1]).toMatchObject({ passed: true, stars: 3, hintsUsed: 1 })
+    expect(progress.levels[2].passed).toBe(false)
+  })
+
+  it('survives storage that throws', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('full')
+      },
+    }
+    expect(load(broken)).toEqual(fresh())
+    expect(() => save(fresh(), broken)).not.toThrow()
+  })
+
+  it('round-trips through storage', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) }
+    const progress = passLevel(startLevel(fresh(), 1, 3), 1, 0)
+    save(progress, storage)
+    expect(store.has(STORAGE_KEY)).toBe(true)
+    expect(load(storage)).toEqual(progress)
+  })
+})
+
+describe('playing levels', () => {
+  it('gives stars by hints used', () => {
+    expect([0, 1, 2, 3].map(starsFor)).toEqual([3, 2, 1, 1])
+  })
+
+  it('records a level from start to pass and keeps the best stars', () => {
+    let progress = startLevel(fresh(), 4, 2)
+    progress = setGoals(progress, 4, [1], 2)
+    progress = setHints(progress, 4, 2)
+    progress = setHints(progress, 4, 1)
+    progress = failCheck(progress, 4)
+    expect(record(progress, 4)).toMatchObject({ started: true, passed: false, goalsMet: 1, goalsTotal: 2, metGoals: [1], hintsUsed: 2, failedChecks: 1 })
+    progress = passLevel(progress, 4, 2)
+    expect(record(progress, 4)).toMatchObject({ passed: true, stars: 1, goalsMet: 2 })
+    progress = passLevel(progress, 4, 0)
+    expect(record(progress, 4).stars).toBe(3)
+    progress = passLevel(progress, 4, 1)
+    expect(record(progress, 4).stars).toBe(3)
+    expect(progress.currentLevel).toBe(4)
+  })
+
+  it('pays XP by stars, and only the difference on a better replay', () => {
+    expect([0, 1, 2, 3].map(xpFor)).toEqual([0, 50, 75, 100])
+    let progress = passLevel(startLevel(fresh(), 1, 1), 1, 2)
+    expect(progress.xp).toBe(50)
+    progress = passLevel(progress, 1, 2)
+    expect(progress.xp).toBe(50)
+    progress = passLevel(progress, 1, 0)
+    expect(progress.xp).toBe(100)
+    progress = passLevel(progress, 1, 1)
+    expect(progress.xp).toBe(100)
+    progress = passLevel(progress, 2, 1)
+    expect(progress.xp).toBe(175)
+  })
+
+  it('remembers which goals were met, and repairs a broken list', () => {
+    const progress = setGoals(startLevel(fresh(), 6, 3), 6, [0, 2], 3)
+    expect(record(progress, 6)).toMatchObject({ goalsMet: 2, metGoals: [0, 2] })
+    expect(record(setGoals(progress, 6, [0, 2], 3), 6)).toBe(record(progress, 6))
+    const raw = JSON.stringify({ version: 1, levels: { 6: { metGoals: [2, 'x', 2, -1, 0, 1.5] }, 7: { metGoals: 'all' } } })
+    expect(parse(raw).levels[6].metGoals).toEqual([0, 2])
+    expect(parse(raw).levels[7].metGoals).toEqual([])
+  })
+
+  it('finds the next level and counts passes', () => {
+    let progress = fresh()
+    expect(nextLevel(progress, [1, 2, 3])).toBe(1)
+    progress = passLevel(passLevel(progress, 1, 0), 3, 0)
+    expect(nextLevel(progress, [1, 2, 3])).toBe(2)
+    expect(passedCount(progress)).toBe(2)
+    progress = passLevel(progress, 2, 0)
+    expect(nextLevel(progress, [1, 2, 3])).toBeUndefined()
+  })
+})
+
+describe('streak', () => {
+  it('counts days in a row and restarts after a gap', () => {
+    let progress = markActive(fresh(), '2026-12-01')
+    expect(progress.streak).toBe(1)
+    progress = markActive(progress, '2026-12-01')
+    expect(progress.streak).toBe(1)
+    progress = markActive(progress, '2026-12-02')
+    expect(progress.streak).toBe(2)
+    progress = markActive(progress, '2027-01-01')
+    expect(progress.streak).toBe(1)
+  })
+
+  it('crosses month ends', () => {
+    expect(markActive(markActive(fresh(), '2026-11-30'), '2026-12-01').streak).toBe(2)
+  })
+})

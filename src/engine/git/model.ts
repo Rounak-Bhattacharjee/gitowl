@@ -23,13 +23,18 @@ export type GitWorld = {
   commits: ReadonlyMap<string, Commit>
   /** Fake hosted repositories, keyed by `serverKey(url)`. Value: branch name to commit id. */
   servers: ReadonlyMap<string, ReadonlyMap<string, string>>
-  signedIn: boolean
+  /** Hosts you are signed in to, such as "github.com". A push to any other host fails with an auth error. */
+  signedIn: ReadonlySet<string>
 }
 
-export const createWorld = (remoteUrls: string[] = [], signedIn = true): GitWorld => ({
+/** Hosts gitowl simulates sign-in for. */
+export const HOSTS = ['github.com', 'gitlab.com'] as const
+
+/** `signedIn` true means every host, false none, or name the hosts. */
+export const createWorld = (remoteUrls: string[] = [], signedIn: boolean | readonly string[] = true): GitWorld => ({
   commits: new Map(),
   servers: new Map(remoteUrls.map((url) => [serverKey(url)!, new Map<string, string>()])),
-  signedIn,
+  signedIn: new Set(signedIn === true ? HOSTS : signedIn === false ? [] : signedIn),
 })
 
 /** HTTPS and SSH addresses of a hosted repository point at the same place. */

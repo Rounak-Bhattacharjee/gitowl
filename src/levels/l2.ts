@@ -1,13 +1,11 @@
-// Level 2: make, write, read, move and delete files.
+// Level 2: tidy the bakery project before Mia's review. mkdir, touch, echo, cat, mv, rm.
 import { strings } from '../strings'
-import { build, fileAt, HOME, isDir } from './setup'
+import { build, fileAt, isDir, stepToward, where } from './setup'
+import { CURRENT_BRIEF, IDEAS, IN_SITE, SITE, SITE_FILES } from './story'
 import type { Level } from './types'
 
 const text = strings.levels.l2
-const ROOT = `${HOME}/launch`
-
-export const IDEAS = 'Hero photo of the team\nCountdown to the sale\n'
-export const CURRENT_BRIEF = 'Brief v2: spring sale page.\nLive on Friday. Questions to Sam.\n'
+const ROOT = SITE
 
 const blank = (content: string | undefined) => content !== undefined && content.trim() === ''
 
@@ -16,16 +14,26 @@ export const l2: Level = {
   chapter: 0,
   title: text.title,
   report: text.report,
+  welcome: text.welcome,
+  note: text.note,
+  learn: text.learn,
+  pills: [
+    { label: text.pills[0], goals: [0, 1, 2] },
+    { label: text.pills[1], goals: [3] },
+    { label: text.pills[2], goals: [4] },
+  ],
   debrief: text.debrief,
   start: (shell) =>
     build(
       shell,
       {
-        'launch/index.html': '<h1>Spring sale</h1>\n',
-        'launch/ideas.txt': IDEAS,
+        [`${IN_SITE}/index.html`]: SITE_FILES['index.html'],
+        [`${IN_SITE}/style.css`]: SITE_FILES['style.css'],
+        [`${IN_SITE}/menu.js`]: SITE_FILES['menu.js'],
+        [`${IN_SITE}/ideas.txt`]: IDEAS,
         // The names alone do not say which brief is out of date: cat does.
-        'launch/brief.md': 'Old brief, replaced by brief-v2.md. Safe to delete.\n',
-        'launch/brief-v2.md': CURRENT_BRIEF,
+        [`${IN_SITE}/brief.md`]: 'Old brief, replaced by brief-v2.md. Safe to delete.\n',
+        [`${IN_SITE}/brief-v2.md`]: CURRENT_BRIEF,
       },
       ROOT,
     ),
@@ -51,10 +59,21 @@ export const l2: Level = {
       { text: words[1], commands: ['mkdir notes', blankFile] },
       {
         text: words[2],
-        commands: ['mkdir notes', 'echo "Notes for the spring sale page" > notes/README.md', blankFile, 'mv ideas.txt notes', 'rm brief.md'],
+        commands: ['rm brief.md', 'mkdir notes', 'echo "Notes for the Juniper Bakery site" > notes/README.md', blankFile, 'mv ideas.txt notes'],
       },
     ]
   },
+  nudge: (state) => {
+    if (!state.cwd.startsWith(ROOT)) return text.nudges.away(where(state))
+    const next = l2.goals.findIndex((goal) => !goal.check(state))
+    return next < 0 ? text.nudges.done : text.nudges.next[next]
+  },
   chips: (shell) => ['ls', 'cat ', 'mkdir ', shell === 'powershell' ? 'New-Item ' : 'touch ', 'echo "" > ', 'mv ', 'rm '],
+  focus: (state) => {
+    if (!state.cwd.startsWith(ROOT)) return stepToward(state, ROOT)
+    // Light the place the first unfinished goal is about.
+    const places = [ROOT, `${ROOT}/notes`, `${ROOT}/notes`, `${ROOT}/ideas.txt`, `${ROOT}/brief.md`]
+    return places[l2.goals.findIndex((goal) => !goal.check(state))]
+  },
   realWorld: (shell) => (shell === 'powershell' ? text.powershellRealWorld : text.realWorld),
 }

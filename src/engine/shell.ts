@@ -1,6 +1,7 @@
 import { strings } from '../strings'
 import { fileCommands, locate, touchHint, type Command, type CommandResult } from './commands'
 import { HOME, list, resolvePath, writeFile, type FileSystem } from './fs'
+import { GIT_SUBCOMMANDS } from './git'
 import { createWorld, type GitWorld } from './git/model'
 import { parse, type Word } from './parse'
 import { profiles, type ShellProfile } from './profiles'
@@ -30,6 +31,13 @@ function expand(state: ShellState, profile: ShellProfile, word: Word): string[] 
 }
 
 const errorLines = (errors: string[]): Line[] => errors.map((message) => [message])
+const tipLines = (tips: string[]): Line[] => tips.map((message) => [['tip', message]])
+
+/** For a command that does not exist: the line the player probably meant. */
+function meant(name: string, args: readonly string[]): string | undefined {
+  if (name === 'cd..') return strings.simulator.tipSpace('cd ..')
+  if (GIT_SUBCOMMANDS.includes(name)) return strings.simulator.tipGit(['git', name, ...args.map((arg) => (arg.includes(' ') ? `"${arg}"` : arg))].join(' '))
+}
 
 /** Runs one typed line. `extra` adds commands that live outside the file system, such as git. */
 export function execute(state: ShellState, input: string, extra: ReadonlyMap<string, Command> = new Map()): Execution {
@@ -59,8 +67,10 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
   }
 
   if (!command) {
-    const hint = profile.id === 'powershell' && name === 'touch' ? touchHint(args) : strings.simulator.scope
-    return print(profile.notFound(typedName), hint)
+    if (profile.id === 'powershell' && name === 'touch') return print(profile.notFound(typedName), touchHint(args))
+    const tip = meant(name, args)
+    if (tip) return { state, output: [[profile.notFound(typedName)], ...tipLines([tip])] }
+    return print(profile.notFound(typedName), strings.simulator.scope)
   }
 
   // Like a real shell, check the file we are redirecting into before running anything.
@@ -89,5 +99,5 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
 
   const cwd = result.cwd ?? state.cwd
   const previousCwd = result.cwd ? state.cwd : state.previousCwd
-  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output] }
+  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(result.tips ?? [])] }
 }

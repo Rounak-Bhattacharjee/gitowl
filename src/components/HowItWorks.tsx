@@ -1,0 +1,181 @@
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import type { ShellId } from '../engine/types'
+import { sampleRun, sampleSession, shortTitle, splitCommands } from '../home'
+import type { Level } from '../levels'
+import { l4 } from '../levels/l4'
+import { l6 } from '../levels/l6'
+import { repoSummary, repoView } from '../stage'
+import { strings } from '../strings'
+import { Graph } from './Graph'
+import { Icon } from './Icon'
+import { PixelIcon, type Picture } from './PixelIcon'
+import { Row } from './Terminal'
+
+function MiniTerm({ lines, note }: { lines: ReturnType<typeof sampleRun>; note?: string }) {
+  return (
+    <pre className="mini-term">
+      {lines.map((line, index) => (
+        <span key={index} className="mini-line">
+          <Row line={line} />
+        </span>
+      ))}
+      {note && <span className="mini-line tone-tip">{note}</span>}
+    </pre>
+  )
+}
+
+function Prose({ text }: { text: string }) {
+  return (
+    <>
+      {splitCommands(text).map(({ part, code }, index) => (code ? <code key={index}>{part}</code> : <Fragment key={index}>{part}</Fragment>))}
+    </>
+  )
+}
+
+type Item = { id: keyof typeof strings.home.how.rows; picture: Picture; tone: number; level: Level; demo: ReactNode }
+
+function Card({ item }: { item: Item }) {
+  const row = strings.home.how.rows[item.id]
+  return (
+    <>
+      <span className="pic-box">
+        <PixelIcon name={item.picture} />
+      </span>
+      <span className="card-text">
+        <b>{row.title}</b>
+        <span>{row.short}</span>
+      </span>
+    </>
+  )
+}
+
+/** A band naming the level the demo comes from, then the caption and the demo on the stage dot cloth. */
+function Demo({ item, index, total }: { item: Item; index: number; total: number }) {
+  const text = strings.home.how
+  return (
+    <>
+      <div className="how-band">
+        <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
+        <span className="how-step" aria-hidden="true">
+          {text.step(index + 1, total)}
+        </span>
+      </div>
+      <div className="how-body">
+        <p className="how-caption">{text.rows[item.id].body}</p>
+        <div className="how-demo">{item.demo}</div>
+      </div>
+    </>
+  )
+}
+
+/** Four promises as coloured cards. Desktop: the cards are tabs; every panel sits in one grid cell so the block never changes height. Phone: an accordion. Every demo is real engine output. */
+export function HowItWorks({ shell }: { shell: ShellId }) {
+  const text = strings.home.how
+  const typo = useMemo(() => sampleRun(l4, shell, ['git stauts']), [shell])
+  // L6 done wrong: main moved back with no branch keeping the work.
+  const broken = useMemo(() => sampleRun(l6, shell, ['git reset --hard HEAD~2']).slice(-1), [shell])
+  // L6 done right, drawn as the level draws it.
+  const graph = useMemo(() => {
+    const view = repoView(sampleSession(l6, shell, ['git branch newsletter', 'git reset --hard HEAD~2']).shell)
+    return view.kind === 'repo' ? view : undefined
+  }, [shell])
+  const hint = l6.hints(shell)[1]
+  const items: Item[] = [
+    { id: 'mistype', picture: 'key', tone: 1, level: l4, demo: <MiniTerm lines={typo} /> },
+    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm lines={broken} note={strings.levels.l6.nudges.lost} /> },
+    { id: 'see', picture: 'graph', tone: 2, level: l6, demo: <div className="how-graph">{graph && <Graph view={graph} label={repoSummary(graph)} />}</div> },
+    {
+      id: 'stuck',
+      picture: 'bulb',
+      tone: 3,
+      level: l6,
+      demo: (
+        <div className="how-hint">
+          <p className="how-hint-head">
+            <Icon name="bulb" /> {text.hint(2)}
+          </p>
+          <p>
+            <Prose text={hint.text} />
+          </p>
+          <ul className="how-goals">
+            {l6.goals.map((goal) => (
+              <li key={goal.text}>
+                <Icon name="tick" />
+                {goal.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ),
+    },
+  ]
+  const [picked, setPicked] = useState(0)
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  // Tabs keyboard pattern: arrows move and select, Home and End jump to the ends.
+  const onKey = (event: KeyboardEvent) => {
+    const last = items.length - 1
+    const to = { ArrowRight: picked === last ? 0 : picked + 1, ArrowLeft: picked === 0 ? last : picked - 1, Home: 0, End: last }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    setPicked(to)
+    tabs.current[to]?.focus()
+  }
+  return (
+    <section id="how" className="home-section how" aria-labelledby="how-heading" tabIndex={-1}>
+      <h2 id="how-heading" className="home-h2">
+        {text.heading}
+      </h2>
+      <p className="home-lead">{text.lead}</p>
+      <div className="how-desk">
+        <div role="tablist" aria-label={text.heading} className="how-cards" onKeyDown={onKey}>
+          {items.map((item, index) => (
+            <button
+              key={item.id}
+              ref={(node) => {
+                tabs.current[index] = node
+              }}
+              type="button"
+              role="tab"
+              id={`how-tab-${item.id}`}
+              aria-selected={picked === index}
+              aria-controls={`how-panel-${item.id}`}
+              tabIndex={picked === index ? 0 : -1}
+              className={`how-card tone-${item.tone}`}
+              onClick={() => setPicked(index)}
+            >
+              <Card item={item} />
+            </button>
+          ))}
+        </div>
+        <div className={`how-stage tone-${items[picked].tone}`}>
+          {items.map((item, index) => (
+            <div
+              key={item.id}
+              role="tabpanel"
+              id={`how-panel-${item.id}`}
+              aria-labelledby={`how-tab-${item.id}`}
+              tabIndex={picked === index ? 0 : -1}
+              data-hidden={picked !== index || undefined}
+              className="how-panel"
+            >
+              <Demo item={item} index={index} total={items.length} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="how-phone">
+        {items.map((item, index) => (
+          <details key={item.id} className={`how-acc tone-${item.tone}`} open={index === 0}>
+            <summary>
+              <Card item={item} />
+              <Icon name="down" />
+            </summary>
+            <div className="how-acc-body">
+              <Demo item={item} index={index} total={items.length} />
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}

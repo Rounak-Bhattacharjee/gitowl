@@ -20,6 +20,8 @@ export type CommandContext = {
 export type CommandResult = {
   out?: Line[]
   errors?: string[]
+  /** gitowl's own advice, printed after the real output and never redirected into a file. */
+  tips?: string[]
   fs?: FileSystem
   git?: GitWorld
   cwd?: string
@@ -64,6 +66,22 @@ function options(context: CommandContext, bash: string, powershell: string[] = [
 const failed = (context: CommandContext, command: FileCommand, error: Parameters<ShellProfile['fsError']>[1], typed: string) =>
   context.profile.fsError(command, error, typed, target(context, typed))
 
+/** When a path is missing only because of its capital letters, says what to type instead. */
+function caseTips(context: CommandContext, command: string, typed: string): string[] {
+  const changed = new Map<string, string>()
+  let path = ''
+  for (const segment of target(context, typed).split('/').filter(Boolean)) {
+    const names = context.fs.get(path || '/')?.kind === 'dir' ? list(context.fs, path || '/') : []
+    const name = names.includes(segment) ? segment : names.find((each) => each.toLowerCase() === segment.toLowerCase())
+    if (name === undefined) return []
+    if (name !== segment) changed.set(segment.toLowerCase(), name)
+    path = joinPath(path || '/', name)
+  }
+  if (!changed.size) return []
+  const fixed = typed.replace(/[^/\\]+/g, (part) => changed.get(part.toLowerCase()) ?? part)
+  return [strings.simulator.tipCase(`${command} ${fixed.includes(' ') ? `"${fixed}"` : fixed}`)]
+}
+
 const pwd: Command = ({ cwd, profile }) => {
   const path = profile.showPath(cwd)
   return { out: profile.id === 'powershell' ? [[''], ['Path'], ['----'], [path], ['']] : [[path]] }
@@ -79,7 +97,7 @@ const cd: Command = (context) => {
     return { cwd: previousCwd, out: profile.id === 'gitbash' ? [[profile.showPath(previousCwd)]] : [] }
   }
   const found = locate(context, typed)
-  if (!found.entry) return { errors: [failed(context, 'cd', found.error!, typed)] }
+  if (!found.entry) return { errors: [failed(context, 'cd', found.error!, typed)], tips: caseTips(context, 'cd', typed) }
   if (found.entry.kind === 'file') return { errors: [failed(context, 'cd', 'ENOTDIR', typed)] }
   return { cwd: found.path }
 }
@@ -112,6 +130,7 @@ const ls: Command = (context) => {
   if (failure) return failure
   const typedList = operands.length ? operands : ['.']
   const errors: string[] = []
+  const tips: string[] = []
   const out: Line[] = []
 
   const show = (folder: string, rows: Row[]) => {
@@ -137,8 +156,10 @@ const ls: Command = (context) => {
   const folders: { typed: string; path: string }[] = []
   for (const typed of typedList) {
     const found = locate(context, typed)
-    if (!found.entry) errors.push(failed(context, 'ls', found.error!, typed))
-    else if (found.entry.kind === 'file') files.push({ name: typed, fs, path: found.path })
+    if (!found.entry) {
+      errors.push(failed(context, 'ls', found.error!, typed))
+      tips.push(...caseTips(context, 'ls', typed))
+    } else if (found.entry.kind === 'file') files.push({ name: typed, fs, path: found.path })
     else folders.push({ typed, path: found.path })
   }
   if (files.length) show(context.cwd, files)
@@ -156,7 +177,7 @@ const ls: Command = (context) => {
     }
     show(folder.path, rows)
   }
-  return { out, errors }
+  return { out, errors, tips }
 }
 
 const cat: Command = (context) => {
@@ -165,13 +186,16 @@ const cat: Command = (context) => {
   if (!operands.length) return { errors: [context.profile.missingOperand(context.name)] }
   const out: Line[] = []
   const errors: string[] = []
+  const tips: string[] = []
   for (const typed of operands) {
     const found = locate(context, typed)
-    if (!found.entry) errors.push(failed(context, 'cat', found.error!, typed))
-    else if (found.entry.kind === 'dir') errors.push(failed(context, 'cat', 'EISDIR', typed))
+    if (!found.entry) {
+      errors.push(failed(context, 'cat', found.error!, typed))
+      tips.push(...caseTips(context, 'cat', typed))
+    } else if (found.entry.kind === 'dir') errors.push(failed(context, 'cat', 'EISDIR', typed))
     else if (found.entry.content) out.push(...found.entry.content.replace(/\n$/, '').split('\n').map((line): Line => [line]))
   }
-  return { out, errors }
+  return { out, errors, tips }
 }
 
 const echo: Command = ({ args, profile }) => ({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFs, HOME } from './fs'
+import { gitCommands } from './git'
 import { parse } from './parse'
 import { detectShell, profiles } from './profiles'
 import { createShell, execute, lineText, type ShellState } from './shell'
@@ -168,5 +169,49 @@ describe('parsing is text only', () => {
   it('keeps odd file names as plain names', () => {
     const done = run(start(), 'echo x > __proto__', 'cat __proto__')
     expect(done.text).toEqual(['x'])
+  })
+})
+
+describe('near misses get one line of advice after the real error', () => {
+  const run = (shell: ShellId, line: string) => {
+    const result = execute(createShell(shell, createFs({ 'projects/juniper-bakery/brief.md': 'Brief\n' })), line, gitCommands)
+    return { ...result, lines: result.output.map(lineText) }
+  }
+
+  it('a git command without git', () => {
+    expect(run('gitbash', 'status').lines).toEqual(['bash: status: command not found', 'gitowl tip: git commands start with git. Try: git status'])
+    expect(run('zsh', 'commit -m "First version"').lines[1]).toBe('gitowl tip: git commands start with git. Try: git commit -m "First version"')
+  })
+
+  it('a dash before the git command', () => {
+    expect(run('gitbash', 'git -status').lines).toEqual([
+      'unknown option: -status',
+      'usage: git [-v | --version] [-h | --help] <command> [<args>]',
+      'gitowl tip: git commands take no dash. Try: git status',
+    ])
+    expect(run('gitbash', 'git -x').lines).toHaveLength(2)
+  })
+
+  it('cd.. without a space, which PowerShell really does accept', () => {
+    expect(run('gitbash', 'cd..').lines).toEqual(['bash: cd..: command not found', 'gitowl tip: put a space after cd. Try: cd ..'])
+    const real = run('powershell', 'cd..')
+    expect(real.lines).toEqual([])
+    expect(real.state.cwd).toBe('/Users')
+  })
+
+  it('wrong capitals', () => {
+    expect(run('gitbash', 'cd Projects/Juniper-Bakery').lines).toEqual([
+      'bash: cd: Projects/Juniper-Bakery: No such file or directory',
+      'gitowl tip: gitowl matches capital letters exactly. Try: cd projects/juniper-bakery',
+    ])
+    expect(run('zsh', 'cat projects/juniper-bakery/Brief.md').lines[1]).toBe('gitowl tip: gitowl matches capital letters exactly. Try: cat projects/juniper-bakery/brief.md')
+    expect(run('powershell', 'ls PROJECTS').lines[1]).toBe('gitowl tip: gitowl matches capital letters exactly. Try: ls projects')
+  })
+
+  it('says nothing extra when the name is simply wrong, and never writes advice into a file', () => {
+    expect(run('gitbash', 'cd nowhere').lines).toHaveLength(1)
+    const redirected = run('gitbash', 'cat Projects > out.txt')
+    expect(redirected.state.fs.get('/Users/you/out.txt')).toEqual({ kind: 'file', content: '' })
+    expect(redirected.lines[1]).toMatch(/^gitowl tip/)
   })
 })

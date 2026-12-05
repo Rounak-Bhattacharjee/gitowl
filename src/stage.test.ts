@@ -1,0 +1,226 @@
+import { describe, expect, it } from 'vitest'
+import { setInput } from './engine/session'
+import type { ShellId } from './engine/types'
+import { levels } from './levels'
+import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, viewFor, type Stage, type TreeNode } from './stage'
+
+const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
+const level = (id: number) => levels.find((each) => each.id === id)!
+const type = (stage: Stage, ...lines: string[]) => lines.reduce((next, line) => run(setSession(next, setInput(next.session, line))), stage)
+
+describe('stage, played the way the screen plays it', () => {
+  for (const shell of SHELLS)
+    for (const lvl of levels)
+      it(`L${lvl.id} (${shell}): hint 3 solves it, Check it clears it, reset brings back the start`, () => {
+        const start = createStage(lvl, shell)
+        expect(check(start).checked).toBe('open')
+        const solved = type(start, ...(lvl.hints(shell)[2].commands ?? []))
+        expect(solved.goals.every(Boolean)).toBe(true)
+        expect(check(solved).checked).toBe('clear')
+        const again = reset(showHint(solved))
+        expect(again.goals).toEqual(start.goals)
+        expect(again.session.scrollback).toEqual(start.session.scrollback)
+        expect(again.session.history.length).toBeGreaterThan(0)
+        expect(again.hintsShown).toBe(1)
+      })
+
+  it('shows at most three hints', () => {
+    let stage = createStage(level(1), 'gitbash')
+    for (let press = 0; press < 5; press++) stage = showHint(stage)
+    expect(stage.hintsShown).toBe(3)
+  })
+
+  it('keeps what the last command printed, without the prompt, for the live region', () => {
+    expect(type(createStage(level(1), 'gitbash'), 'pwd').said).toBe('/c/Users/you')
+    expect(type(createStage(level(1), 'gitbash'), 'cd projects').said).toBe('')
+  })
+
+  it('a new command clears the last Check it result', () => {
+    const stage = check(createStage(level(1), 'gitbash'))
+    expect(type(stage, 'pwd').checked).toBeUndefined()
+  })
+})
+
+describe('L5 keep rule', () => {
+  it('is shown as a rule, not as a task, and never counts as progress', () => {
+    const { tasks, keeps } = splitGoals(createStage(level(5), 'gitbash'))
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0].met).toBe(false)
+    expect(keeps).toHaveLength(1)
+    expect(keeps[0].met).toBe(true)
+  })
+
+  it('breaks when the page is committed on main', () => {
+    const stage = type(createStage(level(5), 'gitbash'), 'git add pricing.html', 'git commit -m "Pricing"')
+    expect(splitGoals(stage).keeps[0].met).toBe(false)
+    expect(check(stage).checked).toBe('open')
+  })
+})
+
+describe('what changed', () => {
+  it('names moves, new files and folders', () => {
+    const stage = type(createStage(level(2), 'gitbash'), 'mkdir notes')
+    expect(stage.changed).toEqual(['New folder: ~/projects/juniper-bakery/notes'])
+    expect(type(stage, 'cd notes').changed).toEqual(['You moved to ~/projects/juniper-bakery/notes.'])
+  })
+
+  it('names staging, commits and new branches', () => {
+    let stage = createStage(level(5), 'gitbash')
+    stage = type(stage, 'git switch -c pricing-page')
+    expect(stage.changed).toEqual(['New branch: pricing-page', 'You are now on pricing-page.'])
+    expect(type(stage, 'git add pricing.html').changed).toEqual(['The staging area changed.'])
+    stage = type(stage, 'git add pricing.html', 'git commit -m "Add pricing page"')
+    expect(stage.changed).toEqual(['New commit on pricing-page: “Add pricing page”'])
+  })
+
+  it('names the first commit as a commit, not as a new branch', () => {
+    const stage = type(createStage(level(3), 'gitbash'), 'cd portfolio', 'git init', 'git add .', 'git commit -m "First"')
+    expect(stage.changed).toEqual(['New commit on main: “First”'])
+  })
+
+  it('is empty after a command that only reads', () => {
+    expect(type(createStage(level(4), 'gitbash'), 'git status').changed).toEqual([])
+  })
+})
+
+describe('visual panel', () => {
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+  const folder = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'folder') throw new Error('expected a folder map')
+    return view.tree
+  }
+  const find = (node: TreeNode, name: string): TreeNode | undefined =>
+    node.name === name ? node : node.children.map((child) => find(child, name)).find(Boolean)
+
+  it('maps folders without giving away where the brief is', () => {
+    const tree = folder(createStage(level(1), 'gitbash'))
+    expect(tree.name).toBe('~')
+    expect(tree.here).toBe(true)
+    expect(tree.children.map((child) => child.name)).toEqual(['Desktop', 'Downloads', 'projects'])
+    expect(find(tree, 'projects')!.open).toBe(false)
+    expect(find(tree, 'juniper-bakery')).toBeUndefined()
+  })
+
+  it('moves "you are here" on cd and opens only the folders on the way', () => {
+    const tree = folder(type(createStage(level(1), 'gitbash'), 'cd projects/juniper-bakery'))
+    expect(tree.here).toBe(false)
+    expect(find(tree, 'juniper-bakery')!.here).toBe(true)
+    expect(find(tree, 'juniper-bakery')!.open).toBe(true)
+    expect(find(tree, 'studio-site')!.open).toBe(false)
+    expect(find(tree, 'docs')!.dir).toBe(true)
+  })
+
+  it('marks what the last command made or changed', () => {
+    const stage = type(createStage(level(2), 'gitbash'), 'mkdir notes', 'mv ideas.txt notes')
+    expect(stage.fresh).toEqual(['/Users/you/projects/juniper-bakery/notes/ideas.txt'])
+  })
+
+  it('moves files between the three git zones', () => {
+    let stage = createStage(level(4), 'gitbash')
+    expect(repo(stage).working.filter((file) => file.kind !== 'clean')).toEqual([
+      { path: 'index.html', kind: 'modified' },
+      { path: 'menu.js', kind: 'modified' },
+      { path: 'style.css', kind: 'modified' },
+    ])
+    expect(repo(stage).working).toContainEqual({ path: 'notes/README.md', kind: 'clean' })
+    stage = type(stage, 'git add index.html')
+    expect(repo(stage).staged).toEqual([{ path: 'index.html', kind: 'modified' }])
+    expect(repo(stage).working.find((file) => file.path === 'index.html')!.kind).toBe('clean')
+    expect(repo(type(stage, 'git restore --staged index.html')).staged).toEqual([])
+    stage = type(stage, 'git commit -m "Home"')
+    expect(repo(stage).staged).toEqual([])
+    expect(repo(stage).commits.at(-1)!.subject).toBe('Home')
+  })
+
+  it('shows untracked files as untracked', () => {
+    expect(repo(createStage(level(5), 'gitbash')).working).toContainEqual({ path: 'pricing.html', kind: 'untracked' })
+  })
+
+  it('draws L6 history once, with a fork row after the fix', () => {
+    const start = createStage(level(6), 'gitbash')
+    const before = repo(start)
+    // First version, menu, pricing (its own branch), then the two newsletter commits on main.
+    expect(before.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 1], [3, 0], [4, 0]])
+    expect(before.lanes.map((lane) => [lane.branch, lane.head, lane.tip])).toEqual([
+      ['main', true, { col: 4, row: 0 }],
+      ['pricing', false, { col: 2, row: 1 }],
+    ])
+    const fixed = repo(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])))
+    expect(fixed.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 2], [3, 1], [4, 1]])
+    expect(fixed.edges).toContainEqual({ from: { col: 1, row: 0 }, to: { col: 3, row: 1 } })
+    expect(fixed.lanes.map((lane) => [lane.branch, lane.tip])).toEqual([
+      ['main', { col: 1, row: 0 }],
+      ['newsletter', { col: 4, row: 1 }],
+      ['pricing', { col: 2, row: 2 }],
+    ])
+    expect(repoSummary(fixed)).toBe('3 branches, 5 commits, HEAD on main, clean')
+  })
+
+  it('lights a spot in the picture once a hint is shown', () => {
+    const l1 = createStage(level(1), 'gitbash')
+    expect(hintFocus(l1)).toBeUndefined()
+    expect(hintFocus(showHint(l1))).toBe('/Users/you/projects')
+    expect(hintFocus(showHint(type(l1, 'cd projects/studio-site')))).toBe('/Users/you/projects/juniper-bakery')
+    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:working')
+    expect(hintFocus(showHint(type(createStage(level(4), 'gitbash'), 'git add .')))).toBe('zone:staging')
+    for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash')))).toBeTruthy()
+  })
+})
+
+describe('goal pills', () => {
+  for (const lvl of levels)
+    it(`L${lvl.id} shows one to three pills that cover every goal once`, () => {
+      expect(lvl.pills.length).toBeGreaterThanOrEqual(1)
+      expect(lvl.pills.length).toBeLessThanOrEqual(3)
+      expect(lvl.pills.flatMap((pill) => pill.goals)).toEqual(lvl.goals.map((_, index) => index))
+    })
+
+  it('ticks a grouped pill only when all its goals are met', () => {
+    const start = createStage(level(2), 'gitbash')
+    const half = type(start, 'mkdir notes', 'echo "x" > notes/README.md')
+    expect(pillRows(half).map((pill) => pill.met)).toEqual([false, false, false])
+    expect(pillRows(type(half, 'touch notes/todo.md')).map((pill) => pill.met)).toEqual([true, false, false])
+  })
+
+  it('marks the L5 keep rule', () => {
+    expect(pillRows(createStage(level(5), 'gitbash')).map((pill) => [pill.keep, pill.met])).toEqual([[false, false], [true, true]])
+  })
+
+  it('Keep going puts the result away', () => {
+    expect(dismiss(check(createStage(level(1), 'gitbash'))).checked).toBeUndefined()
+  })
+})
+
+describe('picture inside a repository', () => {
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+
+  it('maps the folder with each file’s state', () => {
+    const view = repo(type(createStage(level(4), 'gitbash'), 'git add index.html'))
+    const find = (node: TreeNode, name: string): TreeNode | undefined =>
+      node.name === name ? node : node.children.map((child) => find(child, name)).find(Boolean)
+    expect(find(view.tree, 'juniper-bakery')!.here).toBe(true)
+    expect(['index.html', 'menu.js', 'brief-v2.md'].map((name) => find(view.tree, name)!.state)).toEqual(['staged', 'changed', 'saved'])
+    expect(find(view.tree, 'notes')!.state).toBeUndefined()
+  })
+
+  it('lists the commits of the branch you are on, newest first', () => {
+    const start = createStage(level(6), 'gitbash')
+    expect(repo(start).log.map((commit) => commit.subject)).toEqual(['Add newsletter form', 'Add newsletter styles', 'Add menu link and styles', 'First version'])
+    expect(repo(type(start, 'git switch pricing')).log[0].subject).toBe('Add pricing page')
+  })
+
+  it('opens the view a hint points at', () => {
+    expect(viewFor('zone:staging', true)).toBe('repo')
+    expect(viewFor('branch:main', true)).toBe('graph')
+    expect(viewFor('/Users/you/projects', false)).toBe('folder')
+  })
+})

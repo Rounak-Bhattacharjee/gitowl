@@ -1,6 +1,7 @@
 // The "git" command: picks the subcommand, finds the repository, and suggests fixes for typos.
 import { strings } from '../../strings'
 import type { Command, CommandResult } from '../commands'
+import { gh, glab } from '../gh'
 import { branchCommands } from './branches'
 import { error, print, type RepoCommand } from './context'
 import { init, localCommands } from './local'
@@ -52,7 +53,11 @@ export const git: Command = (context): CommandResult => {
     return print('usage: git [-v | --version] [-h | --help] <command> [<args>]', '', strings.simulator.gitCommands(GIT_SUBCOMMANDS))
   }
   if (sub === '--version' || sub === '-v' || sub === 'version') return print(VERSION[context.profile.id])
-  if (sub.startsWith('-')) return error(`unknown option: ${sub}`, 'usage: git [-v | --version] [-h | --help] <command> [<args>]')
+  if (sub.startsWith('-')) {
+    const failure = error(`unknown option: ${sub}`, 'usage: git [-v | --version] [-h | --help] <command> [<args>]')
+    const meant = sub.replace(/^-+/, '')
+    return GIT_SUBCOMMANDS.includes(meant) ? { ...failure, tips: [strings.simulator.tipDash(['git', meant, ...args].join(' '))] } : failure
+  }
 
   const gitContext = { ...context, sub, args }
   if (sub === 'init') return init(gitContext)
@@ -69,5 +74,5 @@ export const git: Command = (context): CommandResult => {
   return command({ ...gitContext, ...found })
 }
 
-/** Pass this to `execute` and `enter` as the extra commands. */
-export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git]])
+/** Pass this to `execute` and `enter` as the extra commands. Includes gh and glab, for signing in before a push. */
+export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git], ['gh', gh], ['glab', glab]])
