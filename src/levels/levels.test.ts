@@ -3,6 +3,10 @@ import { gitCommands } from '../engine/git'
 import { execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
 import { goalStatus, isSolved, levels, type Level } from '.'
+import { TEAM_URLS } from './story'
+
+const GH = TEAM_URLS.github
+const GL = TEAM_URLS.gitlab
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const ERROR = /fatal|error|not recognized|no such|cannot|not found|not a git|usage:|is a placeholder/i
@@ -55,10 +59,23 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch -c signup', 'git switch main', 'git reset --hard HEAD~2'],
     ['git checkout -b signup', 'git branch -f main HEAD~2'],
   ],
+  7: () => [
+    ['git switch main', 'git merge pricing'],
+    ['git status', 'git checkout main', 'git merge -m "Ship pricing" pricing'],
+    // Main into pricing first, then main fast-forwards to it.
+    ['git merge --no-edit main', 'git switch main', 'git merge pricing'],
+  ],
+  8: () => [
+    ['gh auth status', 'gh auth login', `git remote add origin ${GH}`, 'git push -u origin newsletter'],
+    ['glab auth login', `git remote add origin ${GL}`, 'git remote -v', 'git push --set-upstream origin newsletter'],
+    ['gh auth login', 'git remote add team git@github.com:juniper-studio/juniper-bakery.git', 'git push -u team HEAD'],
+    // Pushed without -u first, then set the upstream on a second push.
+    ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter', 'git push -u origin newsletter'],
+  ],
 }
 
 /** Goals already met at the start. Only guard goals ("main is untouched") may be. */
-const startStatus: Record<number, boolean[]> = { 5: [false, true] }
+const startStatus: Record<number, boolean[]> = { 5: [false, true], 7: [false, true] }
 
 /** Half-done or wrong routes, with the goals each one should leave unmet (false). */
 const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
@@ -118,6 +135,28 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Branch made, main never moved.
     { lines: ['git switch -c signup'], goals: [true, false] },
   ],
+  7: () => [
+    // Merged while still on pricing: "Already up to date", main unchanged.
+    { lines: ['git merge pricing'], goals: [false, true] },
+    // Merged the wrong way round: pricing gets main, main gets nothing.
+    { lines: ['git merge --no-edit main'], goals: [false, true] },
+    // Moved main onto pricing instead of merging: the opening hours are gone.
+    { lines: ['git switch main', 'git reset --hard pricing'], goals: [false, true] },
+    // Shipped the unreviewed newsletter.
+    { lines: ['git switch main', 'git reset --hard newsletter'], goals: [false, false] },
+  ],
+  8: () => [
+    // Connected, but the push fails: nobody signed in.
+    { lines: [`git remote add origin ${GH}`, 'git push -u origin newsletter'], goals: [true, false] },
+    // Signed in to GitHub, but the remote is on GitLab.
+    { lines: ['gh auth login', `git remote add origin ${GL}`, 'git push -u origin newsletter'], goals: [true, false] },
+    // Pushed without -u: the branch is there, but not linked.
+    { lines: ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter'], goals: [true, false] },
+    // A typo in the address: the repository is not found.
+    { lines: ['gh auth login', 'git remote add origin https://github.com/juniper-studio/juniper-bakry.git', 'git push -u origin newsletter'], goals: [false, false] },
+    // Pushed main, not the branch Mia asked for.
+    { lines: ['gh auth login', `git remote add origin ${GH}`, 'git push -u origin main'], goals: [true, false] },
+  ],
 }
 
 describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
@@ -176,6 +215,39 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
       expect(errors).toEqual([])
       expect(isSolved(lvl, state)).toBe(true)
     })
+  })
+})
+
+describe('L8 sign-in', () => {
+  it('starts signed out when setup was skipped: the push fails with the real auth error and the hint points back', () => {
+    const { state, errors } = after(level(8), 'gitbash', [`git remote add origin ${GH}`, 'git push -u origin newsletter'])
+    expect(errors.join(' ')).toContain(`fatal: Authentication failed for '${GH}/'`)
+    expect(level(8).nudge!(state)).toContain('gh auth login')
+    expect(level(8).nudge!(state)).toContain('Get ready for GitHub')
+    expect(level(8).hints('gitbash')[1].text).toContain('gh auth login')
+  })
+
+  it('starts signed in to GitHub when setup was done', () => {
+    const { state, errors } = play(level(8).start('gitbash', true), [`git remote add origin ${GH}`, 'git push -u origin newsletter'])
+    expect(errors).toEqual([])
+    expect(isSolved(level(8), state)).toBe(true)
+  })
+
+  it('points GitLab players to glab', () => {
+    const { state } = after(level(8), 'gitbash', ['gh auth login', `git remote add origin ${GL}`, 'git push -u origin newsletter'])
+    expect(level(8).nudge!(state)).toContain('glab auth login')
+  })
+
+  it('rejects a placeholder address copied from a guide', () => {
+    const { state, errors } = after(level(8), 'gitbash', ['git remote add origin <repository-url>'])
+    expect(errors.join(' ')).toContain('is a placeholder')
+    expect(goalStatus(level(8), state)).toEqual([false, false])
+  })
+
+  it('shows the pull request link, since main is already on the team repository', () => {
+    const { state } = after(level(8), 'gitbash', ['gh auth login', `git remote add origin ${GH}`])
+    const pushed = execute(state, 'git push -u origin newsletter', gitCommands).output.map(lineText)
+    expect(pushed).toContain('remote:      https://github.com/juniper-studio/juniper-bakery/pull/new/newsletter')
   })
 })
 

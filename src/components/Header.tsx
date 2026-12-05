@@ -3,10 +3,11 @@ import type { Level } from '../levels'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
-const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
+export const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
 const TOTAL = 8
 
-export type Theme = 'light' | 'dark'
+import type { Theme } from '../progress'
+export type { Theme }
 
 type Props = {
   levels: readonly Level[]
@@ -30,7 +31,9 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
   const themeLabel = theme === 'dark' ? text.light : text.dark
   return (
     <header className="hd">
-      <img className="logo" src={theme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'} alt={text.logoAlt} width={323} height={126} />
+      <a className="logo-link" href="#/" aria-label={strings.home.homeLabel}>
+        <img className="logo" src={theme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'} alt="" width={323} height={126} />
+      </a>
       {/* Stands in for the map until it exists. The native select sits on top of the drawn button. */}
       <label className="level-menu">
         <span className="sr-only">{text.levelMenu}</span>

@@ -5,7 +5,7 @@ import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, typ
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
 
-function Row({ line }: { line: Line }) {
+export function Row({ line }: { line: Line }) {
   return line.map((segment, index) =>
     typeof segment === 'string' ? (
       segment

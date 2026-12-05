@@ -1,6 +1,7 @@
 // The "git" command: picks the subcommand, finds the repository, and suggests fixes for typos.
 import { strings } from '../../strings'
 import type { Command, CommandResult } from '../commands'
+import { gh, glab } from '../gh'
 import { branchCommands } from './branches'
 import { error, print, type RepoCommand } from './context'
 import { init, localCommands } from './local'
@@ -73,5 +74,5 @@ export const git: Command = (context): CommandResult => {
   return command({ ...gitContext, ...found })
 }
 
-/** Pass this to `execute` and `enter` as the extra commands. */
-export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git]])
+/** Pass this to `execute` and `enter` as the extra commands. Includes gh and glab, for signing in before a push. */
+export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git], ['gh', gh], ['glab', glab]])

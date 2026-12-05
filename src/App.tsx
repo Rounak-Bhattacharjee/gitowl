@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { ClearCard } from './components/ClearCard'
-import { Header, type Theme } from './components/Header'
+import { Header } from './components/Header'
+import { Home } from './components/Home'
 import { HintPanel } from './components/HintPanel'
 import { Icon } from './components/Icon'
 import { LevelNote } from './components/LevelNote'
@@ -10,20 +11,79 @@ import { Tabs } from './components/Tabs'
 import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
+import type { ShellId } from './engine/types'
 import { levels } from './levels'
+import { failCheck, load, passLevel, save, setGoals, setHints, startLevel, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
-// Until the "Which terminal?" card exists: Git Bash on Windows and others, zsh on Mac.
-const shell = detectShell(navigator.userAgent)
-
 type Pane = 'terminal' | 'picture'
 
+/** "#/level/3" opens level 3; anything else is the homepage. */
+function levelFromHash(hash: string): number | undefined {
+  const match = /^#\/level\/(\d+)$/.exec(hash)
+  const at = match ? levels.findIndex((level) => level.id === Number(match[1])) : -1
+  return at >= 0 ? at : undefined
+}
+
 export function App() {
-  const [index, setIndex] = useState(0)
-  const [stage, setStage] = useState<Stage>(() => createStage(levels[0], shell))
-  const [theme, setTheme] = useState<Theme>('light')
-  const [cleared, setCleared] = useState<ReadonlySet<number>>(new Set<number>())
+  const [progress, setProgress] = useState<Progress>(() => load())
+  const [route, setRoute] = useState(() => levelFromHash(location.hash))
+  const theme: Theme = progress.theme ?? 'light'
+  // Until the "Which terminal?" card exists: the saved pick, else Git Bash on Windows and others, zsh on Mac.
+  const shell: ShellId = progress.shell ?? detectShell(navigator.userAgent)
+
+  useEffect(() => save(progress), [progress])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    // The phone's status bar takes the page colour of the picked theme, read from the tokens.
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      document.head.append(meta)
+    }
+    meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+  }, [theme])
+  useEffect(() => {
+    const onHash = () => setRoute(levelFromHash(location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const toggleTheme = () => setProgress((old) => ({ ...old, theme: theme === 'dark' ? 'light' : 'dark' }))
+  const open = (id: number) => {
+    location.hash = `#/level/${id}`
+  }
+
+  if (route === undefined) {
+    return (
+      <Home
+        progress={progress}
+        theme={theme}
+        shell={shell}
+        onTheme={toggleTheme}
+        onShell={(pick) => setProgress((old) => ({ ...old, shell: pick }))}
+        onOpen={open}
+      />
+    )
+  }
+  return <Play key={route} index={route} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
+}
+
+type PlayProps = {
+  index: number
+  shell: ShellId
+  theme: Theme
+  progress: Progress
+  setProgress: (change: (old: Progress) => Progress) => void
+  onTheme: () => void
+  onPick: (index: number) => void
+}
+
+function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
+  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell))
+  const cleared = new Set(Object.entries(progress.levels).filter(([, saved]) => saved.passed).map(([id]) => Number(id)))
   // Every level opens with Mia's note.
   const [card, setCard] = useState<'note' | 'clear' | undefined>('note')
   const [hintOpen, setHintOpen] = useState(false)
@@ -45,18 +105,23 @@ export function App() {
   const isLast = index === levels.length - 1
   const hintShowing = hintOpen && stage.hintsShown > 0
 
+  // What the level leaves behind for the homepage and the Logbook: started, goals met, hints, failed checks, passes.
+  const metGoals = pills.flatMap((pill, at) => (!pill.keep && pill.met ? [at] : []))
+  const metKey = metGoals.join()
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    setProgress((old) => startLevel(old, level.id, tasks.length))
+    // Once per level: Play is keyed by level.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(
+    () => setProgress((old) => setGoals(old, level.id, metGoals, tasks.length)),
+    // metKey stands for metGoals, a new array each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [setProgress, level.id, metKey, tasks.length],
+  )
+  useEffect(() => setProgress((old) => setHints(old, level.id, stage.hintsShown)), [setProgress, level.id, stage.hintsShown])
 
-  const pick = (next: number) => {
-    setIndex(next)
-    setStage(createStage(levels[next], shell))
-    setCard('note')
-    setHintOpen(false)
-    setPicked(undefined)
-    setPane('terminal')
-  }
+  const pick = (next: number) => onPick(next)
 
   const closeCard = () => {
     setCard(undefined)
@@ -100,7 +165,7 @@ export function App() {
 
   const checkIt = () => {
     const next = check(stage)
-    if (next.checked === 'clear') setCleared((done) => new Set(done).add(level.id))
+    setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, stage.hintsShown) : failCheck(old, level.id)))
     setStage(next)
   }
 
@@ -136,11 +201,11 @@ export function App() {
         current={index}
         cleared={cleared}
         progress={tasks.length ? tasks.filter((pill) => pill.met).length / tasks.length : 0}
-        xp={0}
-        streak={0}
+        xp={progress.xp}
+        streak={progress.streak}
         theme={theme}
         onPick={pick}
-        onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        onTheme={onTheme}
       />
       <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} />
       <main className={`work show-${pane}`}>

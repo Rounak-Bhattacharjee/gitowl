@@ -1,19 +1,20 @@
-/* GitOwl design tokens, approved 2026-12-04. The only place for colour, type, spacing, size and motion values.
+/* GitOwl design tokens, approved 2026-12-04; palette A "Paper and berry" 2026-12-05. The only place for colour, type, spacing, size and motion values.
    Dark is data-theme="dark" on <html>; light is the default. Terminal stays dark in both. */
 :root {
   /* surfaces and text */
-  --bg: #F5F5F7; --surface: #FFFFFF; --surface-2: #F0EFF3;
-  --border: #E2E0E7; --border-strong: #C8C5D0;
-  --text: #1D1B22; --text-soft: #5D5A66; --text-faint: #8A8794;
+  --bg: #FBF6F0; --surface: #FFFEFD; --surface-2: #F4EFE9;
+  --border: #E4DFD8; --border-strong: #C2BDB7;
+  --text: #201B15; --text-soft: #605B56; --text-faint: #847F7A;
   /* the one next action */
-  --act: #B5146F; --act-edge: #820E50; --on-act: #FFFFFF; --act-tint: #FBE7F1; --act-text: #A3125F;
+  --act: #AE1967; --act-edge: #720240; --on-act: #FFFFFF; --act-tint: #FDE8EF; --act-text: #9E1D5E;
   /* feedback, always with an icon or words */
   --ok: #23955F; --ok-edge: #17693F; --ok-tint: #E5F4EC; --ok-text: #17693F;
+  --ok-strong: #1B7A4D;   /* green fills under white text: 5.33:1 (2026-12-05) */
   --tip-tint: #FFF4D6; --tip-line: #E9C46A; --tip-text: #6B4E00; --tip-solid: #F2B705;
   --no-tint: #FDECEE; --no-line: #F0B3BC; --no-text: #A1263A; --no-solid: #D2344F;
   --info-tint: #E8EEFC; --info-text: #2449B0;
   /* staging area cloth */
-  --stage-tint: #FDF3F8; --stage-dot: #F2C9DD;
+  --stage-tint: #FEF4F7; --stage-dot: #F4CAD8;
   /* terminal, dark in both themes */
   --term: #17161C; --term-bar: #1F1E25; --term-line: #2E2C36; --term-text: #ECEAF1; --term-soft: #A3A0AE;
   --t-user: #7EE2A8; --t-host: #C9A6F2; --t-path: #F2CD6B; --t-branch: #79D4EA; --t-green: #5BD48E; --t-red: #FF8E98;
@@ -39,7 +40,7 @@
 
   /* extra signal colours */
   --on-ok: #FFFFFF; --on-no: #FFFFFF; --no-edge: #8E1E33; --on-tip: #3D2C00; --tip-wash: #FFFFFFA8; --tip-hover: #00000014;
-  --fire: #E8622C; --avatar: #F6D9B8; --on-avatar: #6A3B12; --veil: #17151CB3;
+  --fire: #E8622C; --avatar: #F6D9B8; --on-avatar: #6A3B12; --veil: #1F1B16B3;
   --file-css: #2D5BD3; --file-html: #C0177A; --file-md: #B88300; --term-accent-line: #5C5430;
   --panel-edge: var(--border-strong); --term-edge: #000000;
 
@@ -57,21 +58,69 @@
   --icon-s: 14px; --icon: 18px; --badge: 36px; --mark: 22px; --mark-phone: 18px; --dot: 8px; --commit-dot: 14px;
   --prog-h: 8px; --prog-w: 420px; --meter-w: 56px; --meter-h: 10px; --caret-room: 8ch; --stage-grid: 14px;
   --tip-max: 45%; --term-min: 12rem; --shadow-card: 0 24px 60px #00000066;
+
+  /* homepage (2026-12-05). Spacing steps on 8px; type steps 13 / 15 / 17 / 18 / 22 / 40 / 96. */
+  --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --fs-display: 96px; --fs-display-phone: 56px; --fs-h2: 40px; --fs-h2-phone: 32px; --fs-h3: 18px; --fs-stat-big: 32px;
+  --leading-display: .86; --leading-loose: 1.6;
+  --page-max: 1200px; --hero-copy: 34rem; --ticket-w: 440px; --art-h: 96px; --pixel-icon: 48px; --tag-h: 24px;
+  --notch: 8px;           /* the stepped pixel corner on the header bar */
+  --sticker: 4px;         /* hard offset shadow under sticker cards */
+  --tilt: -1.5deg;        /* the one tilted ticket */
+  --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
+  /* the header bar and sticker outlines */
+  --bar-bg: #1F1B16; --bar-text: #F2ECE3; --bar-soft: #C2BDB5; --bar-line: #413C36; --bar-hover: #312D27;
+  --sticker-line: #1F1B16; --sticker-shadow: #1F1B16;
+  /* level art tiles: tint behind, ink for the pixel icon */
+  --art-1: #FFF4D6; --art-1-ink: #E0A500;
+  --art-2: #E8EEFC; --art-2-ink: #2D5BD3;
+  --art-3: #E5F4EC; --art-3-ink: #23955F;
+  --art-4: #FBE7F1; --art-4-ink: #B5146F;
+  --art-5: #E6F3F8; --art-5-ink: #2B7FA0;
+  --art-6: #FDEDE4; --art-6-ink: #E8622C;
+  --art-7: #E5F4EC; --art-7-ink: #23955F;
+  --art-8: #EFEAFB; --art-8-ink: #6E4FC9;
+  --art-dark-ink: #201B15;
+  --ticket-band: #F2B705; --on-ticket-band: #3D2C00;
+  /* value cards under the hero: stronger tints than the level art */
+  --value-1: #FFE38A; --value-2: #BCD3FF; --value-3: #A6E5C0;
+  --pointer: 20px;       /* the pixel pointer from a How it works card to its panel */
+  --lead-w: 30rem;       /* hero lead measure */
+  /* homepage Mock 4 (2026-12-05) */
+  --section-gap: 128px; --section-gap-phone: 80px;   /* room between homepage sections */
+  --pixel-icon-m: 36px;  /* 12-cell pictures at 3x in the card boxes: whole pixels */
+  --px-shine: #FFFFFF;   /* the white shine cells in pixel pictures, both themes */
+  --end-term-shadow: #FFFFFF;  /* the closing terminal's sticker shadow on the dark band (owner 2026-12-05) */
+  --fs-end: 72px;        /* the closing headline */
+  --end-btn-h: 80px; --end-btn-h-phone: 64px;        /* the full-width closing button */
+  --foot-col: 160px;     /* a footer link column */
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #141318; --surface: #1C1B22; --surface-2: #24232B;
-  --border: #302E39; --border-strong: #45424F;
-  --text: #ECEAF1; --text-soft: #A9A5B5; --text-faint: #7F7B8B;
-  --act: #C41D7C; --act-edge: #7E0E4D; --act-tint: #3A1629; --act-text: #F08BC2;
-  --ok: #2BA36A; --ok-edge: #176A43; --ok-tint: #15301F; --ok-text: #86DDAE;
+  --bg: #161618; --surface: #1F1F23; --surface-2: #27272C;
+  --border: #36363D; --border-strong: #4A4A52;
+  --text: #EFEEF1; --text-soft: #B4B3BB; --text-faint: #8A8992;
+  --act: #C8327B; --act-edge: #8A1652; --act-tint: #3F1A2C; --act-text: #F7A0C0;
+  --ok: #2BA36A; --ok-edge: #176A43; --ok-tint: #15301F; --ok-text: #86DDAE; --ok-strong: #1B7A4D;
   --tip-tint: #352B10; --tip-line: #6E5A1E; --tip-text: #F3D27C;
   --no-tint: #3A1A20; --no-line: #6E2C38; --no-text: #F5A6B1;
   --info-tint: #1D2747; --info-text: #AFC3FF;
-  --stage-tint: #241B22; --stage-dot: #4A2A3C;
+  --stage-tint: #28171D; --stage-dot: #502A39;
   --term: #0F0E13; --term-bar: #17161C; --term-line: #29272F;
   --focus-ring: #F2CD6B;
-  --panel-edge: #000000;
+  --panel-edge: #000000; --term-edge: #4A4A52;  /* terminals keep an edge on the dark page */
+  --bar-bg: #26262B; --bar-line: #4A4A52; --bar-hover: #303036;
+  --sticker-line: #74747E; --sticker-shadow: #000000;
+  --art-1: #352B10; --art-1-ink: #F2CD6B;
+  --art-2: #1D2747; --art-2-ink: #AFC3FF;
+  --art-3: #15301F; --art-3-ink: #86DDAE;
+  --art-4: #3A1629; --art-4-ink: #F08BC2;
+  --art-5: #132D38; --art-5-ink: #79D4EA;
+  --art-6: #3A2015; --art-6-ink: #F5A67E;
+  --art-7: #15301F; --art-7-ink: #86DDAE;
+  --art-8: #261E40; --art-8-ink: #C9A6F2;
+  --art-dark-ink: #0B0A0E;  /* pixel outlines stay dark: bright fill inside a dark line, like the light theme */
+  --value-1: #4A3B10; --value-2: #1F2E55; --value-3: #173B29;
   color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) {

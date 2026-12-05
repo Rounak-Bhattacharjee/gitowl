@@ -35,6 +35,14 @@ export const FIRST = 'First version'
 export const MENU = 'Add menu link and styles'
 export const PRICING_COMMIT = 'Add pricing page'
 export const NEWSLETTER = ['Add newsletter styles', 'Add newsletter form']
+export const HOURS = 'Add opening hours'
+export const HOURS_LINE = '<footer>Open 7am to 3pm</footer>'
+
+/** Mia's team repository. It exists on both hosts so the player can pick one in L8. */
+export const TEAM_URLS = {
+  github: 'https://github.com/juniper-studio/juniper-bakery.git',
+  gitlab: 'https://gitlab.com/juniper-studio/juniper-bakery.git',
+}
 
 /** History as commands, run by `build` before the player arrives. Each level adds to the one before. */
 export const history = {
@@ -51,4 +59,19 @@ export const history = {
     `git commit -m "${PRICING_COMMIT}"`,
     'git switch main',
   ],
+  /** L6's result: the two newsletter commits on their own branch, main untouched. */
+  newsletter: [
+    'git switch -c newsletter',
+    'echo "form.signup {}" >> style.css',
+    `git commit -am "${NEWSLETTER[0]}"`,
+    'echo "<form class=signup></form>" >> index.html',
+    `git commit -am "${NEWSLETTER[1]}"`,
+    'git switch main',
+  ],
+  /** Between L6 and L7: the opening hours (an idea from notes/ideas.txt) committed on main. */
+  hours: [`echo "${HOURS_LINE}" >> index.html`, `git commit -am "${HOURS}"`],
+  /** L7's result: pricing merged into main. */
+  merged: ['git merge --no-edit pricing'],
+  /** Mia pushed main to the team repository on both hosts. Your project still has no remote. */
+  team: Object.values(TEAM_URLS).flatMap((url) => [`git remote add origin ${url}`, 'git push -u origin main', 'git remote remove origin']),
 }

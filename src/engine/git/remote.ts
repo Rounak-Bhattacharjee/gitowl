@@ -5,7 +5,7 @@ import type { Line } from '../types'
 import { changes } from './diff'
 import { error, options, print, type RepoCommand } from './context'
 import { validName } from './branches'
-import { ancestors, headId, resolveRev, saveRepo, serverKey, short, type GitWorld, type Repo } from './model'
+import { ancestors, headId, HOSTS, resolveRev, saveRepo, serverKey, short, type GitWorld, type Repo } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
 
@@ -73,7 +73,7 @@ function unreachable(world: GitWorld, url: string): string[] | undefined {
   const key = serverKey(url)
   if (!key) return [`fatal: '${url}' does not appear to be a git repository`, ...COULD_NOT_READ]
   const host = key.split('/')[0]
-  if (!world.signedIn) {
+  if ((HOSTS as readonly string[]).includes(host) && !world.signedIn.has(host)) {
     if (isSsh(url)) return [`git@${host}: Permission denied (publickey).`, ...COULD_NOT_READ]
     const reason = host === 'gitlab.com' ? 'remote: HTTP Basic: Access denied.' : 'remote: Invalid username or token. Password authentication is not supported for Git operations.'
     return [reason, `fatal: Authentication failed for '${url.replace(/\/?$/, '/')}'`]

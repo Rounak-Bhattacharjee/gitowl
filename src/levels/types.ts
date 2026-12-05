@@ -27,8 +27,11 @@ export type Level = {
   report: string
   /** Shown after the level is solved: what happened, why it worked, when it is unsafe. */
   debrief: string
-  /** A fresh starting state. Every level starts from its own folders and repositories. */
-  start: (shell: ShellId) => ShellState
+  /**
+   * A fresh starting state. Every level starts from its own folders and repositories.
+   * `setupDone`: the player finished "Get ready for GitHub", so they start signed in to github.com.
+   */
+  start: (shell: ShellId, setupDone?: boolean) => ShellState
   goals: readonly Goal[]
   /** One to three, covering every goal once. */
   pills: readonly Pill[]
