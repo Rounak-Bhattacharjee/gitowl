@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 export const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
 const TOTAL = 8
 
-import type { Theme } from '../progress'
+import type { LevelRecord, Theme } from '../progress'
 export type { Theme }
 
 type Props = {
@@ -18,12 +18,14 @@ type Props = {
   progress: number
   xp: number
   streak: number
+  /** Saved records, for each level's status in the level menu. */
+  records?: Readonly<Record<number, LevelRecord>>
   theme: Theme
   onPick: (index: number) => void
   onTheme: () => void
 }
 
-export function Header({ levels, current, cleared, progress, xp, streak, theme, onPick, onTheme }: Props) {
+export function Header({ levels, current, cleared, progress, xp, streak, records = {}, theme, onPick, onTheme }: Props) {
   const text = strings.header
   const level = levels[current]
   // Only the level number goes into the issue; nothing the player typed.
@@ -32,7 +34,8 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
   return (
     <header className="hd">
       <a className="logo-link" href="#/" aria-label={strings.home.homeLabel}>
-        <img className="logo" src={theme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'} alt="" width={323} height={126} />
+        {/* The bar is dark in both themes, as on the homepage. */}
+        <img className="logo" src="/logo-dark.svg" alt="" width={323} height={126} />
       </a>
       {/* Stands in for the map until it exists. The native select sits on top of the drawn button. */}
       <label className="level-menu">
@@ -44,7 +47,7 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
         <select value={current} onChange={(event) => onPick(Number(event.target.value))}>
           {levels.map((each, index) => (
             <option key={each.id} value={index}>
-              {strings.levelPicker.option(each.id, each.title)}
+              {`${strings.levelPicker.option(each.id, each.title)}, ${strings.levelPicker.status(!!records[each.id]?.passed, records[each.id]?.stars ?? 0, !!records[each.id]?.started)}`}
             </option>
           ))}
         </select>
@@ -62,6 +65,10 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
         </p>
       </div>
       <div className="hud">
+        <button type="button" className="icon-button theme-button" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+        </button>
+        <span className="sep" aria-hidden="true" />
         <p className="stat stat-xp" title={text.xp}>
           <Icon name="coin" />
           <span className="sr-only">{text.xp} </span>
@@ -72,10 +79,6 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
           <span className="sr-only">{text.streak} </span>
           {streak}
         </p>
-        <span className="sep" aria-hidden="true" />
-        <button type="button" className="icon-button" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-        </button>
         <a className="icon-button stuck" href={issue} target="_blank" rel="noreferrer" aria-label={text.stuckLabel}>
           <Icon name="help" />
           <span>{text.stuck}</span>

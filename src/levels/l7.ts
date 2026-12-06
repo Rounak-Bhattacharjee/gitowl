@@ -18,6 +18,7 @@ export const l7: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
   learn: text.learn,
@@ -67,6 +68,6 @@ export const l7: Level = {
     return text.nudges.elsewhere(branch ?? 'HEAD')
   },
   focus: (state) => `branch:${onBranch(state) ?? 'main'}`,
-  chips: () => ['git status', 'git branch', 'git switch main', 'git merge ', 'git log --oneline --all'],
+  chips: () => ['git status', 'git branch', 'git switch ', 'git merge ', 'git log --oneline --all'],
   realWorld: () => text.realWorld,
 }

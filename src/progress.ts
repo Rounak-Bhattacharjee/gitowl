@@ -171,6 +171,12 @@ export const failCheck = (progress: Progress, id: number): Progress => update(pr
 /** XP for a pass with this many stars: 3 gives 100, 2 gives 75, 1 gives 50. */
 export const xpFor = (stars: number) => (stars >= 3 ? 100 : stars === 2 ? 75 : stars === 1 ? 50 : 0)
 
+/** The XP a pass with `hints` would pay now: only what it adds over the best stars so far. */
+export function xpEarned(progress: Progress, id: number, hints: number) {
+  const old = record(progress, id).stars
+  return xpFor(Math.max(old, starsFor(hints))) - xpFor(old)
+}
+
 /** Passing keeps the best stars ever earned. `hints` is how many this run showed.
  *  XP pays only what a better result adds, so replaying for 3 stars tops up and grinding a level gives nothing. */
 export function passLevel(progress: Progress, id: number, hints: number): Progress {

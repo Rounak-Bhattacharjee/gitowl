@@ -14,6 +14,7 @@ export const l3: Level = {
   chapter: 1,
   title: text.title,
   report: text.report,
+  takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
   pills: onePerGoal(text.pills),
@@ -51,6 +52,6 @@ export const l3: Level = {
     if (state.cwd !== ROOT) return stepToward(state, ROOT)
     return repoAt(state, ROOT) ? 'zone:staging' : ROOT
   },
-  chips: () => ['pwd', 'ls', 'cd ', 'git init', 'git status', 'git add .', 'git commit -m ""'],
+  chips: () => ['pwd', 'ls', 'cd ', 'git init', 'git status', 'git add ', 'git commit -m ""'],
   realWorld: () => text.realWorld,
 }

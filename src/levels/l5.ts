@@ -20,6 +20,7 @@ export const l5: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
   pills: onePerGoal(text.pills),

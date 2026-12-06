@@ -13,7 +13,7 @@ import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { failCheck, load, passLevel, save, setGoals, setHints, startLevel, type Progress, type Theme } from './progress'
+import { failCheck, load, passLevel, save, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
@@ -87,6 +87,8 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
   // Every level opens with Mia's note.
   const [card, setCard] = useState<'note' | 'clear' | undefined>('note')
   const [hintOpen, setHintOpen] = useState(false)
+  // XP the last pass paid, for Stage clear.
+  const [earned, setEarned] = useState(0)
   const [full, setFull] = useState(false)
   // Phone only: which half of the card is in front.
   const [pane, setPane] = useState<Pane>('terminal')
@@ -165,6 +167,7 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
 
   const checkIt = () => {
     const next = check(stage)
+    if (next.checked === 'clear') setEarned(xpEarned(progress, level.id, stage.hintsShown))
     setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, stage.hintsShown) : failCheck(old, level.id)))
     setStage(next)
   }
@@ -200,6 +203,7 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
         levels={levels}
         current={index}
         cleared={cleared}
+        records={progress.levels}
         progress={tasks.length ? tasks.filter((pill) => pill.met).length / tasks.length : 0}
         xp={progress.xp}
         streak={progress.streak}
@@ -265,7 +269,15 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
       />
       {card === 'note' && <LevelNote key={level.id} level={level} title={title} onClose={closeCard} />}
       {card === 'clear' && (
-        <ClearCard debrief={level.debrief} steps={level.realWorld(shell)} onClose={closeCard} onReplay={restart} onNext={isLast ? undefined : () => pick(index + 1)} />
+        <ClearCard
+          id={level.id}
+          title={title}
+          takeaway={level.takeaway}
+          debrief={level.debrief}
+          steps={level.realWorld(shell)}
+          hints={stage.hintsShown}
+          earned={earned}
+          onClose={closeCard} onReplay={restart} onNext={isLast ? undefined : () => pick(index + 1)} />
       )}
     </div>
   )

@@ -33,6 +33,7 @@ export const l8: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
   learn: text.learn,
@@ -71,6 +72,6 @@ export const l8: Level = {
     return onServer ? text.nudges.noUpstream : text.nudges.push
   },
   focus: (state) => (teamRemotes(state).length ? `branch:${BRANCH}` : 'zone:commits'),
-  chips: () => ['gh auth status', 'gh auth login', 'glab auth login', 'git remote -v', `git remote add origin ${TEAM_URLS.github}`, `git remote add origin ${TEAM_URLS.gitlab}`, `git push -u origin ${BRANCH}`],
+  chips: () => ['gh auth status', 'gh auth login', 'glab auth login', 'git remote -v', 'git remote add origin ', 'git push ', TEAM_URLS.github, TEAM_URLS.gitlab],
   realWorld: () => text.realWorld,
 }
