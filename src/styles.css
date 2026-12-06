@@ -588,7 +588,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .home-end { background: var(--bar-bg); color: var(--bar-text); }
 .home-end :focus-visible { outline-color: var(--t-path); }
 main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-9) var(--s-8); }
-.home-real { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: end; gap: var(--s-7) var(--s-8); scroll-margin-block-start: var(--s-9); }
+/* copy and terminal share one centre line, so neither side sits high or low (owner, 2026-12-06) */
+.home-real { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; gap: var(--s-7) var(--s-8); scroll-margin-block-start: var(--s-9); }
 .real-copy { display: grid; gap: var(--s-5); }
 .real-title { font: var(--fw-regular) var(--fs-end)/var(--leading-display) var(--font-pixel); text-wrap: balance; }
 .real-lead { max-inline-size: var(--hero-copy); font-size: var(--fs-h3); line-height: var(--leading); color: var(--bar-soft); text-wrap: pretty; }
@@ -870,16 +871,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .starter-callout { padding: var(--s-3); background: var(--tip-tint); color: var(--tip-text); border-radius: var(--r-chip); }
 .tip-body .text-link { color: inherit; }
 
-.logbook-report {
-  padding: var(--s-3);
-  inline-size: 100%;
-  background: var(--surface);
-  color: var(--text);
-  border: var(--line) solid var(--border-strong);
-  border-radius: var(--r-ctl);
-  font: var(--fs-term)/var(--leading-term) var(--font-mono);
-}
-
 @media (max-width: 40rem) {
   .extra-page { padding-block: var(--s-6); }
   .extra-actions { justify-content: flex-start; }
@@ -933,15 +924,18 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .learn-example, .learn-install { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Logbook: the homepage's stat strip and sticker cards, one card per level that opens to show how it went. */
+/* Logbook: the homepage's type, stat strip and sticker cards, one card per level that opens to show how it went.
+   Spacing follows the homepage steps: heading, 32 to the stats, 48 to the cards, 64 to the safe block, section gap to the band. */
+.lb-page { gap: 0; padding-block-end: 0; }
 .lb-head { display: grid; gap: var(--s-3); }
-.lb-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
+.lb-head h1:focus { outline: none; }
+.lb-stats { margin-block-start: var(--s-6); grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
 .lb-stats dd { overflow-wrap: anywhere; }
-.lb-levels { display: grid; gap: var(--s-4); margin-block-start: var(--s-5); }
+.lb-levels { margin-block-start: var(--s-7); }
+.lb-empty { margin-block-end: var(--s-5); font-size: var(--fs-lead); color: var(--text-soft); }
 .lb-levels ol { display: grid; gap: var(--s-5); }
-.lb-h2 { font: var(--fw-regular) var(--fs-h3)/var(--leading-tight) var(--font-pixel); }
-.lb-empty { color: var(--text-soft); }
-.lb-lv { --art: var(--art-1); --art-ink: var(--art-1-ink); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
+
+.lb-lv { --art: var(--art-1); --art-ink: var(--art-1-ink); --lb-art-w: calc(var(--art-h) + var(--s-4)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .lb-lv[data-level="2"] { --art: var(--art-2); --art-ink: var(--art-2-ink); }
 .lb-lv[data-level="3"] { --art: var(--art-3); --art-ink: var(--art-3-ink); }
 .lb-lv[data-level="4"] { --art: var(--art-4); --art-ink: var(--art-4-ink); }
@@ -949,59 +943,90 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-lv[data-level="6"] { --art: var(--art-6); --art-ink: var(--art-6-ink); }
 .lb-lv[data-level="7"] { --art: var(--art-7); --art-ink: var(--art-7-ink); }
 .lb-lv[data-level="8"] { --art: var(--art-8); --art-ink: var(--art-8-ink); }
+.lb-art .pixel-icon { transition: translate var(--d-quick) var(--ease-out); }
 .lb-lv.is-fresh .lb-art .pixel-icon { opacity: var(--muted); }
-.lb-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--s-4); inline-size: 100%; min-block-size: var(--art-h); padding-inline-end: var(--s-5); text-align: start; }
+.lb-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-4); inline-size: 100%; min-block-size: var(--art-h); padding-inline-end: var(--s-5); text-align: start; }
 .lb-toggle:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
-.lb-art { position: relative; align-self: stretch; display: grid; place-items: center; inline-size: calc(var(--art-h) + var(--s-4)); background: var(--art); border-inline-end: var(--line-2) solid var(--sticker-line); }
+.lb-art { position: relative; align-self: stretch; display: grid; place-items: center; inline-size: var(--lb-art-w); background: var(--art); border-inline-end: var(--line-2) solid var(--sticker-line); }
 .lb-num { position: absolute; inset-block-start: var(--s-2); inset-inline-start: var(--s-2); display: inline-flex; align-items: center; min-block-size: var(--tag-h); padding-inline: var(--s-2); border-radius: var(--r-small); background: var(--bar-bg); color: var(--bar-text); font: var(--fs-large)/1 var(--font-pixel); }
 .lb-main { display: grid; gap: var(--s-1); min-inline-size: 0; padding-block: var(--s-3); }
-.lb-tag { display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--tag-h); padding-inline: var(--s-2); border: var(--line) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); font-size: var(--fs-small); font-weight: var(--fw-bold); white-space: nowrap; }
+.lb-main .lv-title { overflow-wrap: anywhere; }
+.lb-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+/* a filled sticker tag: ink outline, solid status colour, no shadow (shadow means "press me") */
+.lb-tag { display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--tag-h); padding-inline: var(--s-2); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface-2); color: var(--text-soft); font-size: var(--fs-small); font-weight: var(--fw-bold); white-space: nowrap; }
 .lb-tag .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
-.lb-lv.is-done .lb-tag { border-color: var(--ok-edge); background: var(--ok-tint); color: var(--ok-text); }
-.lb-lv.is-unfinished .lb-tag { border-color: var(--tip-line); background: var(--tip-tint); color: var(--tip-text); }
-.lb-lv.is-fresh .lb-tag { color: var(--text-soft); }
+.lb-lv.is-done .lb-tag { background: var(--ok-strong); color: var(--on-ok); }
+.lb-lv.is-unfinished .lb-tag { background: var(--tip-solid); color: var(--on-tip); }
+.lb-goals { font-size: var(--fs-small); color: var(--text-soft); white-space: nowrap; }
 .lb-chevron { inline-size: var(--icon); block-size: var(--icon); transition: rotate var(--d-quick) var(--ease-out); }
 .lb-lv.is-open .lb-chevron { rotate: 180deg; }
-.lb-panel { display: grid; gap: var(--s-3); padding: var(--s-5) var(--s-6) var(--s-6); border-block-start: var(--line-2) solid var(--sticker-line); }
+
+/* the open panel lines up with the level title, not with the picture */
+.lb-panel { display: grid; justify-items: start; gap: var(--s-5); padding-block: var(--s-5) var(--s-6); padding-inline: calc(var(--lb-art-w) + var(--s-4)) var(--s-6); border-block-start: var(--line-2) solid var(--sticker-line); }
 .lb-panel[hidden] { display: none; }
-.lb-facts { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-7); }
-.lb-facts dt { font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--text-soft); }
-.lb-facts dd { font: var(--fs-stat-big)/1 var(--font-pixel); font-variant-numeric: tabular-nums; }
+.lb-incident { max-inline-size: var(--hero-copy); font-size: var(--fs-h3); line-height: var(--leading); text-wrap: pretty; }
+/* the page's stat strip, one size down */
+.lb-facts { display: flex; flex-wrap: wrap; row-gap: var(--s-4); }
+.lb-facts dd { font-size: var(--fs-stat); }
+.lb-facts .is-xp dd { color: var(--tip-text); }
 .lb-facts dd.is-text { font: var(--fw-bold) var(--fs-body)/var(--leading) var(--font-body); color: var(--text-soft); }
-.lb-story, .lb-note { max-inline-size: var(--hero-copy); line-height: var(--leading); text-wrap: pretty; }
-.lb-note { color: var(--text-soft); }
-.lb-tip { max-inline-size: var(--hero-copy); padding: var(--s-3) var(--s-4); border-inline-start: var(--line-2) solid var(--tip-line); background: var(--tip-tint); color: var(--tip-text); line-height: var(--leading); text-wrap: pretty; }
-.lb-go { rotate: -90deg; inline-size: var(--icon-s); block-size: var(--icon-s); }
-.lb-panel .text-link { justify-self: start; }
-.lb-safe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4) var(--s-6); margin-block-start: var(--s-6); padding: var(--s-5) var(--s-6); border: var(--line-2) dashed var(--sticker-line); border-radius: var(--r-small); }
+/* lesson and tip: the homepage hint block (tinted, icon and short bold head), not a side-striped callout */
+.lb-note { display: grid; gap: var(--s-2); justify-self: stretch; max-inline-size: var(--hero-copy); padding: var(--s-4); border-radius: var(--r-small); line-height: var(--leading); text-wrap: pretty; }
+.lb-note.is-lesson { background: var(--ok-tint); }
+.lb-note.is-tip { background: var(--tip-tint); }
+.lb-note-head { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-small); font-weight: var(--fw-bold); }
+.lb-note-head .icon { inline-size: var(--icon); block-size: var(--icon); }
+.is-lesson .lb-note-head { color: var(--ok-text); }
+.is-tip .lb-note-head { color: var(--tip-text); }
+
+/* keep your progress safe: a plain panel like the stat strip (dashed means "not here yet" on the homepage) */
+.lb-safe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4) var(--s-6); margin-block-start: var(--s-8); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
 .lb-safe-copy { display: grid; gap: var(--s-2); max-inline-size: var(--hero-copy); }
-.lb-safe-copy p { color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
-.lb-safe-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.lb-safe-actions [hidden] { display: none; }
-.lb-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4); border-radius: var(--r-small); background: var(--act-tint); color: var(--act-text); }
-.lb-confirm p { flex: 1 1 var(--foot-col); font-weight: var(--fw-bold); }
-.lb-message { grid-column: 1 / -1; min-block-size: var(--s-5); color: var(--text-soft); }
+.lb-h2 { font-size: var(--fs-h3); font-weight: var(--fw-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
+.lb-safe-copy p { font-size: var(--fs-ui); color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
+.lb-safe-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
+.lb-reset { padding-inline: var(--s-2); }
+/* the reset dialog: the level note's card, two equal sticker buttons */
+.lb-confirm { margin-block-start: var(--s-2); }
+.lb-confirm .sticker-btn { flex: 1 1 auto; }
+.lb-message { grid-column: 1 / -1; color: var(--text-soft); }
 .lb-message:empty { display: none; }
-.lb-end { margin-block-start: var(--section-gap); padding-block: var(--s-8); }
-.lb-end-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: end; gap: var(--s-6) var(--s-8); }
-.lb-end-act { display: grid; gap: var(--s-3); }
-.lb-end .lb-message { color: var(--bar-soft); }
-.lb-end .real-go { inline-size: 100%; }
-.lb-end .logbook-report { background: var(--term); color: var(--term-text); border-color: var(--term-edge); }
+/* the safe block keeps its message line even when empty, so Export or Import never changes its height */
+.lb-safe .lb-message, .lb-safe .lb-message:empty { display: block; min-block-size: calc(var(--fs-ui) * var(--leading)); font-size: var(--fs-ui); }
+
+/* the report band: the homepage ending (.home-real) with the report in the terminal frame */
+.lb-report { max-block-size: calc(var(--s-9) * 3); overflow: auto; padding: var(--s-4) var(--s-5) var(--s-5); border-radius: 0; overscroll-behavior: contain; }
+.lb-report:focus-visible { outline: var(--focus-width) solid var(--t-path); outline-offset: calc(var(--focus-width) * -1); }
+/* a wrapped level line hangs under its own text, not under the number */
+.lb-report .mini-line { padding-inline-start: 3ch; text-indent: -3ch; }
+/* one action, the homepage's big berry button; the no-GitHub route is a quiet line under it */
+.lb-copy-wrap { grid-column: 1 / -1; display: grid; gap: var(--s-4); }
+.lb-copy-wrap .real-go { text-decoration: none; }
+.lb-copy-icon { flex: none; inline-size: var(--icon); block-size: var(--icon); }
+.lb-copy-after { display: grid; gap: var(--s-1); font-size: var(--fs-ui); line-height: var(--leading); }
+.lb-copy-after .lb-message { color: var(--bar-text); font-weight: var(--fw-bold); }
+.lb-fallback { color: var(--bar-soft); text-wrap: pretty; }
+/* an inline text button: the line keeps reading as a sentence; padding gives it a 44 px touch area */
+.lb-copy-link { display: inline-flex; align-items: center; min-block-size: var(--target-min); margin-block: calc((var(--target-min) - var(--fs-ui) * var(--leading)) / -2); color: var(--bar-text); font-weight: var(--fw-bold); text-decoration: underline; text-underline-offset: var(--s-1); }
+
 @media (max-width: 40rem) {
   .lb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) 0; padding: var(--s-4); }
   .lb-stats .stat-cell:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
   .lb-stats dd { font-size: var(--fs-stat); }
-  .lb-toggle { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "art main chev" "art tag chev"; gap: var(--s-1) var(--s-3); padding-inline-end: var(--s-3); padding-block: var(--s-2); }
+  .lb-levels { margin-block-start: var(--s-6); }
+  .lb-levels ol { gap: var(--s-4); }
+  .lb-toggle { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "art main chev" "art status chev"; gap: var(--s-1) var(--s-3); padding-inline-end: var(--s-3); padding-block: 0; }
   .lb-art { grid-area: art; inline-size: var(--s-9); }
-  .lb-main { grid-area: main; padding-block: var(--s-1) 0; }
-  .lb-tag { grid-area: tag; justify-self: start; }
-  .lb-stars { display: none; }
+  /* the toggle has no top or bottom padding, so the picture runs the full card height as on the homepage cards */
+  .lb-main { grid-area: main; padding-block: var(--s-3) 0; }
+  .lb-status { grid-area: status; justify-self: start; padding-block-end: var(--s-3); }
   .lb-chevron { grid-area: chev; }
-  .lb-panel { padding: var(--s-4); }
-  .lb-safe { grid-template-columns: minmax(0, 1fr); padding: var(--s-4); }
+  .lb-panel { padding: var(--s-4); gap: var(--s-4); }
+  .lb-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) 0; inline-size: 100%; }
+  .lb-facts .stat-cell:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
+  .lb-panel .sticker-btn { inline-size: 100%; }
+  .lb-safe { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-7); padding: var(--s-4); }
   .lb-safe-actions .sticker-btn { flex: 1 1 100%; }
-  .lb-confirm .sticker-btn { flex: 1 1 100%; }
-  .lb-end { margin-block-start: var(--section-gap-phone); padding-block: var(--s-8) var(--s-7); }
-  .lb-end-grid { grid-template-columns: minmax(0, 1fr); }
+  .lb-confirm .sticker-btn { flex: 1 1 100%; white-space: normal; }
+  .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }
 }
