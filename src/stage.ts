@@ -15,6 +15,7 @@ import { strings } from './strings'
 export type Stage = {
   level: Level
   session: Session
+  setupDone: boolean
   /** One per goal, in order. */
   goals: boolean[]
   /** 0 to 3. */
@@ -31,11 +32,11 @@ export type Stage = {
   checked?: 'clear' | 'open'
 }
 
-export function createStage(level: Level, shell: ShellId): Stage {
-  const state = level.start(shell)
+export function createStage(level: Level, shell: ShellId, setupDone = false): Stage {
+  const state = level.start(shell, setupDone)
   // A real terminal often greets you; this line says what to try first.
   const session = { ...createSession(state), scrollback: [[level.welcome]] }
-  return { level, session, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
+  return { level, session, setupDone, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
 /** "git add" for "git add .", "mkdir" for "mkdir notes". Undefined for an empty line. */
@@ -72,7 +73,7 @@ export const check = (stage: Stage): Stage => ({ ...stage, checked: stage.goals.
 
 /** A fresh start for the same level. Hints already shown and typed history stay. */
 export function reset(stage: Stage): Stage {
-  const fresh = createStage(stage.level, stage.session.shell.shell)
+  const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone)
   return { ...fresh, hintsShown: stage.hintsShown, session: { ...fresh.session, history: stage.session.history } }
 }
 

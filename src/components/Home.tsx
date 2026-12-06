@@ -38,9 +38,11 @@ type Props = {
   onTheme: () => void
   onShell: (shell: ShellId) => void
   onOpen: (id: number) => void
+  onStart?: (id: number) => void
+  startsWithSetup?: boolean
 }
 
-export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props) {
+export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart = onOpen, startsWithSetup = false }: Props) {
   const text = strings.home
   const next = nextLevel(
     progress,
@@ -49,7 +51,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
   // When every built level is passed, Play and Start go back to level 1.
   const playLevel = next ?? 1
   const freshStart = !record(progress, playLevel).started
-  const startLabel = next === undefined ? text.replay : text.start(playLevel, freshStart)
+  const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playLevel, freshStart)
   const done = passedCount(progress)
   const cards = levelCards(progress, next)
   // A player who has started anything sees where they left off; a first visit sees the sample.
@@ -58,7 +60,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
   // Only the level number goes into the issue; nothing the player typed.
   const issue = `${REPO_URL}/issues/new?title=${encodeURIComponent(strings.header.stuckTitle(playLevel))}`
   const start = (
-    <button type="button" className="sticker-btn is-primary is-big" onClick={() => onOpen(playLevel)}>
+    <button type="button" className="sticker-btn is-primary is-big" onClick={() => onStart(playLevel)}>
       {startLabel}
     </button>
   )
@@ -69,7 +71,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
         {text.skip}
       </a>
       <div className="home-wrap">
-        <HomeHeader xp={progress.xp} streak={progress.streak} theme={theme} playLevel={playLevel} onTheme={onTheme} onPlay={() => onOpen(playLevel)} />
+        <HomeHeader xp={progress.xp} streak={progress.streak} theme={theme} playLabel={startsWithSetup ? text.startGame : text.playLabel(playLevel)} onTheme={onTheme} onPlay={() => onStart(playLevel)} />
       </div>
       <main id="main" tabIndex={-1}>
         <div className="home-wrap">
@@ -133,7 +135,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
                   <dd>{text.path.doneValue(done)}</dd>
                 </div>
               </dl>
-              <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onOpen(playLevel)}>
+              <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onStart(playLevel)}>
                 {startLabel}
               </button>
             </div>
@@ -201,7 +203,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
                   </span>
                 </pre>
               </figure>
-              <button type="button" className="real-go" onClick={() => onOpen(playLevel)}>
+              <button type="button" className="real-go" onClick={() => onStart(playLevel)}>
                 <span>{startLabel}</span>
                 <NextArrow />
               </button>
@@ -226,6 +228,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
                   <li>
                     <a href="#how">{text.navHow}</a>
                   </li>
+                  <li><a href="#/logbook">{strings.logbook.title}</a></li>
                 </ul>
               </div>
               <div>

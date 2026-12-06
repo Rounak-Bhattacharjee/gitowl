@@ -73,7 +73,10 @@ export function Header({ levels, current, cleared, progress, xp, streak, theme, 
           {streak}
         </p>
         <span className="sep" aria-hidden="true" />
-        <button type="button" className="icon-button" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
+        <a id="level-logbook" className="icon-button level-logbook" href={`#/logbook/${level.id}`} aria-label={strings.logbook.title} title={strings.logbook.title}>
+          <Icon name="book" />
+        </a>
+        <button type="button" className="icon-button theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
         <a className="icon-button stuck" href={issue} target="_blank" rel="noreferrer" aria-label={text.stuckLabel}>

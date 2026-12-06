@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { ClearCard } from './components/ClearCard'
 import { Header } from './components/Header'
 import { Home } from './components/Home'
 import { HintPanel } from './components/HintPanel'
 import { Icon } from './components/Icon'
+import { Learn } from './components/Learn'
 import { LevelNote } from './components/LevelNote'
+import { Logbook } from './components/Logbook'
 import { Mission } from './components/Mission'
+import { Starter } from './components/Starter'
 import { Tabs } from './components/Tabs'
 import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { failCheck, load, passLevel, save, setGoals, setHints, startLevel, type Progress, type Theme } from './progress'
+import { failCheck, load, nextLevel, passLevel, save, setGoals, setHints, startLevel, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
@@ -28,10 +31,17 @@ function levelFromHash(hash: string): number | undefined {
 
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => load())
-  const [route, setRoute] = useState(() => levelFromHash(location.hash))
+  const [route, setRoute] = useState(() => location.hash)
+  const lastRoute = useRef(route)
   const theme: Theme = progress.theme ?? 'light'
-  // Until the "Which terminal?" card exists: the saved pick, else Git Bash on Windows and others, zsh on Mac.
   const shell: ShellId = progress.shell ?? detectShell(navigator.userAgent)
+  const logbookHash = /^#\/logbook(?:\/(\d+))?$/.exec(route)
+  const logbook = !!logbookHash
+  const learn = route === '#/learn'
+  const levelRoute = logbookHash?.[1] ? `#/level/${logbookHash[1]}` : route
+  const playIndex = levelFromHash(levelRoute)
+  const liveLevel = useRef(playIndex === undefined || logbook ? undefined : playIndex)
+  const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
   useEffect(() => {
@@ -46,32 +56,95 @@ export function App() {
     meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
   }, [theme])
   useEffect(() => {
-    const onHash = () => setRoute(levelFromHash(location.hash))
+    const onHash = () => setRoute(location.hash)
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  useEffect(() => {
+    const returning = lastRoute.current.replace('#/logbook/', '#/level/') === route && lastRoute.current !== route
+    if (returning) document.getElementById('level-logbook')?.focus({ preventScroll: true })
+    if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
+    if (!logbook) liveLevel.current = playIndex
+    lastRoute.current = route
+  }, [route, logbook, learn, playIndex, setupStep])
 
   const toggleTheme = () => setProgress((old) => ({ ...old, theme: theme === 'dark' ? 'light' : 'dark' }))
   const open = (id: number) => {
     location.hash = `#/level/${id}`
   }
+  const onShell = (pick: ShellId) => setProgress((old) => ({ ...old, shell: pick }))
+  const firstVisit = !progress.setupDone && !Object.values(progress.levels).some((level) => level.started || level.passed)
+  const openStart = (id: number) => {
+    if (firstVisit) location.hash = '#/setup/terminal'
+    else open(id)
+  }
 
-  if (route === undefined) {
+  if (!logbook && !learn && !setupStep && playIndex === undefined) {
     return (
       <Home
         progress={progress}
         theme={theme}
         shell={shell}
         onTheme={toggleTheme}
-        onShell={(pick) => setProgress((old) => ({ ...old, shell: pick }))}
-        onOpen={open}
+        onShell={onShell}
+        onStart={openStart}
+        startsWithSetup={firstVisit}
+        onOpen={(id) => id === 1 ? openStart(id) : open(id)}
       />
     )
   }
-  return <Play key={route} index={route} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
+  const fromLevel = suffix === '/8'
+  const fromLogbook = suffix === '/logbook'
+
+  return (
+    <>
+      {playIndex !== undefined && (!logbook || liveLevel.current === playIndex) && (
+        <div hidden={logbook}>
+          <Play key={playIndex} active={!logbook} index={playIndex} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
+        </div>
+      )}
+      {(logbook || learn || setupStep) && (
+        <div className="home-wrap">
+          <header className="home-bar extra-bar">
+            <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
+              <img src="/logo-dark.svg" alt="" width={323} height={126} />
+            </a>
+            <div className="home-hud">
+              <button type="button" className="bar-icon" aria-label={theme === 'dark' ? strings.header.light : strings.header.dark} onClick={toggleTheme}>
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+              </button>
+              <a className="extra-bar-link" href={logbook ? route : '#/logbook'} aria-current={logbook ? 'page' : undefined}>{strings.logbook.title}</a>
+            </div>
+          </header>
+          <main className="extra-page">
+            {learn ? (
+              <Learn shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />
+            ) : logbook ? (
+              <Logbook progress={progress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
+            ) : (
+              <Starter
+                key={suffix}
+                shell={shell}
+                github={setupStep === 'github'}
+                settings={fromLogbook && setupStep === 'terminal'}
+                terminalHref={fromLogbook ? undefined : `#/setup/terminal${suffix}`}
+                githubHref={`#/setup/github${suffix}`}
+                exitHref={fromLogbook ? '#/logbook' : fromLevel ? '#/level/8' : '#/level/1'}
+                exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel : strings.starter.start}
+                fromLevel={fromLevel}
+                onShell={onShell}
+                onDone={() => setProgress((old) => ({ ...old, setupDone: true }))}
+              />
+            )}
+          </main>
+        </div>
+      )}
+    </>
+  )
 }
 
 type PlayProps = {
+  active: boolean
   index: number
   shell: ShellId
   theme: Theme
@@ -81,8 +154,8 @@ type PlayProps = {
   onPick: (index: number) => void
 }
 
-function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
-  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell))
+function Play({ active, index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
+  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
   const cleared = new Set(Object.entries(progress.levels).filter(([, saved]) => saved.passed).map(([id]) => Number(id)))
   // Every level opens with Mia's note.
   const [card, setCard] = useState<'note' | 'clear' | undefined>('note')
@@ -171,6 +244,7 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
 
   // Esc closes whatever is on top. The cards handle their own.
   useEffect(() => {
+    if (!active) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || card || event.defaultPrevented) return
       if (stage.checked) keepGoing()
@@ -231,7 +305,7 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
             tools={tools}
             hint={
               hintShowing ? (
-                <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} onNext={() => openHint(true)} onClose={closeHint} />
+                <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} />
               ) : undefined
             }
             focusKey={focusKey}
@@ -265,7 +339,14 @@ function Play({ index, shell, theme, progress, setProgress, onTheme, onPick }: P
       />
       {card === 'note' && <LevelNote key={level.id} level={level} title={title} onClose={closeCard} />}
       {card === 'clear' && (
-        <ClearCard debrief={level.debrief} steps={level.realWorld(shell)} onClose={closeCard} onReplay={restart} onNext={isLast ? undefined : () => pick(index + 1)} />
+        <ClearCard
+          debrief={level.debrief}
+          steps={level.realWorld(shell)}
+          onClose={closeCard}
+          onReplay={restart}
+          onNext={isLast ? undefined : () => pick(index + 1)}
+          onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
+        />
       )}
     </div>
   )

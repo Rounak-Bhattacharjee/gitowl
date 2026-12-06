@@ -6,13 +6,12 @@ type Props = {
   xp: number
   streak: number
   theme: Theme
-  /** The level Play opens. */
-  playLevel: number
+  playLabel: string
   onTheme: () => void
   onPlay: () => void
 }
 
-export function HomeHeader({ xp, streak, theme, playLevel, onTheme, onPlay }: Props) {
+export function HomeHeader({ xp, streak, theme, playLabel, onTheme, onPlay }: Props) {
   const text = strings.home
   const themeLabel = theme === 'dark' ? strings.header.light : strings.header.dark
   return (
@@ -28,6 +27,7 @@ export function HomeHeader({ xp, streak, theme, playLevel, onTheme, onPlay }: Pr
           <li>
             <a href="#how">{text.navHow}</a>
           </li>
+          <li><a href="#/learn">{strings.learn.title}</a></li>
         </ul>
       </nav>
       <div className="home-hud">
@@ -45,7 +45,7 @@ export function HomeHeader({ xp, streak, theme, playLevel, onTheme, onPlay }: Pr
           <span className="sr-only">{`${strings.header.streak} ${text.count(streak)}`}</span>
           <span aria-hidden="true">{text.short(streak)}</span>
         </p>
-        <button type="button" className="bar-play" aria-label={text.playLabel(playLevel)} onClick={onPlay}>
+        <button type="button" className="bar-play" aria-label={playLabel} onClick={onPlay}>
           {text.play}
         </button>
       </div>
@@ -58,6 +58,7 @@ export function HomeHeader({ xp, streak, theme, playLevel, onTheme, onPlay }: Pr
           <li>
             <a href="#how">{text.navHow}</a>
           </li>
+          <li><a href="#/learn">{strings.learn.title}</a></li>
         </ul>
       </nav>
     </header>

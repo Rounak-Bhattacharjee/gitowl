@@ -1,10 +1,10 @@
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 
-type Props = { debrief: string; steps: readonly string[]; onClose: () => void; onReplay: () => void; onNext?: () => void }
+type Props = { debrief: string; steps: readonly string[]; onClose: () => void; onReplay: () => void; onNext?: () => void; onLogbook?: () => void }
 
 /** What happened and how to do it for real. Stands in for the stage-clear screen until that screen is built. */
-export function ClearCard({ debrief, steps, onClose, onReplay, onNext }: Props) {
+export function ClearCard({ debrief, steps, onClose, onReplay, onNext, onLogbook }: Props) {
   const text = strings.result
   return (
     <Dialog label={text.heading} closeLabel={text.close} onClose={onClose}>
@@ -30,6 +30,11 @@ export function ClearCard({ debrief, steps, onClose, onReplay, onNext }: Props) 
         {onNext && (
           <button type="button" className="button primary" autoFocus onClick={onNext}>
             {text.next}
+          </button>
+        )}
+        {onLogbook && (
+          <button type="button" className="button primary" autoFocus onClick={onLogbook}>
+            {strings.logbook.title}
           </button>
         )}
       </div>

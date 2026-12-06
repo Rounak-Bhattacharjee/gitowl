@@ -9,6 +9,7 @@ import type { Line } from './types'
 export const GH_USER = 'you-at-juniper'
 /** A fake one-time code, shaped like GitHub's. */
 export const GH_CODE = '7C4F-2B9A'
+export const GH_LOGGED_OUT = 'You are not logged into any GitHub hosts. To log in, run: gh auth login'
 
 const lines = (...text: string[]): Line[] => text.map((line) => [line])
 const errors = (...text: string[]): CommandResult => ({ errors: text })
@@ -36,7 +37,7 @@ const TOOLS: Record<'gh' | 'glab', Tool> = {
     name: 'gh',
     host: 'github.com',
     usage: 'Work seamlessly with GitHub from the command line.',
-    loggedOut: ['You are not logged into any GitHub hosts. To log in, run: gh auth login'],
+    loggedOut: [GH_LOGGED_OUT],
     loggedIn: [
       'github.com',
       `  ✓ Logged in to github.com account ${GH_USER} (keyring)`,
