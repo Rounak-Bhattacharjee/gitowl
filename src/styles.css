@@ -420,13 +420,14 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .home-lead { max-inline-size: var(--hero-copy); font-size: var(--fs-lead); line-height: var(--leading); color: var(--text-soft); text-wrap: pretty; }
 
 /* hero: copy left, the sample ticket (or where you left off) right */
-.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ticket-w)), 1fr)); align-items: start; gap: var(--s-7) var(--s-8); padding-block-start: var(--s-8); }
-.hero-copy { display: grid; gap: var(--s-6); padding-block-start: var(--s-4); }
+/* Flex, not an auto-fit grid: when the ticket drops below the copy it lines up with it at the start, not stranded at the end. */
+.hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: var(--s-7) var(--s-8); padding-block-start: var(--s-8); }
+.hero-copy { flex: 1 1 var(--hero-copy); display: grid; gap: var(--s-6); min-inline-size: 0; padding-block-start: var(--s-4); }
 .hero-lead { max-inline-size: var(--lead-w); font-size: var(--fs-h3); color: var(--text); }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); }
 
 /* the tilted ticket */
-.ticket { justify-self: end; inline-size: 100%; max-inline-size: var(--ticket-w); margin-block-start: var(--s-4); rotate: var(--tilt); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
+.ticket { flex: 0 1 var(--ticket-w); min-inline-size: 0; max-inline-size: var(--ticket-w); margin-block-start: var(--s-4); rotate: var(--tilt); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
 .ticket-band { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-2) var(--s-4); background: var(--ticket-band); color: var(--on-ticket-band); font-size: var(--fs-small); font-weight: var(--fw-bold); }
 .ticket-body { display: grid; gap: var(--s-3); padding: var(--s-4); }
 .ticket-title { font-size: var(--fs-stat); font-weight: var(--fw-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
@@ -707,18 +708,54 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .home-foot a:hover { color: var(--t-path); }
 }
 
+/* narrow desktop and tablet: the four links no longer fit beside the logo and HUD (owner, 2026-12-06),
+   so the header takes the phone layout: logo and HUD on top, the links on their own row (F9) */
+@media (max-width: 60rem) {
+  .home-bar { flex-wrap: wrap; }
+  .home-nav { display: none; }
+  .home-subnav { display: block; flex-basis: calc(100% + var(--s-5) * 2); margin-inline: calc(var(--s-5) * -1); padding-inline: var(--s-3); border-block-start: var(--line) solid var(--bar-line); }
+  .home-subnav ul { display: flex; gap: var(--s-1); }
+  .home-subnav a { display: inline-flex; align-items: center; min-block-size: var(--target-min); padding-inline: var(--s-3); border-radius: var(--r-chip); font-size: var(--fs-ui); font-weight: var(--fw-strong); color: var(--bar-text); text-decoration: none; white-space: nowrap; }
+  .home-hud { margin-inline-start: auto; }
+}
+
+/* mid width only, 40rem to 60rem (owner, 2026-12-06): too narrow for desktop's left and right split,
+   so the homepage centres each section and stacks its parts. Desktop and phone are untouched. */
+@media not all and (max-width: 40rem) {
+  @media (max-width: 60rem) {
+    .hero { justify-content: center; }
+    .hero-copy { flex-basis: 100%; justify-items: center; text-align: center; }
+    .hero-actions { justify-content: center; }
+
+    .values .value { flex-direction: column; justify-content: center; gap: var(--s-4); text-align: center; }
+
+    .home-section > .home-h2, .home-section > .home-lead { margin-inline: auto; text-align: center; }
+    .path .path-head { justify-content: center; }
+    /* four across stays, with the phone's tighter card spacing so titles fit near 640 px */
+    .lv-grid { gap: var(--s-4); }
+    .lv-body { padding: var(--s-3) var(--s-3) var(--s-4); }
+    .lv-title { font-size: var(--fs-large); }
+    .sets-head { text-align: center; }
+    .sets-list { grid-template-columns: minmax(0, 1fr); }
+
+    .how-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* in two rows the pointer would aim at the card below, not the demo; the lifted card already marks the choice */
+    .how-card[aria-selected="true"]::after { display: none; }
+    .how-body { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding: var(--s-6); }
+    .how-caption { text-align: center; }
+
+    .home-real { grid-template-columns: minmax(0, 1fr); }
+    .real-copy, .lb-copy-after { justify-items: center; text-align: center; }
+  }
+}
+
 /* phone */
 @media (max-width: 40rem) {
   .logo-link { display: none; }
   .home-wrap { padding-inline: var(--s-4); }
   .home-bar { gap: var(--s-2); margin-block-start: var(--s-4); padding: var(--s-2) var(--s-3); }
-  .home-bar { flex-wrap: wrap; }
-  .home-nav { display: none; }
-  /* F9: the section links get their own row on phones */
-  .home-subnav { display: block; flex-basis: 100%; margin-inline: calc(var(--s-3) * -1); padding-inline: var(--s-1); border-block-start: var(--line) solid var(--bar-line); }
-  .home-subnav ul { display: flex; gap: var(--s-1); }
-  .home-subnav a { display: inline-flex; align-items: center; min-block-size: var(--target-min); padding-inline: var(--s-3); border-radius: var(--r-chip); font-size: var(--fs-ui); font-weight: var(--fw-strong); color: var(--bar-text); text-decoration: none; white-space: nowrap; }
-  .home-hud { margin-inline-start: auto; gap: 0; }
+  .home-subnav { flex-basis: calc(100% + var(--s-3) * 2); margin-inline: calc(var(--s-3) * -1); padding-inline: var(--s-1); }
+  .home-hud { gap: 0; }
   .bar-sep { display: none; }
   .bar-stat { padding-inline: var(--s-1); gap: var(--s-1); }
   .bar-play { margin-inline-start: var(--s-1); padding-inline: var(--s-3); }
@@ -729,11 +766,11 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .display { font-size: var(--fs-display-phone); }
   .home-h2 { font-size: var(--fs-h2-phone); }
   .home-lead { font-size: var(--fs-body); }
-  .hero { grid-template-columns: minmax(0, 1fr); padding-block-start: var(--s-6); }
+  .hero { padding-block-start: var(--s-6); }
   .hero-lead { font-size: var(--fs-large); }
   .hero-copy { gap: var(--s-5); }
   .hero-actions .is-big { flex: 1 1 100%; }
-  .ticket { justify-self: stretch; max-inline-size: none; }
+  .ticket { flex-basis: 100%; max-inline-size: none; }
   .term-tabs-hint { display: none; }
   .term-tab { flex: 1 1 auto; justify-content: center; padding-inline: var(--s-2); white-space: nowrap; }
 
@@ -980,8 +1017,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .is-tip .lb-note-head { color: var(--tip-text); }
 
 /* keep your progress safe: a plain panel like the stat strip (dashed means "not here yet" on the homepage) */
-.lb-safe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4) var(--s-6); margin-block-start: var(--s-8); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
-.lb-safe-copy { display: grid; gap: var(--s-2); max-inline-size: var(--hero-copy); }
+/* Flex: when the buttons don't fit beside the copy, they drop below it instead of squeezing it into a narrow column. */
+.lb-safe { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-4) var(--s-6); margin-block-start: var(--s-8); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
+.lb-safe-copy { flex: 1 1 var(--lead-w); display: grid; gap: var(--s-2); max-inline-size: var(--hero-copy); }
 .lb-h2 { font-size: var(--fs-h3); font-weight: var(--fw-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
 .lb-safe-copy p { font-size: var(--fs-ui); color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
 .lb-safe-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
@@ -992,7 +1030,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-message { grid-column: 1 / -1; color: var(--text-soft); }
 .lb-message:empty { display: none; }
 /* the safe block keeps its message line even when empty, so Export or Import never changes its height */
-.lb-safe .lb-message, .lb-safe .lb-message:empty { display: block; min-block-size: calc(var(--fs-ui) * var(--leading)); font-size: var(--fs-ui); }
+.lb-safe .lb-message, .lb-safe .lb-message:empty { display: block; flex-basis: 100%; min-block-size: calc(var(--fs-ui) * var(--leading)); font-size: var(--fs-ui); }
 
 /* the report band: the homepage ending (.home-real) with the report in the terminal frame */
 .lb-report { max-block-size: calc(var(--s-9) * 3); overflow: auto; padding: var(--s-4) var(--s-5) var(--s-5); border-radius: 0; overscroll-behavior: contain; }
@@ -1025,7 +1063,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lb-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) 0; inline-size: 100%; }
   .lb-facts .stat-cell:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
   .lb-panel .sticker-btn { inline-size: 100%; }
-  .lb-safe { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-7); padding: var(--s-4); }
+  .lb-safe { margin-block-start: var(--s-7); padding: var(--s-4); }
   .lb-safe-actions .sticker-btn { flex: 1 1 100%; }
   .lb-confirm .sticker-btn { flex: 1 1 100%; white-space: normal; }
   .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }

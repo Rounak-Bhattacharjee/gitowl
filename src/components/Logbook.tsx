@@ -200,9 +200,9 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
           <input ref={fileInput} hidden type="file" accept="application/json,.json" aria-label={text.importPrompt} onChange={(event) => void upload(event.target.files?.[0])} />
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
+          {/* Under the buttons and always one line tall, so a message never moves the page. */}
+          <p className="lb-message" role="status">{message}</p>
         </div>
-        {/* Always one line tall, so a message never moves the page. */}
-        <p className="lb-message" role="status">{message}</p>
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
           <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset}>
