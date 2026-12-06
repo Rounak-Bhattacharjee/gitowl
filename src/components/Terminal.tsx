@@ -40,6 +40,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
+  const frame = useRef<HTMLElement>(null)
+  const chipButtons = useRef<(HTMLButtonElement | null)[]>([])
+  // The toolbox is one Tab stop; this is the chip that holds it.
+  const [currentChip, setCurrentChip] = useState(0)
+  const chipAt = Math.min(currentChip, Math.max(chips.length - 1, 0))
   const [choices, setChoices] = useState<string[]>([])
   const text = strings.terminal
   const prompt = promptLines(session, '')
@@ -91,6 +96,10 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       const result = complete(session.shell, session.input, field.selectionStart ?? session.input.length)
       if (result.choices.length) setChoices(result.choices)
       else type(setInput(session, result.input), result.cursor)
+    } else if (event.key === 'Tab' && !event.shiftKey && !ctrl && !event.altKey && !hint && chips.length) {
+      // On an empty line Tab steps into the command toolbox below.
+      event.preventDefault()
+      chipButtons.current[chipAt]?.focus()
     } else if (ctrl && event.key.toLowerCase() === 'l') {
       event.preventDefault()
       onSession(clearScreen(session))
@@ -102,15 +111,44 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   }
 
   const insert = (command: string) => {
+    // An address goes after what is already typed; a command replaces the line.
+    const typed = session.input.trimEnd()
+    const line = command.includes('://') && typed ? `${typed} ${command}` : command
     // Chips with empty quotes put the caret between them, ready for the message.
-    const quotes = command.indexOf('""')
-    const at = quotes >= 0 ? quotes + 1 : command.length
-    type(setInput(session, command), at)
+    const quotes = line.indexOf('""')
+    const at = quotes >= 0 ? quotes + 1 : line.length
+    type(setInput(session, line), at)
     input.current?.focus()
   }
 
+  const moveChip = (to: number) => {
+    const next = (to + chips.length) % chips.length
+    setCurrentChip(next)
+    chipButtons.current[next]?.focus()
+  }
+
+  // Arrow keys move inside the toolbox; Tab leaves the terminal forwards, so focus never loops back to the line.
+  const onChipKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      moveChip(index + (event.key === 'ArrowRight' ? 1 : -1))
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      moveChip(event.key === 'Home' ? 0 : chips.length - 1)
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      input.current?.focus()
+    } else if (event.key === 'Tab' && !event.shiftKey) {
+      const after = nextFocusable(frame.current)
+      if (after) {
+        event.preventDefault()
+        after.focus()
+      }
+    }
+  }
+
   return (
-    <section className="term" aria-labelledby={heading}>
+    <section ref={frame} className="term" aria-labelledby={heading}>
       <h2 id={heading} className="sr-only">
         {text.heading}
       </h2>
@@ -138,13 +176,33 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         </pre>
       </div>
       {hint || (chips.length > 0 && (
-        <div className="chips" role="group" aria-label={text.chipsLabel}>
+        <div className="chips" role="toolbar" aria-label={text.chipsLabel}>
           <span aria-hidden="true">{text.try}</span>
-          {chips.map((command) => (
-            <button type="button" className="chip hit" key={command} onClick={() => insert(command)}>
-              {command.trim()}
-            </button>
-          ))}
+          {chips.map((command, index) => {
+            const [name, ...rest] = command.trim().split(' ')
+            return (
+              <button
+                type="button"
+                className="chip hit"
+                key={command}
+                ref={(element) => {
+                  chipButtons.current[index] = element
+                }}
+                tabIndex={index === chipAt ? 0 : -1}
+                onClick={() => {
+                  setCurrentChip(index)
+                  insert(command)
+                }}
+                onKeyDown={(event) => onChipKey(event, index)}
+              >
+                {name}
+                {rest.length > 0 && <span className="chip-arg"> {rest.join(' ')}</span>}
+              </button>
+            )
+          })}
+          <kbd className="chips-keys" aria-hidden="true">
+            {text.chipsKeys}
+          </kbd>
         </div>
       ))}
       <div className="prompt">
@@ -173,5 +231,19 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         {choices.length ? text.choices(choices) : said}
       </p>
     </section>
+  )
+}
+
+/** The first thing after the terminal that Tab would reach. */
+function nextFocusable(frame: HTMLElement | null): HTMLElement | undefined {
+  if (!frame) return undefined
+  const all = document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')
+  return [...all].find(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.hasAttribute('disabled') &&
+      !frame.contains(element) &&
+      element.getClientRects().length > 0 &&
+      frame.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
   )
 }

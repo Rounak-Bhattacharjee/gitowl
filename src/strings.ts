@@ -230,9 +230,15 @@ export const strings = {
   },
   levelPicker: {
     option: (id: number, title: string) => title.replace(/^Level \d+/, `${id}`),
+    // Each level's status, after its name in the level menu.
+    status: (passed: boolean, stars: number, started: boolean) =>
+      passed ? `${stars} ${stars === 1 ? 'star' : 'stars'}` : started ? 'in progress' : 'not started',
   },
   mission: {
     noteButton: 'Mia’s note',
+    from: 'Mia',
+    fromLabel: 'From Mia:',
+    doneWhen: 'Done when',
     goals: (done: number, total: number) => `Goals, ${done} of ${total} done`,
     done: ', done',
     notDone: ', not done',
@@ -253,7 +259,8 @@ export const strings = {
     outputLabel: 'Terminal output',
     inputLabel: 'Command',
     choices: (names: readonly string[]) => `Tab choices: ${names.join(', ')}`,
-    chipsLabel: 'Command shortcuts: insert into the command line',
+    chipsLabel: 'Commands: insert into the command line. Arrow keys move between them.',
+    chipsKeys: 'Tab, then ← →',
     try: 'Try',
     placeholder: 'Type a command',
     enter: 'Enter',
@@ -340,12 +347,17 @@ export const strings = {
     next: 'Continue',
   },
   result: {
-    heading: 'Level clear',
-    debriefHeading: 'Why it worked',
+    heading: 'Stage clear',
+    level: (id: number, title: string) => `Level ${id} · ${title}`,
+    stars: (count: number) => `${count} of 3 stars`,
+    xp: (amount: number) => `+${amount} XP`,
+    hints: (count: number) => (count === 0 ? 'No hints' : `${count} ${count === 1 ? 'hint' : 'hints'} used`),
     realSummary: 'Do it for real',
-    realBody: 'Steps for practising this fix on your own machine. Use a practice repository, not your real work.',
+    realSteps: (count: number) => `${count} steps on your laptop`,
+    realBody: 'Use a practice repository, not your real work.',
     next: 'Next level',
     replay: 'Play again',
+    retry: 'Retry for 3 stars',
     close: 'Close',
     last: 'That’s every level for now. More are on the way.',
   },
@@ -410,7 +422,8 @@ export const strings = {
   levels: {
     l1: {
       title: 'Level 1: Where am I?',
-      report: 'Day one at the studio. Mia says the Juniper Bakery brief is somewhere in projects: find it and stand in its folder.',
+      report: 'Day one at the studio. The Juniper Bakery brief is somewhere in projects, and Mia needs you working from its folder.',
+      takeaway: 'Most terminal mistakes happen in the wrong folder: check pwd before you change anything.',
       pills: ['Brief found'],
       note: 'Welcome to the studio! The Juniper Bakery brief is somewhere in projects. Find it and stand in its folder.',
       welcome: 'Welcome to the terminal. Type pwd and press Enter to see where you are.',
@@ -436,7 +449,8 @@ export const strings = {
     },
     l2: {
       title: 'Level 2: Tidy up',
-      report: 'Mia reviews the bakery folder this afternoon, and it is a mess. Tidy it into notes and keep only the current brief.',
+      report: 'Mia reviews the bakery folder this afternoon, and it’s a mess: loose notes, a junk file and two briefs.',
+      takeaway: 'Deleting in a terminal is permanent, so read a file before you remove it.',
       pills: ['Notes set up', 'Ideas moved', 'Old brief gone'],
       note: 'I review the bakery folder this afternoon, and it’s a mess. Tidy it into notes and keep only the current brief.',
       learn: 'you can make, move and delete files by typing.',
@@ -486,7 +500,8 @@ export const strings = {
     },
     l3: {
       title: 'Level 3: Save point',
-      report: 'Mia wants a safe copy before the client sees anything. Make the bakery folder a git repository and save its first version.',
+      report: 'The client sees the bakery site tomorrow. Mia wants a safe copy saved before anyone touches it.',
+      takeaway: 'Run git init in your home folder and git tracks everything you own: check pwd first.',
       pills: ['Bakery repo', 'First version'],
       note: 'Before the client sees anything, I want a safe copy. Make the bakery folder a git repository and save its first version.',
       welcome: 'Back in your home folder. git status tells you whether a folder is a repository.',
@@ -517,7 +532,8 @@ export const strings = {
     },
     l4: {
       title: 'Level 4: Not that one',
-      report: 'The menu link and its styles are done, but menu.js still has placeholder prices. Commit only the two finished files.',
+      report: 'The menu link and its styles are finished. menu.js still has placeholder prices, and Mia wants a clean commit.',
+      takeaway: 'git add . takes unfinished work too: check git diff --staged before every commit.',
       pills: ['Files committed', 'menu.js left out'],
       note: 'The menu link and its styles are done, but menu.js still has placeholder prices. Commit only the two finished files.',
       welcome: 'Type git status to see which files changed since the first version.',
@@ -546,7 +562,8 @@ export const strings = {
     },
     l5: {
       title: 'Level 5: Side quest',
-      report: 'The bakery wants a pricing page, and your AI assistant drafted one. Save it on a new branch so main stays ready to ship.',
+      report: 'The bakery wants a pricing page, and your AI assistant drafted one. main has to stay ready to ship.',
+      takeaway: 'A commit on main by mistake reaches everyone who pulls it: check the branch first.',
       pills: ['On a new branch', 'main untouched'],
       note: 'The bakery wants a pricing page, and your AI assistant drafted one. Save it on a new branch so main stays ready to ship.',
       welcome: 'Type git status to see your branch and the assistant’s draft.',
@@ -573,7 +590,8 @@ export const strings = {
     },
     l6: {
       title: 'Level 6: Wrong branch',
-      report: 'Your AI assistant committed the newsletter form straight to main. Nothing is pushed yet, so move it to its own branch.',
+      report: 'Your AI assistant committed the newsletter form straight to main. Luckily, nothing has been pushed yet.',
+      takeaway: 'Rewriting main is safe only before a push: make the branch first, then reset.',
       pills: ['Work on a branch', 'main clean'],
       note: 'Your AI assistant committed the newsletter form straight to main. Nothing is pushed yet, so can you move it to its own branch?',
       learn: 'a branch keeps commits safe while you move main.',
@@ -602,7 +620,8 @@ export const strings = {
     },
     l7: {
       title: 'Level 7: Ship it',
-      report: 'Mia approved the pricing page. Merge it into main before the bakery opens online.',
+      report: 'Mia approved the pricing page. The bakery opens online tonight, and the newsletter still waits for review.',
+      takeaway: 'A merge pulls into the branch you are on: check git status before you merge.',
       pills: ['Pricing on main', 'Newsletter waits'],
       note: 'I reviewed the pricing page and it’s good to go, so get it into main. Leave the newsletter branch alone: I haven’t reviewed it yet.',
       learn: 'git merge pulls another branch into the branch you are on.',
@@ -632,11 +651,12 @@ export const strings = {
     },
     l8: {
       title: 'Level 8: Launch day',
-      report: 'Launch day. Push your branch to the team’s repository so Mia can see it.',
+      report: 'Launch day. Mia made the team repository and is waiting to review your newsletter branch.',
+      takeaway: 'If a push says authentication failed, sign in with gh auth login, never your password.',
       pills: ['Remote added', 'newsletter pushed'],
       note: 'I made our team repository on GitHub and on GitLab: use whichever you like. Push your newsletter branch there so I can review it. Both addresses are in the shortcuts under the terminal.',
       learn: 'a remote is the address of a shared copy; git push -u sends your branch there and remembers where it goes.',
-      welcome: 'Type gh auth status to check you are signed in.',
+      welcome: 'Before you push anything, check you are still signed in.',
       goals: ['The project has a remote that points at the team repository', 'newsletter is on the team repository, with its upstream set'],
       hints: [
         'Check you are signed in with gh auth status. Then git remote -v shows whether this project knows the team repository yet.',

@@ -1,0 +1,113 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { ClearCard } from './components/ClearCard'
+import { Header } from './components/Header'
+import { Mission } from './components/Mission'
+import { levels } from './levels'
+import { emptyRecord } from './progress'
+
+const noop = () => {}
+const clear = (hints: number, earned = 75, next = true) =>
+  renderToStaticMarkup(
+    <ClearCard
+      id={3}
+      title="Save point"
+      takeaway="Check pwd first."
+      debrief="Why."
+      steps={['Step one', 'Step two']}
+      hints={hints}
+      earned={earned}
+      onClose={noop}
+      onReplay={noop}
+      onNext={next ? noop : undefined}
+    />,
+  )
+
+describe('stage clear', () => {
+  it('shows the stars this run earned, the hints and the XP it paid', () => {
+    expect(clear(0, 100)).toContain('No hints')
+    expect(clear(0, 100).match(/star is-on/g)).toHaveLength(3)
+    expect(clear(0, 100)).toContain('+100 XP')
+    expect(clear(2, 50)).toContain('2 hints used')
+    expect(clear(2, 50).match(/star is-on/g)).toHaveLength(1)
+  })
+
+  it('shows +0 XP on a replay that adds nothing', () => {
+    expect(clear(0, 0)).toContain('+0 XP')
+  })
+
+  it('offers a retry for 3 stars only when stars are missing', () => {
+    expect(clear(1)).toContain('Retry for 3 stars')
+    expect(clear(0)).toContain('Play again')
+    expect(clear(0)).not.toContain('Retry')
+  })
+
+  it('keeps Do it for real on every clear: the takeaway shows, the steps and why sit inside', () => {
+    const html = clear(1)
+    expect(html).toContain('Do it for real')
+    expect(html).toContain('Check pwd first.')
+    expect(html).toContain('2 steps on your laptop')
+    expect(html).toContain('<li>Step one</li>')
+    expect(html).toContain('Why.')
+  })
+
+  it('says more are on the way after the last level', () => {
+    expect(clear(0, 100, false)).toContain('More are on the way')
+    expect(clear(0, 100, false)).not.toContain('Next level')
+  })
+})
+
+describe('mission band', () => {
+  const band = renderToStaticMarkup(
+    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} />,
+  )
+  it('puts Mia’s note in the title row and tags the story with Mia', () => {
+    expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
+    expect(band).toContain('class="brief-from"')
+  })
+  it('labels the goals Done when', () => {
+    expect(band).toContain('>Done when</h2>')
+    expect(band).toContain('Goals, 1 of 2 done')
+  })
+})
+
+describe('command toolbox', () => {
+  it('never hands out a solving command', () => {
+    for (const level of levels) {
+      for (const shell of ['gitbash', 'powershell', 'zsh'] as const) {
+        const chips = level.chips(shell)
+        expect(chips).not.toContain('git add .')
+        expect(chips.some((chip) => /HEAD~|push -u|remote add origin https/.test(chip))).toBe(false)
+      }
+    }
+  })
+  it('gives every level a short takeaway', () => {
+    for (const level of levels) {
+      expect(level.takeaway.endsWith('.')).toBe(true)
+      expect(level.takeaway.length).toBeLessThanOrEqual(100)
+    }
+  })
+})
+
+describe('level header', () => {
+  const header = (theme: 'light' | 'dark') =>
+    renderToStaticMarkup(<Header levels={levels} current={2} cleared={new Set()} progress={0.5} xp={175} streak={2} theme={theme} onPick={noop} onTheme={noop} />)
+
+  it('uses the dark logo in both themes, because the bar is dark in both', () => {
+    expect(header('light')).toContain('src="/logo-dark.svg"')
+    expect(header('dark')).toContain('src="/logo-dark.svg"')
+  })
+
+  it('shows each level’s status in the level menu', () => {
+    const html = renderToStaticMarkup(
+      <Header levels={levels} current={2} cleared={new Set()} progress={0} xp={0} streak={0} records={{ 1: { ...emptyRecord(), started: true, passed: true, stars: 2 }, 2: { ...emptyRecord(), started: true } }} theme="light" onPick={noop} onTheme={noop} />,
+    )
+    expect(html).toContain('1: Where am I?, 2 stars')
+    expect(html).toContain('2: Tidy up, in progress')
+    expect(html).toContain('3: Save point, not started')
+  })
+
+  it('puts only the level number in the Stuck? issue', () => {
+    expect(header('light')).toContain('issues/new?title=Stuck%20on%20level%203')
+  })
+})
