@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { failCheck, fresh, load, markActive, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, xpFor } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor } from './progress'
 
 describe('reading saved progress', () => {
   it('starts fresh when nothing is saved', () => {
@@ -127,5 +127,43 @@ describe('streak', () => {
 
   it('crosses month ends', () => {
     expect(markActive(markActive(fresh(), '2026-11-30'), '2026-12-01').streak).toBe(2)
+  })
+})
+
+describe('level times', () => {
+  const t0 = Date.UTC(2026, 11, 6, 9, 0)
+  it('keeps the first start and the first pass, and counts the minutes between', () => {
+    let progress = startLevel(fresh(), 3, 2, t0)
+    progress = startLevel(progress, 3, 2, t0 + 5 * 60_000)
+    progress = passLevel(progress, 3, 0, t0 + 12 * 60_000)
+    progress = passLevel(progress, 3, 0, t0 + 99 * 60_000)
+    expect(record(progress, 3)).toMatchObject({ startedAt: t0, passedAt: t0 + 12 * 60_000 })
+    expect(minutesTaken(record(progress, 3))).toBe(12)
+  })
+  it('has no time until the level is passed, and drops times that make no sense', () => {
+    expect(minutesTaken(record(startLevel(fresh(), 1, 1, t0), 1))).toBeNull()
+    const raw = JSON.stringify({ version: 1, levels: { 1: { startedAt: 'now', passedAt: -5 }, 2: { startedAt: t0, passedAt: t0 - 1 } } })
+    expect(record(parse(raw), 1)).toMatchObject({ startedAt: null, passedAt: null })
+    expect(minutesTaken(record(parse(raw), 2))).toBeNull()
+  })
+})
+
+describe('export and import', () => {
+  const played = passLevel(startLevel({ ...fresh(), shell: 'zsh', xp: 0 }, 1, 1, Date.UTC(2026, 11, 6)), 1, 1)
+  it('brings back exactly what was exported', () => {
+    expect(tryParse(exportProgress(played))).toEqual(played)
+  })
+  it('refuses files that are not GitOwl progress', () => {
+    for (const raw of [null, '', '{', 'null', '[]', '{"version":99}', '{"levels":{}}', 'x'.repeat(100_001)]) expect(tryParse(raw)).toBeNull()
+  })
+  it('keeps only valid fields from an edited file', () => {
+    const raw = JSON.stringify({ version: 1, xp: -4, streak: 'many', shell: 'fish', levels: { 1: { passed: true, stars: 9 }, 12: { passed: true } } })
+    const result = tryParse(raw)
+    expect(result).toMatchObject({ xp: 0, streak: 0, shell: null })
+    expect(record(result!, 1)).toMatchObject({ passed: true, stars: 3 })
+    expect(result!.levels[12]).toBeUndefined()
+  })
+  it('exports no typed commands or names', () => {
+    expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
   })
 })

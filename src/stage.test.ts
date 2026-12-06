@@ -39,6 +39,16 @@ describe('stage, played the way the screen plays it', () => {
     const stage = check(createStage(level(1), 'gitbash'))
     expect(type(stage, 'pwd').checked).toBeUndefined()
   })
+
+  it('starts and resets level 8 with the saved practice sign-in', () => {
+    const signedIn = createStage(level(8), 'powershell', true)
+    expect(type(signedIn, 'gh auth status').said).toContain('Logged in to github.com')
+    expect(type(reset(type(signedIn, 'gh auth logout')), 'gh auth status').said).toContain('Logged in to github.com')
+
+    const skipped = createStage(level(8), 'gitbash')
+    expect(type(skipped, 'gh auth status').said).toContain('not logged into')
+    expect(type(reset(type(skipped, 'gh auth login')), 'gh auth status').said).toContain('not logged into')
+  })
 })
 
 describe('L5 keep rule', () => {

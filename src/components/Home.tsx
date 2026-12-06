@@ -3,8 +3,8 @@ import { levelCards } from '../home'
 import { levels } from '../levels'
 import { nextLevel, passedCount, record, type Progress, type Theme } from '../progress'
 import { strings } from '../strings'
-import { REPO_URL } from './Header'
-import { HomeHeader } from './HomeHeader'
+import { SiteFooter } from './SiteFooter'
+import { SiteHeader } from './SiteHeader'
 import { HowItWorks } from './HowItWorks'
 import { Icon } from './Icon'
 import { IncidentCard } from './IncidentCard'
@@ -38,9 +38,11 @@ type Props = {
   onTheme: () => void
   onShell: (shell: ShellId) => void
   onOpen: (id: number) => void
+  onStart?: (id: number) => void
+  startsWithSetup?: boolean
 }
 
-export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props) {
+export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart = onOpen, startsWithSetup = false }: Props) {
   const text = strings.home
   const next = nextLevel(
     progress,
@@ -49,16 +51,14 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
   // When every built level is passed, Play and Start go back to level 1.
   const playLevel = next ?? 1
   const freshStart = !record(progress, playLevel).started
-  const startLabel = next === undefined ? text.replay : text.start(playLevel, freshStart)
+  const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playLevel, freshStart)
   const done = passedCount(progress)
   const cards = levelCards(progress, next)
   // A player who has started anything sees where they left off; a first visit sees the sample.
   const returning = next !== undefined && Object.values(progress.levels).some((level) => level.started)
   const resumeLevel = levels.find((level) => level.id === next)
-  // Only the level number goes into the issue; nothing the player typed.
-  const issue = `${REPO_URL}/issues/new?title=${encodeURIComponent(strings.header.stuckTitle(playLevel))}`
   const start = (
-    <button type="button" className="sticker-btn is-primary is-big" onClick={() => onOpen(playLevel)}>
+    <button type="button" className="sticker-btn is-primary is-big" onClick={() => onStart(playLevel)}>
       {startLabel}
     </button>
   )
@@ -69,7 +69,13 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
         {text.skip}
       </a>
       <div className="home-wrap">
-        <HomeHeader xp={progress.xp} streak={progress.streak} theme={theme} playLevel={playLevel} onTheme={onTheme} onPlay={() => onOpen(playLevel)} />
+        <SiteHeader
+          page="home"
+          progress={progress}
+          theme={theme}
+          onTheme={onTheme}
+          action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playLevel), onClick: () => onStart(playLevel) }}
+        />
       </div>
       <main id="main" tabIndex={-1}>
         <div className="home-wrap">
@@ -133,7 +139,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
                   <dd>{text.path.doneValue(done)}</dd>
                 </div>
               </dl>
-              <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onOpen(playLevel)}>
+              <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onStart(playLevel)}>
                 {startLabel}
               </button>
             </div>
@@ -201,7 +207,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
                   </span>
                 </pre>
               </figure>
-              <button type="button" className="real-go" onClick={() => onOpen(playLevel)}>
+              <button type="button" className="real-go" onClick={() => onStart(playLevel)}>
                 <span>{startLabel}</span>
                 <NextArrow />
               </button>
@@ -209,58 +215,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen }: Props
           </div>
         </div>
       </main>
-      <footer className="home-end home-foot">
-        <div className="home-wrap">
-          <div className="foot-top">
-            <div className="foot-brand">
-              <img src="/logo-dark.svg" alt="GitOwl" width={323} height={126} />
-              <p>{text.headline}</p>
-            </div>
-            <nav className="foot-cols" aria-label={text.footer.nav}>
-              <div>
-                <h2>{text.footer.game}</h2>
-                <ul>
-                  <li>
-                    <a href="#path">{text.navLevels}</a>
-                  </li>
-                  <li>
-                    <a href="#how">{text.navHow}</a>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h2>{text.footer.project}</h2>
-                <ul>
-                  <li>
-                    <a href={REPO_URL} target="_blank" rel="noreferrer">
-                      {text.footer.source}
-                      <span className="sr-only">{text.footer.newTab}</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href={`${REPO_URL}/tree/main/public/licenses`} target="_blank" rel="noreferrer">
-                      {text.footer.licences}
-                      <span className="sr-only">{text.footer.newTab}</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h2>{text.footer.help}</h2>
-                <ul>
-                  <li>
-                    <a href={issue} target="_blank" rel="noreferrer">
-                      {text.footer.stuck}
-                      <span className="sr-only">{text.footer.newTab}</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </nav>
-          </div>
-          <p className="foot-base">{text.footer.note}</p>
-        </div>
-      </footer>
+      <SiteFooter home stuckLevel={playLevel} />
     </div>
   )
 }

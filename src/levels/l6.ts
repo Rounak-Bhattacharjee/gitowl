@@ -13,6 +13,7 @@ export const l6: Level = {
   chapter: 2,
   title: text.title,
   report: text.report,
+  takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
   learn: text.learn,
@@ -59,6 +60,6 @@ export const l6: Level = {
     return mainMoved ? text.nudges.leftovers : text.nudges.safe
   },
   focus: () => 'branch:main',
-  chips: () => ['git log --oneline', 'git status', 'git branch ', 'git reset --hard HEAD~2', 'git switch ', 'git log --oneline --all'],
+  chips: () => ['git log --oneline', 'git status', 'git branch ', 'git reset --hard ', 'git switch ', 'git log --oneline --all'],
   realWorld: () => text.realWorld,
 }

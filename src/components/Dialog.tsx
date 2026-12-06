@@ -1,18 +1,22 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon } from './Icon'
 
-type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode }
+type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode; className?: string }
 
 /** A card over the level. Closes with the cross, with its own button, or with Esc. */
-export function Dialog({ label, closeLabel, onClose, children }: Props) {
+export function Dialog({ label, closeLabel, onClose, children, className = 'card' }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal()
+      // showModal focuses the first control; a card can name its main action instead.
+      dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
   }, [])
   return (
     <dialog
       ref={dialog}
-      className="card"
+      className={className}
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault()

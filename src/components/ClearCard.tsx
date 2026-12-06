@@ -1,20 +1,52 @@
+import { starsFor } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
+import { Icon } from './Icon'
+import { Stars } from './Stars'
 
-type Props = { debrief: string; steps: readonly string[]; onClose: () => void; onReplay: () => void; onNext?: () => void }
+type Props = {
+  id: number
+  title: string
+  takeaway: string
+  /** Why it worked, in full: inside Do it for real, so the first view stays one line. */
+  debrief: string
+  steps: readonly string[]
+  hints: number
+  /** XP this run actually paid: a replay pays only what a better result adds, so it can be 0. */
+  earned: number
+  onClose: () => void
+  onReplay: () => void
+  onNext?: () => void
+  /** Last level only: opens the Logbook, where the run can be copied as a report. */
+  onLogbook?: () => void
+}
 
-/** What happened and how to do it for real. Stands in for the stage-clear screen until that screen is built. */
-export function ClearCard({ debrief, steps, onClose, onReplay, onNext }: Props) {
+/** Stage clear: one thing per row. The win, the reward, one real-world line, then what next.
+ *  Do it for real is the one card on the screen (the homepage promises it); its steps open with a tap. */
+export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
   const text = strings.result
+  const stars = starsFor(hints)
   return (
-    <Dialog label={text.heading} closeLabel={text.close} onClose={onClose}>
-      <h2>{text.heading}</h2>
-      <section className="debrief">
-        <h3>{text.debriefHeading}</h3>
-        <p>{debrief}</p>
-      </section>
-      <details className="real">
-        <summary>{text.realSummary}</summary>
+    <Dialog label={text.heading} closeLabel={text.close} onClose={onClose} className="stage-clear">
+      <p className="clear-level">{text.level(id, title)}</p>
+      <h2 className="clear-title">{text.heading}</h2>
+      <p className="clear-stars">
+        <Stars count={stars} />
+      </p>
+      <ul className="clear-chips">
+        <li className="is-xp">
+          <Icon name="coin" />
+          {text.xp(earned)}
+        </li>
+        <li>{text.hints(hints)}</li>
+      </ul>
+      <details className="clear-real">
+        <summary>
+          <b>{text.realSummary}</b>
+          <span>{takeaway}</span>
+          <small>{text.realSteps(steps.length)}</small>
+        </summary>
+        <p className="clear-why">{debrief}</p>
         <p>{text.realBody}</p>
         <ol>
           {steps.map((step) => (
@@ -22,16 +54,21 @@ export function ClearCard({ debrief, steps, onClose, onReplay, onNext }: Props) 
           ))}
         </ol>
       </details>
-      {!onNext && <p className="learn">{text.last}</p>}
-      <div className="card-actions">
-        <button type="button" className="button quiet" onClick={onReplay}>
-          {text.replay}
-        </button>
+      {!onNext && <p className="clear-last">{text.last}</p>}
+      <div className="clear-actions">
         {onNext && (
-          <button type="button" className="button primary" autoFocus onClick={onNext}>
+          <button type="button" className="sticker-btn is-primary is-big" data-autofocus onClick={onNext}>
             {text.next}
           </button>
         )}
+        {onLogbook && (
+          <button type="button" className="sticker-btn is-primary is-big" data-autofocus onClick={onLogbook}>
+            {strings.logbook.title}
+          </button>
+        )}
+        <button type="button" className="sticker-btn is-big" data-autofocus={onNext || onLogbook ? undefined : true} onClick={onReplay}>
+          {stars < 3 ? text.retry : text.replay}
+        </button>
       </div>
     </Dialog>
   )

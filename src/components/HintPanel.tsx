@@ -7,12 +7,13 @@ type Props = {
   shown: number
   /** Replaces hint 1's text with words about where the player stands right now. */
   nudge?: string
+  showSetup?: boolean
   onNext: () => void
   onClose: () => void
 }
 
 /** The newest hint, inside the terminal, just above the command line. */
-export function HintPanel({ hints, shown, nudge, onNext, onClose }: Props) {
+export function HintPanel({ hints, shown, nudge, showSetup, onNext, onClose }: Props) {
   const text = strings.hints
   const hint = hints[shown - 1]
   if (!hint) return null
@@ -34,6 +35,7 @@ export function HintPanel({ hints, shown, nudge, onNext, onClose }: Props) {
       </div>
       <div className="tip-body" aria-live="polite">
         <p>{shown === 1 && nudge ? nudge : hint.text}</p>
+        {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
         {shown === hints.length && hint.commands && <pre>{hint.commands.join('\n')}</pre>}
       </div>

@@ -4,6 +4,8 @@ import type { ShellId } from './engine/types'
 
 export const STORAGE_KEY = 'gitowl.progress'
 const VERSION = 1
+/** An export is well under 5 KB; a much bigger file is not ours. */
+const MAX_FILE = 100_000
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
 
 /** What one level left behind. The Logbook shows this later. */
@@ -21,6 +23,9 @@ export type LevelRecord = {
   goalsTotal: number
   /** Which goal rows (by position in the level's list) were met, so the homepage ticks the right ones. */
   metGoals: number[]
+  /** When the level was first opened and first passed, in milliseconds. Null until it happens. Only the Logbook reads them. */
+  startedAt: number | null
+  passedAt: number | null
 }
 
 export type Theme = 'light' | 'dark'
@@ -40,7 +45,7 @@ export type Progress = {
   levels: Record<number, LevelRecord>
 }
 
-export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [] })
+export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [], startedAt: null, passedAt: null })
 
 export const fresh = (): Progress => ({
   version: VERSION,
@@ -59,6 +64,10 @@ const count = (value: unknown, max = Number.MAX_SAFE_INTEGER) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(0, Math.floor(value))) : 0
 const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 
+// A time is a whole number of milliseconds after the year 2000 and not in the far future; anything else is dropped.
+const MIN_TIME = 946_684_800_000
+const time = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= MIN_TIME && value <= 4_102_444_800_000 ? value : null)
+
 function readRecord(value: unknown): LevelRecord {
   if (!isObject(value)) return emptyRecord()
   return {
@@ -70,19 +79,24 @@ function readRecord(value: unknown): LevelRecord {
     goalsMet: count(value.goalsMet),
     goalsTotal: count(value.goalsTotal),
     metGoals: Array.isArray(value.metGoals) ? [...new Set(value.metGoals.filter((index) => Number.isInteger(index) && index >= 0 && index < 20))].sort((a, b) => a - b) : [],
+    startedAt: time(value.startedAt),
+    passedAt: time(value.passedAt),
   }
 }
 
 /** Turns anything into valid progress, keeping every field that makes sense. */
-export function parse(raw: string | null): Progress {
-  if (!raw) return fresh()
+export const parse = (raw: string | null): Progress => tryParse(raw) ?? fresh()
+
+/** Same as parse, but says no (null) when the text is not saved GitOwl progress at all. Import uses this. */
+export function tryParse(raw: string | null): Progress | null {
+  if (!raw || raw.length > MAX_FILE) return null
   let data: unknown
   try {
     data = JSON.parse(raw)
   } catch {
-    return fresh()
+    return null
   }
-  if (!isObject(data) || data.version !== VERSION) return fresh()
+  if (!isObject(data) || data.version !== VERSION) return null
   const levels: Record<number, LevelRecord> = {}
   if (isObject(data.levels)) {
     for (const [key, value] of Object.entries(data.levels)) {
@@ -152,8 +166,8 @@ export function markActive(progress: Progress, day = today()): Progress {
 /** Stars from hints used: 3 with none, 2 with one, 1 with two or more. */
 export const starsFor = (hints: number) => (hints === 0 ? 3 : hints === 1 ? 2 : 1)
 
-export function startLevel(progress: Progress, id: number, goalsTotal: number): Progress {
-  const next = update(progress, id, (old) => ({ ...old, started: true, goalsTotal }))
+export function startLevel(progress: Progress, id: number, goalsTotal: number, now = Date.now()): Progress {
+  const next = update(progress, id, (old) => ({ ...old, started: true, goalsTotal, startedAt: old.startedAt ?? now }))
   return markActive({ ...next, currentLevel: id })
 }
 
@@ -171,12 +185,18 @@ export const failCheck = (progress: Progress, id: number): Progress => update(pr
 /** XP for a pass with this many stars: 3 gives 100, 2 gives 75, 1 gives 50. */
 export const xpFor = (stars: number) => (stars >= 3 ? 100 : stars === 2 ? 75 : stars === 1 ? 50 : 0)
 
+/** The XP a pass with `hints` would pay now: only what it adds over the best stars so far. */
+export function xpEarned(progress: Progress, id: number, hints: number) {
+  const old = record(progress, id).stars
+  return xpFor(Math.max(old, starsFor(hints))) - xpFor(old)
+}
+
 /** Passing keeps the best stars ever earned. `hints` is how many this run showed.
  *  XP pays only what a better result adds, so replaying for 3 stars tops up and grinding a level gives nothing. */
-export function passLevel(progress: Progress, id: number, hints: number): Progress {
+export function passLevel(progress: Progress, id: number, hints: number, now = Date.now()): Progress {
   const old = record(progress, id)
   const stars = Math.max(old.stars, starsFor(hints))
-  const next = update(progress, id, (prev) => ({ ...prev, started: true, passed: true, goalsMet: prev.goalsTotal, stars }))
+  const next = update(progress, id, (prev) => ({ ...prev, started: true, passed: true, goalsMet: prev.goalsTotal, stars, startedAt: prev.startedAt ?? now, passedAt: prev.passedAt ?? now }))
   return markActive({ ...next, xp: next.xp + xpFor(stars) - xpFor(old.stars) })
 }
 
@@ -184,3 +204,12 @@ export const passedCount = (progress: Progress) => Object.values(progress.levels
 
 /** The first playable level not yet passed, or undefined when all are passed. */
 export const nextLevel = (progress: Progress, playable: readonly number[]) => playable.find((id) => !record(progress, id).passed)
+
+/** The progress as a file the player can keep: plain JSON, nothing typed, no names. */
+export const exportProgress = (progress: Progress) => JSON.stringify(progress, null, 2)
+
+/** How long a level took from first open to first pass, in whole minutes. Null until passed. It counts the time away too. */
+export function minutesTaken(saved: LevelRecord): number | null {
+  if (saved.startedAt === null || saved.passedAt === null || saved.passedAt < saved.startedAt) return null
+  return Math.round((saved.passedAt - saved.startedAt) / 60_000)
+}
