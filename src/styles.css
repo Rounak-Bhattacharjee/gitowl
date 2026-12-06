@@ -2,7 +2,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--bg); color: var(--text); font: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, select, input, summary { font: inherit; color: inherit; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 /* Taps fire at once: no double-tap zoom wait on anything pressable. */
 a, summary, label { touch-action: manipulation; }
@@ -386,17 +386,18 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .skip:focus-visible { translate: 0 0; }
 
 /* header bar: dark in both themes, stepped pixel corners, one row */
-.home-bar { display: flex; align-items: center; gap: var(--s-5); margin-block-start: var(--s-5); min-block-size: var(--header-h); padding: var(--s-2) var(--s-5); background: var(--bar-bg); color: var(--bar-text);
+.home-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-5); margin-block-start: var(--s-5); min-block-size: var(--header-h); padding: var(--s-2) var(--s-5); background: var(--bar-bg); color: var(--bar-text);
   clip-path: polygon(0 var(--notch), var(--notch) var(--notch), var(--notch) 0, calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch), 100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, var(--notch) 100%, var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch))); }
 .home-bar :focus-visible { outline-color: var(--t-path); outline-offset: calc(var(--focus-width) * -1); }
-.home-logo { flex: none; display: flex; align-items: center; min-block-size: var(--target-min); border-radius: var(--r-chip); }
+.home-logo { flex: none; justify-self: start; display: flex; align-items: center; min-block-size: var(--target-min); border-radius: var(--r-chip); }
 .home-logo img { inline-size: var(--logo-w); block-size: auto; }
-.home-nav { flex: 1; display: flex; justify-content: flex-start; min-inline-size: 0; }
+.home-nav { display: flex; justify-content: center; min-inline-size: 0; }
 .home-nav ul { display: flex; gap: var(--s-1); }
 .home-nav a { display: inline-flex; align-items: center; min-block-size: var(--target-min); padding-inline: var(--s-3); border-radius: var(--r-chip); font-size: var(--fs-ui); font-weight: var(--fw-strong); color: var(--bar-text); text-decoration: none; white-space: nowrap; }
-.home-hud { flex: none; display: flex; align-items: center; gap: var(--s-1); }
+.home-hud { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-1); }
 .home-subnav { display: none; }
-.home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { background: var(--bar-text); color: var(--bar-bg); }
+/* The page you are on: bold and underlined, not a filled pill. */
+.home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { font-weight: var(--fw-bold); text-decoration: underline; text-decoration-thickness: var(--line-2); text-underline-offset: var(--s-2); }
 .bar-icon { display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border-radius: var(--r-chip); color: var(--bar-text); }
 .bar-icon .icon { inline-size: var(--icon); block-size: var(--icon); }
 .bar-sep { inline-size: var(--line); block-size: var(--s-5); margin-inline: var(--s-2); background: var(--bar-line); }
@@ -693,8 +694,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* hover only where a mouse can hover; locked cards never lift */
 @media (hover: hover) and (pointer: fine) {
   .home-nav a:hover, .home-subnav a:hover, .bar-icon:hover, .home-logo:hover { background: var(--bar-hover); }
-  .home-nav a[aria-current="page"]:hover, .home-subnav a[aria-current="page"]:hover { background: var(--bar-text); }
-  .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
+  .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .lv.is-next:hover { box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
   .stage-clear .sticker-btn.is-primary:hover { box-shadow: 0 calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
@@ -711,10 +711,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* narrow desktop and tablet: the four links no longer fit beside the logo and HUD (owner, 2026-12-06),
    so the header takes the phone layout: logo and HUD on top, the links on their own row (F9) */
 @media (max-width: 60rem) {
-  .home-bar { flex-wrap: wrap; }
+  .home-bar { display: flex; flex-wrap: wrap; }
   .home-nav { display: none; }
   .home-subnav { display: block; flex-basis: calc(100% + var(--s-5) * 2); margin-inline: calc(var(--s-5) * -1); padding-inline: var(--s-3); border-block-start: var(--line) solid var(--bar-line); }
-  .home-subnav ul { display: flex; gap: var(--s-1); }
+  .home-subnav ul { display: flex; justify-content: center; gap: var(--s-1); }
   .home-subnav a { display: inline-flex; align-items: center; min-block-size: var(--target-min); padding-inline: var(--s-3); border-radius: var(--r-chip); font-size: var(--fs-ui); font-weight: var(--fw-strong); color: var(--bar-text); text-decoration: none; white-space: nowrap; }
   .home-hud { margin-inline-start: auto; }
 }
@@ -746,6 +746,19 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
     .home-real { grid-template-columns: minmax(0, 1fr); }
     .real-copy, .lb-copy-after { justify-items: center; text-align: center; }
+    .learn-tabs .how-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+    .learn-tabs .how-card { flex-direction: column; justify-content: center; gap: var(--s-3); text-align: center; }
+    .learn-copy { justify-items: center; }
+    .learn-tabs .how-stage .learn-pair { grid-template-columns: minmax(0, 1fr); }
+    .learn-pair .learn-copy { align-items: center; text-align: center; }
+    .learn-tabs .learn-pair .how-demo { min-block-size: 0; }
+    .learn-tabs .learn-steps { grid-template-columns: minmax(0, 1fr); }
+    .faq-copy { justify-items: center; text-align: center; }
+    .faq-copy .home-lead { margin-inline: auto; }
+    .learn-setup .learn-setup-head { flex-direction: column; align-items: center; text-align: center; }
+    .learn-setup-head .learn-choice { justify-items: center; }
+    .learn-copy .learn-actions { justify-content: center; }
+    .learn-tabs .learn-steps > li { text-align: start; }
   }
 }
 
@@ -920,45 +933,83 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .hd .theme-toggle { display: none; }
 }
 
-/* Learn uses the same type, buttons and terminal treatment as the game. */
+/* What the what!: the homepage's step tabs (.how-*), the Logbook's header and hint blocks, and the dark ending band. */
 .home-nav ul { flex-wrap: wrap; }
-.learn-section {
-  display: grid;
-  min-inline-size: 0;
-  gap: var(--s-3);
-  padding-block: var(--s-5);
-  border-block-start: var(--line) solid var(--border-strong);
-}
-.learn-section h2 { scroll-margin-block-start: var(--s-5); }
-.learn-section h2:focus { outline: none; }
-.learn-step, .learn-feedback { color: var(--text-soft); }
-.learn-step { font-size: var(--fs-ui); font-weight: var(--fw-bold); }
-.learn-feedback:empty { display: none; }
-.learn-example, .learn-install {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--s-5);
-}
-.learn-install > section { display: grid; gap: var(--s-3); }
-.learn-install h3 { font-size: var(--fs-h3); }
-.learn-install p code { white-space: nowrap; }
-.learn-install .text-link { justify-self: start; }
-.learn-actions { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; }
+.lb-head, .lb-head h1 { min-inline-size: 0; }
+.learn-tabs { display: grid; }
+.learn-tabs { scroll-margin-block-start: var(--s-5); }
+.learn-tabs .how-body { align-items: start; }
+/* The steps differ a lot in height, so only the open one takes room. The scrollbar gutter keeps the width steady. */
+.learn-tabs .how-stage > [data-hidden] { display: none; }
+.learn-copy { display: grid; gap: var(--s-5); align-content: start; }
+/* Steps 1 and 2: the words and the terminal are two equal halves, one height. */
+.learn-tabs .learn-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--s-5); }
+.learn-pair .learn-copy { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-5); padding: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
+.learn-pair .how-demo { display: grid; grid-template-rows: 1fr auto; gap: var(--s-3); min-block-size: calc(var(--s-9) * 3.5); }
+.learn-pair .how-demo > .mini-term { align-self: stretch; }
+.learn-pair .how-demo > [role="status"] { border: 0; border-radius: 0; }
+.learn-pair .how-demo [role="status"] > .lb-note { border: var(--line-2) solid var(--sticker-line); }
+.how-demo .mini-term { min-block-size: calc(var(--s-5) * 2 + var(--fs-term) * var(--leading-term)); }
+.cmd { display: grid; border-radius: var(--r-small); background: var(--term); overflow: hidden; }
+.cmd .mini-term { border-radius: 0; }
+.cmd-copy { justify-self: end; display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--target-min); margin: 0 var(--s-2) var(--s-1); padding-inline: var(--s-2); border-radius: var(--r-chip); color: var(--term-soft); font: var(--fw-medium) var(--fs-small) var(--font-mono); }
+.cmd-copy:hover { background: var(--term-bar); color: var(--term-text); }
+.cmd-copy:focus-visible { outline-color: var(--t-path); }
+.cmd-copy .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+/* Each card ends in its own footer bar, the same place on all three. */
+.learn-done { display: flex; align-items: center; gap: var(--s-3); margin: auto calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-2) var(--s-5); min-block-size: var(--s-8); border-block-start: var(--line-2) solid var(--sticker-line); background: var(--surface-2); font-size: var(--fs-ui); font-weight: var(--fw-bold); cursor: pointer; transition: background var(--d-quick) var(--ease-out); }
+.learn-steps > li > :nth-last-child(2) { margin-block-end: var(--s-4); }
+.learn-done input { inline-size: var(--icon); block-size: var(--icon); accent-color: var(--ok-strong); }
+.learn-done:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
+.learn-steps > li.is-done .learn-done { background: var(--ok-tint); color: var(--ok-text); }
+.learn-steps > li.is-done .learn-num { background: var(--ok-strong); color: var(--on-ok); }
+.learn-steps > li.is-done .learn-num .icon { inline-size: var(--icon); block-size: var(--icon); }
+@media (hover: hover) and (pointer: fine) { .learn-done:hover { background: var(--ok-tint); } }
+.learn-progress .lb-note { max-inline-size: none; border: var(--line-2) solid var(--sticker-line); }
+.learn-actions { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: center; }
 .learn-actions .text-link { text-align: start; }
 .learn-actions .sticker-btn { white-space: normal; }
+.how-demo [role="status"]:empty { display: none; }
+.how-demo [role="status"] > .lb-note { max-inline-size: none; border: 0; }
+.learn-setup { grid-column: 1 / -1; display: grid; gap: var(--s-5); }
+.learn-setup-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-4) var(--s-6); }
+.learn-setup-head .how-caption { flex: 1 1 var(--lead-w); max-inline-size: var(--hero-copy); }
+.learn-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); list-style: none; }
+.learn-steps > li { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); overflow: hidden; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.learn-num { display: grid; place-items: center; inline-size: var(--s-6); block-size: var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tone); color: var(--art-ink); font: var(--fs-large)/1 var(--font-pixel); }
+.learn-steps h3 { font-size: var(--fs-h3); font-weight: var(--fw-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
+.learn-steps p { font-size: var(--fs-ui); color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
+.learn-steps .text-link { justify-self: start; }
 .learn-choice { display: grid; gap: var(--s-1); font-weight: var(--fw-bold); }
 .learn-choice select {
   min-block-size: var(--target-min);
   padding-inline: var(--s-3);
-  border: var(--line) solid var(--border-strong);
-  border-radius: var(--r-ctl);
+  border: var(--line-2) solid var(--sticker-line);
+  border-radius: var(--r-small);
   background: var(--surface);
   font-size: var(--fs-input);
 }
+.learn-faq { display: grid; gap: var(--s-6); padding-block-end: var(--s-7); }
+/* The band's own top margin is the section gap; here the Quick answers padding already sets the space above it. */
+.extra-page:has(.learn-faq) + .home-end { margin-block-start: 0; }
+.faq-copy { display: grid; gap: var(--s-3); }
+.learn-faq ul { display: grid; gap: var(--s-4); }
+.faq-item { border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
+.faq-item.is-open { background: var(--tone); }
+.faq-q { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); inline-size: 100%; min-block-size: var(--s-9); padding: var(--s-3) var(--s-5) var(--s-3) var(--s-3); text-align: start; font-size: var(--fs-h3); font-weight: var(--fw-title); line-height: var(--leading-tight); }
+.faq-q .pic-box { inline-size: var(--s-7); block-size: var(--s-7); }
+.faq-q .pic-box .pixel-icon { inline-size: var(--s-5); block-size: var(--s-5); }
+.faq-q:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
+.faq-chevron { flex: none; inline-size: var(--icon); block-size: var(--icon); transition: rotate var(--d-quick) var(--ease-out); }
+.faq-item.is-open .faq-chevron { rotate: 180deg; }
+.faq-a { padding: var(--s-4) var(--s-5) var(--s-5); border-block-start: var(--line-2) solid var(--sticker-line); background: var(--surface); }
+.faq-a p { max-inline-size: var(--hero-copy); font-size: var(--fs-body); line-height: var(--leading); color: var(--text); text-wrap: pretty; }
+.faq-a[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .faq-item:not(.is-open):hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); } }
 @media (max-width: 40rem) {
   .home-subnav ul { flex-wrap: wrap; }
-  .learn-example, .learn-install { grid-template-columns: minmax(0, 1fr); }
+  .learn-tabs .how-stage .how-body { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding: var(--s-4); }
+  .learn-steps { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Logbook: the homepage's type, stat strip and sticker cards, one card per level that opens to show how it went.
