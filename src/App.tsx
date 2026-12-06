@@ -7,8 +7,10 @@ import { HintPanel } from './components/HintPanel'
 import { Icon } from './components/Icon'
 import { Learn } from './components/Learn'
 import { LevelNote } from './components/LevelNote'
-import { Logbook } from './components/Logbook'
+import { Logbook, LogbookEnd } from './components/Logbook'
+import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
+import { SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
 import { Tabs } from './components/Tabs'
 import { Terminal } from './components/Terminal'
@@ -79,6 +81,9 @@ export function App() {
     else open(id)
   }
 
+  const playLevel = nextLevel(progress, levels.map((level) => level.id)) ?? 1
+  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(playLevel), onClick: () => openStart(playLevel) }
+
   if (!logbook && !learn && !setupStep && playIndex === undefined) {
     return (
       <Home
@@ -105,22 +110,12 @@ export function App() {
       )}
       {(logbook || learn || setupStep) && (
         <div className="home-wrap">
-          <header className="home-bar extra-bar">
-            <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
-              <img src="/logo-dark.svg" alt="" width={323} height={126} />
-            </a>
-            <div className="home-hud">
-              <button type="button" className="bar-icon" aria-label={theme === 'dark' ? strings.header.light : strings.header.dark} onClick={toggleTheme}>
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-              </button>
-              <a className="extra-bar-link" href={logbook ? route : '#/logbook'} aria-current={logbook ? 'page' : undefined}>{strings.logbook.title}</a>
-            </div>
-          </header>
+          <SiteHeader page={logbook ? 'logbook' : learn ? 'learn' : 'setup'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={setupStep ? undefined : barAction} />
           <main className="extra-page">
             {learn ? (
               <Learn shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />
             ) : logbook ? (
-              <Logbook progress={progress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
+              <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             ) : (
               <Starter
                 key={suffix}
@@ -139,6 +134,8 @@ export function App() {
           </main>
         </div>
       )}
+      {logbook && <LogbookEnd progress={progress} />}
+      {(logbook || learn || setupStep) && <SiteFooter stuckLevel={playLevel} />}
     </>
   )
 }
