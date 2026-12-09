@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { emptyRecord, failCheck, fresh, passLevel, record, setHints, startLevel } from './progress'
-import { buildReport, feedbackUrl, tookText } from './report'
+import { buildReport, deviceText, feedbackUrl, tookText } from './report'
 
 const t0 = Date.UTC(2026, 11, 6, 9, 0)
 
 describe('tester report', () => {
+  it('puts the tester’s words first and works out where they stalled', () => {
+    const progress = failCheck(startLevel(fresh(), 3, 2, t0), 3)
+    const lines = buildReport(progress, { note: ' I expected\na hint ', pushed: 'Not sure', device: 'PowerShell' }).split('\n')
+    expect(lines.slice(1, 5)).toEqual(['Feedback: I expected a hint', 'Can push own repo: Not sure', 'Stalled at: 3. Save point', 'Plays on: PowerShell'])
+    expect(buildReport(fresh())).not.toContain('Stalled at')
+  })
+
+  it('names the browser and system without the whole user agent', () => {
+    const edge = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36 Edg/120'
+    expect(deviceText(edge, 'PowerShell', 390, 844)).toBe('PowerShell, Edge, Windows, 390x844')
+  })
+
   it('lists every level, even for a new player', () => {
     const report = buildReport(fresh())
     expect(report.split('\n').filter((line) => /^\d\. /.test(line))).toHaveLength(8)

@@ -1,6 +1,8 @@
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { ShellId } from '../engine/types'
-import { sampleRun, sampleSession, shortTitle, splitCommands } from '../home'
+import { profiles } from '../engine/profiles'
+import { promptLines, type Session } from '../engine/session'
+import type { Line, ShellId } from '../engine/types'
+import { sampleSession, shortTitle, splitCommands } from '../home'
 import type { Level } from '../levels'
 import { l4 } from '../levels/l4'
 import { l6 } from '../levels/l6'
@@ -11,16 +13,31 @@ import { Icon } from './Icon'
 import { PixelIcon, type Picture } from './PixelIcon'
 import { Row } from './Terminal'
 
-function MiniTerm({ lines, note }: { lines: ReturnType<typeof sampleRun>; note?: string }) {
+/** A demo terminal dressed like the one in the levels: the same title bar (shell, folder), the run, then the real waiting prompt with a cursor. */
+export function MiniTerm({ session, lines, note, label }: { session: Session; lines: Line[]; note?: string; /** set when the terminal scrolls, so a keyboard can reach it */ label?: string }) {
+  const { shell, cwd } = session.shell
+  const waiting = promptLines(session, '')
   return (
-    <pre className="mini-term">
-      {lines.map((line, index) => (
-        <span key={index} className="mini-line">
-          <Row line={line} />
-        </span>
-      ))}
-      {note && <span className="mini-line tone-tip">{note}</span>}
-    </pre>
+    <div className="how-term">
+      <div className="term-bar" aria-hidden="true">
+        <b>{profiles[shell].label}</b>
+        <span className="term-path">{profiles[shell].showPath(cwd)}</span>
+      </div>
+      <pre className="mini-term" tabIndex={label ? 0 : undefined} aria-label={label}>
+        {lines.map((line, index) => (
+          <span key={index} className="mini-line">
+            <Row line={line} />
+          </span>
+        ))}
+        {note && <span className="mini-line tone-tip">{note}</span>}
+        {waiting.map((line, index) => (
+          <span key={`wait-${index}`} className="mini-line" aria-hidden="true">
+            <Row line={line} />
+            {index === waiting.length - 1 && <span className="how-caret" />}
+          </span>
+        ))}
+      </pre>
+    </div>
   )
 }
 
@@ -49,36 +66,37 @@ function Card({ item }: { item: Item }) {
   )
 }
 
-/** A band naming the level the demo comes from, then the caption and the demo on the stage dot cloth. */
+/** One card, two halves (owner 2026-12-09): the card's tint carries where the demo comes from, the step pips, the picture and the caption; the demo fills the other half edge to edge. */
 function Demo({ item, index, total }: { item: Item; index: number; total: number }) {
   const text = strings.home.how
   return (
-    <>
-      <div className="how-band">
-        <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
-        <span className="how-step" aria-hidden="true">
-          {text.step(index + 1, total)}
-        </span>
-      </div>
-      <div className="how-body learn-pair">
-        <div className="learn-copy how-copy">
-          <span className="pic-box" aria-hidden="true">
-            <PixelIcon name={item.picture} />
+    <div className="how-split">
+      <div className="how-side">
+        <p className="how-meta">
+          <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
+          <span className="how-pips" aria-hidden="true">
+            {Array.from({ length: total }, (_, pip) => (
+              <i key={pip} className={pip === index ? 'is-on' : undefined} />
+            ))}
+            <span className="how-step">{text.step(index + 1, total)}</span>
           </span>
-          <p className="how-caption">{text.rows[item.id].body}</p>
-        </div>
-        <div className="how-demo">{item.demo}</div>
+        </p>
+        <span className="pic-box" aria-hidden="true">
+          <PixelIcon name={item.picture} />
+        </span>
+        <p className="how-caption">{text.rows[item.id].body}</p>
       </div>
-    </>
+      <div className="how-demo">{item.demo}</div>
+    </div>
   )
 }
 
 /** Four promises as coloured cards. Desktop: the cards are tabs; every panel sits in one grid cell so the block never changes height. Phone: an accordion. Every demo is real engine output. */
 export function HowItWorks({ shell }: { shell: ShellId }) {
   const text = strings.home.how
-  const typo = useMemo(() => sampleRun(l4, shell, ['git stauts']), [shell])
+  const typo = useMemo(() => sampleSession(l4, shell, ['git stauts']), [shell])
   // L6 done wrong: main moved back with no branch keeping the work.
-  const broken = useMemo(() => sampleRun(l6, shell, ['git reset --hard HEAD~2']).slice(-1), [shell])
+  const broken = useMemo(() => sampleSession(l6, shell, ['git reset --hard HEAD~2']), [shell])
   // L6 done right, drawn as the level draws it.
   const graph = useMemo(() => {
     const view = repoView(sampleSession(l6, shell, ['git branch newsletter', 'git reset --hard HEAD~2']).shell)
@@ -86,8 +104,8 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
   }, [shell])
   const hint = l6.hints(shell)[1]
   const items: Item[] = [
-    { id: 'mistype', picture: 'key', tone: 1, level: l4, demo: <MiniTerm lines={typo} /> },
-    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm lines={broken} note={strings.levels.l6.nudges.lost} /> },
+    { id: 'mistype', picture: 'key', tone: 1, level: l4, demo: <MiniTerm session={typo} lines={typo.scrollback} /> },
+    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm session={broken} lines={broken.scrollback.slice(-1)} note={strings.levels.l6.nudges.lost} /> },
     { id: 'see', picture: 'graph', tone: 2, level: l6, demo: <div className="how-graph">{graph && <Graph view={graph} label={repoSummary(graph)} />}</div> },
     {
       id: 'stuck',
@@ -161,7 +179,7 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
               aria-labelledby={`how-tab-${item.id}`}
               tabIndex={picked === index ? 0 : -1}
               data-hidden={picked !== index || undefined}
-              className="how-panel"
+              className={`how-panel tone-${item.tone}`}
             >
               <Demo item={item} index={index} total={items.length} />
             </div>

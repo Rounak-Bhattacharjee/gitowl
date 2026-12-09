@@ -61,7 +61,7 @@ describe('homepage blocks that keep one height', () => {
   it('renders every How it works panel and hides all but the picked one', () => {
     const html = render(fresh())
     expect(html.match(/role="tabpanel"/g)).toHaveLength(4)
-    expect(html.match(/data-hidden="true" class="how-panel"/g)).toHaveLength(3)
+    expect(html.match(/data-hidden="true" class="how-panel tone-\d"/g)).toHaveLength(3)
   })
 })
 
