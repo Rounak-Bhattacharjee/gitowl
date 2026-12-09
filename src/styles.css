@@ -758,7 +758,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
     .learn-copy { justify-items: center; }
     .lb-page .lb-safe { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
     .lb-page .lb-safe .lb-safe-copy { justify-items: center; }
-    .lb-page .lb-safe-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); inline-size: 100%; max-inline-size: calc(var(--card-min) * 2.6); }
+    .lb-page .lb-safe-actions { justify-content: center; }
+    .lb-page .lb-safe-actions .lb-message { text-align: center; }
     .how-stage .how-body.learn-pair { grid-template-columns: minmax(0, 1fr); }
     .learn-pair .learn-copy { align-items: center; text-align: center; }
     .learn-tabs .how-stage .learn-pair .how-demo { block-size: auto; }
@@ -1086,12 +1087,13 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
 /* keep your progress safe: a plain panel like the stat strip (dashed means "not here yet" on the homepage) */
 /* Flex: when the buttons don't fit beside the copy, they drop below it instead of squeezing it into a narrow column. */
-.lb-safe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4) var(--s-7); margin-block-start: var(--s-8); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.lb-safe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4) var(--s-8); margin-block-start: var(--s-8); padding: var(--s-5) var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
 .lb-safe-copy { display: grid; gap: var(--s-2); max-inline-size: var(--hero-copy); }
 .lb-h2 { font-size: var(--fs-h3); font-weight: var(--fw-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
 .lb-safe-copy p { font-size: var(--fs-ui); color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
-.lb-safe-actions { display: grid; grid-template-columns: repeat(3, calc(var(--card-min) * .75)); align-items: center; gap: var(--s-2) var(--s-4); }
-.lb-safe-actions .sticker-btn, .lb-safe-actions .lb-reset { justify-content: center; inline-size: 100%; }
+.lb-safe-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-3) var(--s-4); }
+.lb-safe-actions .sticker-btn { flex: none; }
+.lb-safe-actions .lb-message { flex-basis: 100%; text-align: end; }
 .lb-reset { padding-inline: var(--s-2); }
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
@@ -1131,7 +1133,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lb-panel .sticker-btn { inline-size: 100%; }
   .lb-safe { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-7); padding: var(--s-4); }
-  .lb-safe-actions { grid-template-columns: minmax(0, 1fr); }
+  .lb-safe-actions { flex-direction: column; align-items: stretch; }
+  .lb-safe-actions .lb-reset { align-self: center; }
   .lb-safe-actions .sticker-btn { flex: 1 1 100%; }
   .lb-confirm .sticker-btn { flex: 1 1 100%; white-space: normal; }
   .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }
