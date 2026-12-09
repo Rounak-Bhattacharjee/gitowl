@@ -11,7 +11,7 @@ export function SiteFooter({ home = false, stuckLevel = 1 }: { home?: boolean; s
       <div className="home-wrap">
         <div className="foot-top">
           <div className="foot-brand">
-            <img src="/logo-dark.svg" alt="GitOwl" width={323} height={126} />
+            <img src="/logo-dark.svg" alt="GitOwl" width={374} height={128} />
             <p>{text.headline}</p>
           </div>
           <nav className="foot-cols" aria-label={text.footer.nav}>
