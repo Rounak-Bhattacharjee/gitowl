@@ -56,7 +56,7 @@
   --line: 1px; --line-2: 2px; --btn-edge: 3px; --r-card: 18px; --r-small: 6px; --r-pill: 999px;
   --header-h: 60px; --header-h-phone: 48px; --footer-h: 76px; --bar-h: 46px; --prompt-h: 52px;
   --ctl-h: 40px; --chip-h: 34px; --tab-h: 34px; --goal-h: 48px; --goal-h-phone: 30px; --file-h: 40px; --row-h: 34px;
-  --logo-w: 82px; --vis-w: 440px; --card-w: 460px; --btn-min-w: 132px; --measure: 64ch;
+  --logo-w: 104px; --vis-w: 440px; --card-w: 460px; --btn-min-w: 132px; --measure: 64ch;
   --icon-s: 14px; --icon: 18px; --badge: 36px; --mark: 22px; --mark-phone: 18px; --dot: 8px; --commit-dot: 14px;
   --prog-h: 8px; --prog-w: 420px; --meter-w: 56px; --meter-h: 10px; --caret-room: 8ch; --stage-grid: 14px;
   --tip-max: 45%; --term-min: 12rem; --shadow-card: 0 24px 60px #00000066;
@@ -69,7 +69,7 @@
   --notch: 8px;           /* the stepped pixel corner on the header bar */
   --sticker: 4px;         /* hard offset shadow under sticker cards */
   --tilt: -1.5deg;        /* the one tilted ticket */
-  --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
+  --logo-tilt: -5deg; --logo-pop: 1.08; --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
   /* the header bar and sticker outlines */
   --bar-bg: #1F1B16; --bar-text: #F2ECE3; --bar-soft: #C2BDB5; --bar-line: #413C36; --bar-hover: #312D27;
   --sticker-line: #1F1B16; --sticker-shadow: #1F1B16;

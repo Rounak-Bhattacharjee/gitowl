@@ -287,7 +287,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 
 @media (hover: hover) and (pointer: fine) {
   .icon-button:hover, .card-close:hover { background: var(--surface-2); }
-  .hd .icon-button:hover, .logo-link:hover, .level-menu:hover { background: var(--bar-hover); }
+  .hd .icon-button:hover, .level-menu:hover { background: var(--bar-hover); }
   .button:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .button:active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
   .term .tool:hover { background: var(--term-line); color: var(--term-text); }
@@ -398,7 +398,22 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .home-hud { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-1); }
 .home-subnav { display: none; }
 /* The page you are on: bold and underlined, not a filled pill. */
-.home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { font-weight: var(--fw-bold); text-decoration: underline; text-decoration-thickness: var(--line-2); text-underline-offset: var(--s-2); }
+.home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { font-weight: var(--fw-bold); }
+/* nav links draw their underline in from the start; the current page keeps it */
+.home-nav a, .home-subnav a { position: relative; }
+.home-nav a::after, .home-subnav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--s-2); block-size: var(--line-2); background: currentColor; scale: 0 1; transform-origin: left; transition: scale var(--d-base) var(--ease-out); }
+.home-nav a:focus-visible::after, .home-subnav a:focus-visible::after, .home-nav a[aria-current="page"]::after, .home-subnav a[aria-current="page"]::after { scale: 1 1; }
+@media (forced-colors: active) { .home-nav a::after, .home-subnav a::after { background: CanvasText; } }
+/* the logo, whatever its artwork becomes, wobbles and settles a little bigger and tilted */
+.home-logo img, .logo-link img { transition: scale var(--d-base) var(--ease-pop); }
+@keyframes wobble { 30% { rotate: calc(var(--logo-tilt) * 2); } 60% { rotate: calc(var(--logo-tilt) * -1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .home-logo:focus-visible img, .logo-link:focus-visible img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
+  .home-logo:active img, .logo-link:active img { scale: 1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home-logo:hover:not(:active) img, .logo-link:hover:not(:active) img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
+}
 .bar-icon { display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border-radius: var(--r-chip); color: var(--bar-text); }
 .bar-icon .icon { inline-size: var(--icon); block-size: var(--icon); }
 .bar-sep { inline-size: var(--line); block-size: var(--s-5); margin-inline: var(--s-2); background: var(--bar-line); }
@@ -702,7 +717,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
 /* hover only where a mouse can hover; locked cards never lift */
 @media (hover: hover) and (pointer: fine) {
-  .home-nav a:hover, .home-subnav a:hover, .bar-icon:hover, .home-logo:hover { background: var(--bar-hover); }
+  .bar-icon:hover { background: var(--bar-hover); }
+  .home-nav a:hover::after, .home-subnav a:hover::after { scale: 1 1; }
   .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .lv.is-next:hover { box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }

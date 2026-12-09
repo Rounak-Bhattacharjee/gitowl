@@ -35,7 +35,7 @@ export function Header({ levels, current, cleared, progress, xp, streak, records
     <header className="hd">
       <a className="logo-link" href="#/" aria-label={strings.home.homeLabel}>
         {/* The bar is dark in both themes, as on the homepage. */}
-        <img className="logo" src="/logo-dark.svg" alt="" width={323} height={126} />
+        <img className="logo" src="/logo-dark.svg" alt="" width={374} height={128} />
       </a>
       {/* Stands in for the map until it exists. The native select sits on top of the drawn button. */}
       <label className="level-menu">
