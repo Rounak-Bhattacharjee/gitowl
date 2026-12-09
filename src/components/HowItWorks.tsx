@@ -60,8 +60,13 @@ function Demo({ item, index, total }: { item: Item; index: number; total: number
           {text.step(index + 1, total)}
         </span>
       </div>
-      <div className="how-body">
-        <p className="how-caption">{text.rows[item.id].body}</p>
+      <div className="how-body learn-pair">
+        <div className="learn-copy how-copy">
+          <span className="pic-box" aria-hidden="true">
+            <PixelIcon name={item.picture} />
+          </span>
+          <p className="how-caption">{text.rows[item.id].body}</p>
+        </div>
         <div className="how-demo">{item.demo}</div>
       </div>
     </>

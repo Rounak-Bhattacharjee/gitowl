@@ -123,11 +123,17 @@ export function Learn({ shell }: { shell: ShellId }) {
   const [ran, setRan] = useState<string[]>([])
   const [gitStep, setGitStep] = useState(0)
   const [open, setOpen] = useState<number>()
+  const termBox = useRef<HTMLPreElement>(null)
+  const gitBox = useRef<HTMLPreElement>(null)
   const terminalLines = useMemo(() => ran.length ? sampleRun(levels[0], shell, ran) : [], [ran, shell])
   const gitCommands = useMemo(() => [[], [EDIT_HOURS], [EDIT_HOURS, ...SAVE_HOURS], [EDIT_HOURS, ...SAVE_HOURS, HISTORY]][gitStep], [gitStep])
   const gitLines = useMemo(() => gitStep ? sampleRun(levels[3], shell, gitCommands) : [], [gitStep, gitCommands, shell])
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+  // New output scrolls into view inside the fixed-height terminal.
+  useEffect(() => {
+    for (const box of [termBox.current, gitBox.current]) if (box) box.scrollTop = box.scrollHeight
+  }, [ran, gitStep])
 
   // Arrow keys on the cards move along the cards.
   const arrow = (to: number) => {
@@ -193,15 +199,16 @@ export function Learn({ shell }: { shell: ShellId }) {
                       <p className="how-caption">{text.terminal.body}</p>
                       <div className="learn-actions" role="group" aria-label={text.terminal.pick}>
                         {TERMINAL_COMMANDS.map((command) => (
-                          <button key={command} type="button" className="sticker-btn" onClick={() => setRan((old) => (old.includes(command) ? old : [...old, command]))}>
+                          <button key={command} type="button" className="sticker-btn" onClick={() => setRan((old) => [...old, command].slice(-8))}>
                             {`Run ${command}`}
                           </button>
                         ))}
                       </div>
                     </div>
                     <div className="how-demo">
-                      <pre className="mini-term">{ran.length ? terminalLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : `${strings.terminal.symbols[shell]} `}</pre>
+                      <pre ref={termBox} className="mini-term" tabIndex={0} aria-label={text.steps[0].title}>{ran.length ? terminalLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : `${strings.terminal.symbols[shell]} `}</pre>
                       <div role="status">
+                        {ran.length === 0 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.terminal.idle}</p></div>}
                         {ran.length > 0 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.terminal.results[ran[ran.length - 1] as keyof typeof text.terminal.results]}</p></div>}
                       </div>
                     </div>
@@ -218,8 +225,9 @@ export function Learn({ shell }: { shell: ShellId }) {
                       </div>
                     </div>
                     <div className="how-demo">
-                      <pre className="mini-term">{gitStep ? gitLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : 'hours.txt'}</pre>
+                      <pre ref={gitBox} className="mini-term" tabIndex={0} aria-label={text.steps[1].title}>{gitStep ? gitLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : 'hours.txt'}</pre>
                       <div role="status">
+                        {gitStep === 0 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.git.idle}</p></div>}
                         {gitStep === 1 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.git.changed}</p></div>}
                         {gitStep === 2 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.git.saved}</p></div>}
                         {gitStep === 3 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.git.listed}</p></div>}
