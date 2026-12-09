@@ -25,7 +25,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;      /* terminal, files, commands */
   --font-pixel: "Jersey 10", ui-monospace, monospace;          /* numbers and stage-clear title only */
   --fs-title: 32px; --fs-title-phone: 22px; --fs-body: 15px; --fs-small: 13px; --fs-term: 14px; --fs-term-phone: 12.5px;
-  --fw-title: 750; --track-title: -.02em;
+  --fw-title: 700; --track-title: -.02em;   /* was 750; three sans weights only (owner 2026-12-10) */
 
   /* shape and space */
   --r-panel: 14px; --r-ctl: 10px; --r-chip: 8px;
@@ -49,7 +49,7 @@
      Code is the one mono size (--fs-term); pixel headlines (32, 40, 72, 96) are display type for headings and big numbers only. */
   --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
-  --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;
+  --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;   /* sans uses 400 / 600 / 700 only; 500 is for mono */
   --leading: 1.45; --leading-tight: 1.15; --leading-term: 1.65;
 
   /* component sizes, read from the final screens */
@@ -96,6 +96,23 @@
   --fs-end: 72px;        /* the closing headline */
   --end-btn-h: 80px; --end-btn-h-phone: 64px;        /* the full-width closing button */
   --foot-col: 160px;     /* a footer link column */
+
+  /* Type roles (owner 2026-12-10). One role = size + weight + line height; use `font: var(--type-…)` and never mix loose sizes.
+     Size ladder: 13 15 18 24 32 40 96 (mono 13, 14). Sans weights 400 / 600 / 700. Pixel font for headings and big numbers only. */
+  --type-h1: var(--fw-regular) var(--fs-display)/var(--leading-display) var(--font-pixel);   /* hero and closing headline */
+  --type-h2: var(--fw-regular) var(--fs-h2)/var(--leading-tight) var(--font-pixel);          /* section headings */
+  --type-stat: var(--fw-regular) var(--fs-stat-big)/1 var(--font-pixel);                     /* big numbers, set names */
+  --type-pixel: var(--fw-regular) var(--fs-large)/1 var(--font-pixel);                       /* level badges, step numbers */
+  --type-title: var(--fw-bold) var(--fs-head)/var(--leading-tight) var(--font-body);         /* card or panel title */
+  --type-card: var(--fw-bold) var(--fs-h3)/var(--leading-tight) var(--font-body);            /* card titles in a grid */
+  --type-lead: var(--fw-regular) var(--fs-lead)/var(--leading) var(--font-body);             /* the one paragraph under a heading */
+  --type-button: var(--fw-strong) var(--fs-lead)/var(--leading-tight) var(--font-body);      /* big buttons */
+  --type-body: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body);             /* sentences */
+  --type-ui: var(--fw-strong) var(--fs-ui)/var(--leading) var(--font-body);                  /* nav, links, small buttons, list items */
+  --type-label: var(--fw-strong) var(--fs-label)/var(--leading) var(--font-body);            /* tags, pills, stat names, overlines */
+  --type-caption: var(--fw-regular) var(--fs-small)/var(--leading) var(--font-body);         /* meta and supporting lines */
+  --type-code: var(--fw-regular) var(--fs-term)/var(--leading-term) var(--font-mono);        /* terminal */
+  --type-code-sm: var(--fw-medium) var(--fs-label)/var(--leading) var(--font-mono);          /* inline commands, terminal bars */
   color-scheme: light;
 }
 :root[data-theme="dark"] {
