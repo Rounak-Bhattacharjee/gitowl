@@ -145,6 +145,7 @@ export const strings = {
     terminal: {
       body: 'A terminal is a text box for talking to your computer. Type a command, press Enter, read the answer. Every command runs inside one folder, so the first question is always which one.',
       pick: 'Pick a command to run',
+      idle: 'Pick a command and watch what the terminal answers. You can run each one as often as you like.',
       results: {
         pwd: 'That is the folder this terminal stands in. Every command you run starts there.',
         ls: 'That lists what is inside the folder. Nothing changed, you only looked.',
@@ -152,6 +153,7 @@ export const strings = {
     },
     git: {
       body: 'Picture the bakery’s opening hours in one file. git keeps every version of it, so you can see what changed and put it back.',
+      idle: 'Change the file, save it as a commit, then look at the history.',
       change: 'Change the bakery hours',
       save: 'Save a commit',
       history: 'See the history',

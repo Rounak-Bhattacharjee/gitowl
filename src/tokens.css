@@ -24,7 +24,7 @@
   --font-body: "Bricolage Grotesque Variable", system-ui, sans-serif;  /* all UI and sentences */
   --font-mono: "JetBrains Mono", ui-monospace, monospace;      /* terminal, files, commands */
   --font-pixel: "Jersey 10", ui-monospace, monospace;          /* numbers and stage-clear title only */
-  --fs-title: 30px; --fs-title-phone: 22px; --fs-body: 15px; --fs-small: 13px; --fs-term: 14px; --fs-term-phone: 12.5px;
+  --fs-title: 32px; --fs-title-phone: 22px; --fs-body: 15px; --fs-small: 13px; --fs-term: 14px; --fs-term-phone: 12.5px;
   --fw-title: 750; --track-title: -.02em;
 
   /* shape and space */
@@ -45,7 +45,9 @@
   --panel-edge: var(--border-strong); --term-edge: #000000;
 
   /* more type */
-  --fs-large: 16px; --fs-lead: 17px; --fs-micro: 11px; --fs-label: 12px; --fs-ui: 14px; --fs-head: 26px; --fs-stat: 22px;
+  /* Type scale (owner, 2026-12-09): four reading sizes, 13 / 15 / 18 / 24. The old names stay as aliases so no rule changes meaning.
+     Code is the one mono size (--fs-term); pixel headlines (32, 40, 72, 96) are display type for headings and big numbers only. */
+  --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
   --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;
   --leading: 1.45; --leading-tight: 1.15; --leading-term: 1.65;
