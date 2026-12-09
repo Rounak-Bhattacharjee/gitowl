@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import type { ShellId } from '../engine/types'
-import { sampleRun } from '../home'
+import { sampleSession } from '../home'
 import { levels } from '../levels'
 import { strings } from '../strings'
+import { MiniTerm } from './HowItWorks'
 import { Icon } from './Icon'
 import { PixelIcon, type Picture } from './PixelIcon'
-import { Row } from './Terminal'
 
 const text = strings.learn
 const GIT_INSTALL = {
@@ -20,6 +20,65 @@ const TERMINAL_COMMANDS = ['pwd', 'ls'] as const
 const CONFIG = ['git config --global user.name "Your Name"', 'git config --global user.email "you@example.com"']
 const FIRST_COMMIT = ['git init', 'git add .', 'git commit -m "First commit"']
 const PICTURES: Picture[] = ['terminal', 'graph', 'laptop']
+const PHONE = '(max-width: 40rem)'
+
+/** Phone shows the steps as an accordion, as the homepage does. Only one of the two layouts is ever rendered, so the demos keep one state. */
+function usePhone() {
+  return useSyncExternalStore(
+    (changed) => {
+      const media = window.matchMedia(PHONE)
+      media.addEventListener('change', changed)
+      return () => media.removeEventListener('change', changed)
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  )
+}
+
+type Session = ReturnType<typeof sampleSession>
+
+/** The homepage demo terminal at a fixed height: new output scrolls into view. */
+function Screen({ session, label }: { session: Session; label: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const pre = box.current?.querySelector('pre')
+    if (pre) pre.scrollTop = pre.scrollHeight
+  }, [session])
+  return (
+    <div ref={box} className="learn-screen">
+      <MiniTerm session={session} lines={session.scrollback} label={label} />
+    </div>
+  )
+}
+
+function Note({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <div className={done ? 'lb-note is-lesson' : 'lb-note is-tip'}>
+      <p className="lb-note-head"><Icon name={done ? 'tick' : 'bulb'} />{children}</p>
+    </div>
+  )
+}
+
+/** How it works, one card in two halves: the tint says what this step is, the demo fills the rest. */
+function Split({ index, wide = false, children, demo }: { index: number; wide?: boolean; children: ReactNode; demo: ReactNode }) {
+  return (
+    <div className={wide ? 'how-split learn-wide' : 'how-split'}>
+      <div className="how-side">
+        <p className="how-meta">
+          <span>{text.steps[index].band}</span>
+          <span className="how-pips" aria-hidden="true">
+            {text.steps.map((step, pip) => <i key={step.title} className={pip === index ? 'is-on' : undefined} />)}
+            <span className="how-step">{text.step(index + 1)}</span>
+          </span>
+          <span className="sr-only">{text.step(index + 1)}</span>
+        </p>
+        <span className="pic-box" aria-hidden="true"><PixelIcon name={PICTURES[index]} /></span>
+        {children}
+      </div>
+      <div className="how-demo">{demo}</div>
+    </div>
+  )
+}
 
 function Commands({ lines, what }: { lines: readonly string[]; what: string }) {
   const [copied, setCopied] = useState(false)
@@ -52,17 +111,20 @@ function NextArrow({ back = false }: { back?: boolean }) {
   )
 }
 
-function Setup() {
-  const [os, setOs] = useState<keyof typeof text.setup.os>(() => {
-    if (/Windows/i.test(navigator.userAgent)) return 'windows'
-    if (/Macintosh/i.test(navigator.userAgent)) return 'mac'
-    return /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? 'linux' : 'windows'
-  })
-  const [done, setDone] = useState([false, false, false])
+type Os = keyof typeof text.setup.os
+
+function detectOs(): Os {
+  if (/Windows/i.test(navigator.userAgent)) return 'windows'
+  if (/Macintosh/i.test(navigator.userAgent)) return 'mac'
+  return /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? 'linux' : 'windows'
+}
+
+type SetupProps = { os: Os; setOs: (os: Os) => void; done: boolean[]; toggle: (index: number) => void }
+
+function Setup({ os, setOs, done, toggle }: SetupProps) {
   const system = text.setup.os[os]
   const [install, config, check] = text.setup.cards
   const count = done.filter(Boolean).length
-  const toggle = (index: number) => setDone((old) => old.map((value, at) => (at === index ? !value : value)))
   const done_ = (index: number) => (
     <label className="learn-done">
       <input type="checkbox" checked={done[index]} onChange={() => toggle(index)} />
@@ -70,16 +132,11 @@ function Setup() {
     </label>
   )
   return (
-    <div className="learn-setup">
-      <div className="learn-setup-head">
-        <p className="how-caption">{text.setup.body}</p>
-        <label className="learn-choice">
-          <span>{text.setup.osLabel}</span>
-          <select value={os} onChange={(event) => setOs(event.target.value as typeof os)}>
-            {Object.entries(text.setup.os).map(([key, item]) => <option key={key} value={key}>{item.name}</option>)}
-          </select>
-        </label>
-      </div>
+    <Split
+      index={2}
+      wide
+      demo={
+        <>
       <ol className="learn-steps">
         <li className={done[0] ? 'is-done' : undefined}>
           <span className="learn-num" aria-hidden="true">{done[0] ? <Icon name="tick" /> : 1}</span>
@@ -105,14 +162,23 @@ function Setup() {
           {done_(2)}
         </li>
       </ol>
-      <div role="status" className="learn-progress">
-        {count === 3 ? (
-          <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.setup.allDone}</p></div>
-        ) : (
-          <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.setup.doneCount(count)}</p></div>
-        )}
+      <div role="status">
+        <Note done={count === 3}>{count === 3 ? text.setup.allDone : text.setup.doneCount(count)}</Note>
       </div>
-    </div>
+        </>
+      }
+    >
+      <p className="how-caption">{text.setup.body}</p>
+      <label className="learn-choice">
+        <span>{text.setup.osLabel}</span>
+        <span className="pick">
+          <select value={os} onChange={(event) => setOs(event.target.value as Os)}>
+            {Object.entries(text.setup.os).map(([key, item]) => <option key={key} value={key}>{item.name}</option>)}
+          </select>
+          <Icon name="down" />
+        </span>
+      </label>
+    </Split>
   )
 }
 
@@ -123,21 +189,22 @@ export function Learn({ shell }: { shell: ShellId }) {
   const [ran, setRan] = useState<string[]>([])
   const [gitStep, setGitStep] = useState(0)
   const [open, setOpen] = useState<number>()
-  const termBox = useRef<HTMLPreElement>(null)
-  const gitBox = useRef<HTMLPreElement>(null)
-  const terminalLines = useMemo(() => ran.length ? sampleRun(levels[0], shell, ran) : [], [ran, shell])
-  const gitCommands = useMemo(() => [[], [EDIT_HOURS], [EDIT_HOURS, ...SAVE_HOURS], [EDIT_HOURS, ...SAVE_HOURS, HISTORY]][gitStep], [gitStep])
-  const gitLines = useMemo(() => gitStep ? sampleRun(levels[3], shell, gitCommands) : [], [gitStep, gitCommands, shell])
+  const [switched, setSwitched] = useState(false)
+  const [os, setOs] = useState(detectOs)
+  const [done, setDone] = useState([false, false, false])
+  const phone = usePhone()
+  const terminal = useMemo(() => sampleSession(levels[0], shell, ran), [ran, shell])
+  const git = useMemo(() => sampleSession(levels[3], shell, [[], [EDIT_HOURS], [EDIT_HOURS, ...SAVE_HOURS], [EDIT_HOURS, ...SAVE_HOURS, HISTORY]][gitStep]), [gitStep, shell])
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
-  // New output scrolls into view inside the fixed-height terminal.
-  useEffect(() => {
-    for (const box of [termBox.current, gitBox.current]) if (box) box.scrollTop = box.scrollHeight
-  }, [ran, gitStep])
 
   // Arrow keys on the cards move along the cards.
-  const arrow = (to: number) => {
+  const pick = (to: number) => {
+    setSwitched(true)
     setPicked(to)
+  }
+  const arrow = (to: number) => {
+    pick(to)
     tabs.current[to]?.focus()
   }
   // Tabs keyboard pattern, as on the homepage: arrows move and select, Home and End jump to the ends.
@@ -149,6 +216,62 @@ export function Learn({ shell }: { shell: ShellId }) {
     arrow(to)
   }
 
+  const card = (index: number) => (
+    <>
+      <span className="pic-box"><PixelIcon name={PICTURES[index]} /></span>
+      <span className="card-text"><b>{text.steps[index].title}</b><span>{text.steps[index].short}</span></span>
+    </>
+  )
+  const body = (index: number) => {
+    if (index === 2) {
+      return <Setup os={os} setOs={setOs} done={done} toggle={(at) => setDone((old) => old.map((value, i) => (i === at ? !value : value)))} />
+    }
+    if (index === 0) {
+      return (
+        <Split
+          index={0}
+          demo={
+            <>
+              <Screen session={terminal} label={text.steps[0].title} />
+              <div role="status">
+                <Note done={ran.length > 0}>{ran.length ? text.terminal.results[ran[ran.length - 1] as keyof typeof text.terminal.results] : text.terminal.idle}</Note>
+              </div>
+            </>
+          }
+        >
+          <p className="how-caption">{text.terminal.body}</p>
+          <div className="learn-actions" role="group" aria-label={text.terminal.pick}>
+            {TERMINAL_COMMANDS.map((command) => (
+              <button key={command} type="button" className="sticker-btn" onClick={() => setRan((old) => [...old, command].slice(-8))}>
+                {`Run ${command}`}
+              </button>
+            ))}
+          </div>
+        </Split>
+      )
+    }
+    return (
+      <Split
+        index={1}
+        demo={
+          <>
+            <Screen session={git} label={text.steps[1].title} />
+            <div role="status">
+              <Note done={gitStep > 1}>{[text.git.idle, text.git.changed, text.git.saved, text.git.listed][gitStep]}</Note>
+            </div>
+          </>
+        }
+      >
+        <p className="how-caption">{text.git.body}</p>
+        <div className="learn-actions">
+          <button type="button" className="sticker-btn" onClick={() => setGitStep(gitStep === 3 ? 0 : gitStep + 1)}>
+            {[text.git.change, text.git.save, text.git.history, text.git.again][gitStep]}
+          </button>
+        </div>
+      </Split>
+    )
+  }
+
   return (
     <>
       <header className="lb-head">
@@ -156,91 +279,56 @@ export function Learn({ shell }: { shell: ShellId }) {
         <p className="home-lead">{text.lead}</p>
       </header>
 
-      <div className="learn-tabs">
-        <div role="tablist" aria-label={text.stepsLabel} className="how-cards" onKeyDown={onKey}>
+      {phone ? (
+        <div className="how-phone learn-tabs">
           {text.steps.map((step, index) => (
-            <button
-              key={step.title}
-              ref={(node) => { tabs.current[index] = node }}
-              type="button"
-              role="tab"
-              id={`learn-tab-${index}`}
-              aria-selected={picked === index}
-              aria-controls={`learn-panel-${index}`}
-              tabIndex={picked === index ? 0 : -1}
-              className={`how-card tone-${index + 1}`}
-              onClick={() => setPicked(index)}
-            >
-              <span className="pic-box"><PixelIcon name={PICTURES[index]} /></span>
-              <span className="card-text"><b>{step.title}</b><span>{step.short}</span></span>
-            </button>
+            <details key={step.title} className={`how-acc tone-${index + 1}`} open={index === picked}>
+              <summary>
+                {card(index)}
+                <Icon name="down" />
+              </summary>
+              <div className="how-acc-body">{body(index)}</div>
+            </details>
           ))}
         </div>
+      ) : (
+        <div className={switched ? 'how-desk learn-tabs is-switched' : 'how-desk learn-tabs'}>
+          <div role="tablist" aria-label={text.stepsLabel} className="how-cards" onKeyDown={onKey}>
+            {text.steps.map((step, index) => (
+              <button
+                key={step.title}
+                ref={(node) => { tabs.current[index] = node }}
+                type="button"
+                role="tab"
+                id={`learn-tab-${index}`}
+                aria-selected={picked === index}
+                aria-controls={`learn-panel-${index}`}
+                tabIndex={picked === index ? 0 : -1}
+                className={`how-card tone-${index + 1}`}
+                onClick={() => pick(index)}
+              >
+                {card(index)}
+              </button>
+            ))}
+          </div>
 
-        <div className={`how-stage tone-${picked + 1}`}>
-          {text.steps.map((step, index) => (
-            <div
-              key={step.title}
-              role="tabpanel"
-              id={`learn-panel-${index}`}
-              aria-labelledby={`learn-tab-${index}`}
-              tabIndex={picked === index ? 0 : -1}
-              data-hidden={picked !== index || undefined}
-              className="how-panel"
-            >
-              <div className="how-band">
-                <span>{step.band}</span>
-                <span className="how-step" aria-hidden="true">{text.step(index + 1)}</span>
+          <div className={`how-stage tone-${picked + 1}`}>
+            {text.steps.map((step, index) => (
+              <div
+                key={step.title}
+                role="tabpanel"
+                id={`learn-panel-${index}`}
+                aria-labelledby={`learn-tab-${index}`}
+                tabIndex={picked === index ? 0 : -1}
+                data-hidden={picked !== index || undefined}
+                className={`how-panel tone-${index + 1}`}
+              >
+                {body(index)}
               </div>
-              <div className={index < 2 ? 'how-body learn-pair' : 'how-body'}>
-                {index === 0 && (
-                  <>
-                    <div className="learn-copy">
-                      <p className="how-caption">{text.terminal.body}</p>
-                      <div className="learn-actions" role="group" aria-label={text.terminal.pick}>
-                        {TERMINAL_COMMANDS.map((command) => (
-                          <button key={command} type="button" className="sticker-btn" onClick={() => setRan((old) => [...old, command].slice(-8))}>
-                            {`Run ${command}`}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="how-demo">
-                      <pre ref={termBox} className="mini-term" tabIndex={0} aria-label={text.steps[0].title}>{ran.length ? terminalLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : `${strings.terminal.symbols[shell]} `}</pre>
-                      <div role="status">
-                        {ran.length === 0 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.terminal.idle}</p></div>}
-                        {ran.length > 0 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.terminal.results[ran[ran.length - 1] as keyof typeof text.terminal.results]}</p></div>}
-                      </div>
-                    </div>
-                  </>
-                )}
-                {index === 1 && (
-                  <>
-                    <div className="learn-copy">
-                      <p className="how-caption">{text.git.body}</p>
-                      <div className="learn-actions">
-                        <button type="button" className="sticker-btn" onClick={() => setGitStep(gitStep === 3 ? 0 : gitStep + 1)}>
-                          {[text.git.change, text.git.save, text.git.history, text.git.again][gitStep]}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="how-demo">
-                      <pre ref={gitBox} className="mini-term" tabIndex={0} aria-label={text.steps[1].title}>{gitStep ? gitLines.map((line, at) => <span key={at}><Row line={line} />{'\n'}</span>) : 'hours.txt'}</pre>
-                      <div role="status">
-                        {gitStep === 0 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.git.idle}</p></div>}
-                        {gitStep === 1 && <div className="lb-note is-tip"><p className="lb-note-head"><Icon name="bulb" />{text.git.changed}</p></div>}
-                        {gitStep === 2 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.git.saved}</p></div>}
-                        {gitStep === 3 && <div className="lb-note is-lesson"><p className="lb-note-head"><Icon name="tick" />{text.git.listed}</p></div>}
-                      </div>
-                    </div>
-                  </>
-                )}
-                {index === 2 && <Setup />}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <section className="home-section learn-faq" aria-labelledby="learn-faq">
         <div className="faq-copy">
@@ -294,6 +382,11 @@ export function LearnEnd({ shell, onPlay }: { shell: ShellId; onPlay: () => void
                   {step}
                 </span>
               ))}
+              <span className="mini-line real-step" aria-hidden="true">
+                <span className="real-num" />
+                <span className="real-dollar">$ </span>
+                <span className="real-caret" />
+              </span>
             </pre>
           </figure>
           <button type="button" className="real-go" onClick={onPlay}>

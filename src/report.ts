@@ -21,7 +21,26 @@ export function tookText(saved: LevelRecord): string {
 export const feedbackUrl = (repo: string, report: string) =>
   `${repo}/issues/new?title=${encodeURIComponent(text.testers.issueTitle)}&body=${encodeURIComponent(`${text.testers.issueIntro}\n\n\`\`\`\n${report}\n\`\`\`\n\n${text.testers.issueOutro}\n`)}`
 
-export function buildReport(progress: Progress): string {
+/** What the tester wrote and tapped, plus what they play on. Held on the page only, never saved. */
+export type Answers = { note?: string; pushed?: string; device?: string }
+
+/** Where they stalled: a level left unfinished, else the one with the most failed checks. */
+export function stalledAt(progress: Progress) {
+  const fails = (id: number) => record(progress, id).failedChecks
+  const open = levels.filter((level) => record(progress, level.id).started && !record(progress, level.id).passed)
+  const list = open.length ? open : levels.filter((level) => fails(level.id) > 0)
+  return [...list].sort((a, b) => fails(b.id) - fails(a.id))[0]
+}
+
+/** Browser and system names only, never the whole user agent. */
+export function deviceText(userAgent: string, shell: string, width: number, height: number): string {
+  const find = (pairs: [RegExp, string][]) => pairs.find(([pattern]) => pattern.test(userAgent))?.[1]
+  const browser = find([[/Edg/, 'Edge'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']])
+  const system = find([[/Android/, 'Android'], [/iPhone|iPad/, 'iOS'], [/Windows/, 'Windows'], [/Mac OS/, 'macOS'], [/Linux/, 'Linux']])
+  return [shell, browser, system, `${width}x${height}`].filter(Boolean).join(', ')
+}
+
+export function buildReport(progress: Progress, { note, pushed, device }: Answers = {}): string {
   const rows = levels.map((level) => {
     const saved = record(progress, level.id)
     const started = saved.started || saved.passed
@@ -36,8 +55,18 @@ export function buildReport(progress: Progress): string {
   })
   const stars = levels.reduce((sum, level) => sum + (record(progress, level.id).passed ? record(progress, level.id).stars : 0), 0)
   const t = text.testers
+  // Their words come before the numbers: they are what the reader acts on.
+  const stalled = stalledAt(progress)
+  const typed = note?.replace(/\s+/g, ' ').trim()
+  const said = [
+    typed && `${t.said.note}: ${typed}`,
+    pushed && `${t.said.pushed}: ${pushed}`,
+    stalled && `${t.said.stuck}: ${stalled.id}. ${shortTitle(stalled.title)}`,
+    device && `${t.said.device}: ${device}`,
+  ].filter((line): line is string => Boolean(line))
   return [
     t.reportTitle,
+    ...said,
     `${text.xp}: ${count(progress.xp)}`,
     `${text.stars}: ${stars}`,
     `${text.streak}: ${count(progress.streak)}`,

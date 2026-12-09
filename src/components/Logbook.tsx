@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { levels } from '../levels'
 import { exportProgress, fresh, minutesTaken, nextLevel, passedCount, record, tryParse, xpFor, type Progress } from '../progress'
-import { buildReport, feedbackUrl, tookText } from '../report'
+import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
@@ -140,7 +141,10 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
                     <span className="lb-main">
                       <span className="lv-chapter">{strings.header.chapters[level.chapter]}</span>
                       <span className="lv-title">{shortTitle(level.title)}</span>
-                      <code className="lv-tags">{strings.home.path.tags[level.id - 1]}</code>
+                      {/* One item per command; a flag stays with its command. */}
+                      <span className="lv-tags">
+                        {strings.home.path.tags[level.id - 1].split(/ (?!-)/).map((command) => <Fragment key={command}><code>{command}</code>{' '}</Fragment>)}
+                      </span>
                     </span>
                     <span className="lb-status">
                       <span className="lb-tag">
@@ -219,28 +223,77 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
   )
 }
 
-/** The dark band before the footer, laid out like the homepage ending: copy left, the report itself right, one wide button. */
+/** The dark band before the footer: one button. The questions live in a card, so the page stays calm. */
 export function LogbookEnd({ progress }: { progress: Progress }) {
   const t = text.testers
-  const report = buildReport(progress)
-  const preview = useRef<HTMLPreElement>(null)
+  // The answers live only on this page: closing the card keeps them, leaving the page drops them.
+  const [open, setOpen] = useState(false)
+  const [answers, setAnswers] = useState<Answers>({})
   const [status, setStatus] = useState<'copied' | 'failed'>()
+  const writeButton = useRef<HTMLButtonElement>(null)
+  const added = useRef<HTMLDetailsElement>(null)
+  const preview = useRef<HTMLPreElement>(null)
+  const shell = t.shells[progress.shell ?? detectShell(navigator.userAgent)]
+  const device = deviceText(navigator.userAgent, shell, window.innerWidth, window.innerHeight)
+  const report = buildReport(progress, { ...answers, device })
+  // The card speaks about where this player is. The push question only makes sense once all levels are done.
+  const done = levels.filter((level) => record(progress, level.id).passed).length
+  const finished = done === levels.length
+  const stalled = finished ? undefined : stalledAt(progress)
+  const title = t.title(stalled?.id)
+  const answer = (change: Answers) => {
+    setAnswers((old) => ({ ...old, ...change }))
+    setStatus(undefined)
+  }
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(report)
       setStatus('copied')
     } catch {
-      // No clipboard: select the preview so one keyboard shortcut copies it.
       setStatus('failed')
-      const box = preview.current
-      const selection = window.getSelection()
-      if (box && selection) {
-        box.focus()
-        selection.selectAllChildren(box)
-      }
     }
   }
+  const close = () => {
+    setOpen(false)
+    setStatus(undefined)
+    queueMicrotask(() => writeButton.current?.focus())
+  }
+  // The report prints once, when the terminal scrolls into view.
+  const run = useRef<HTMLPreElement>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    if (!run.current || typeof IntersectionObserver === 'undefined') return setSeen(true)
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setSeen(true)
+      watch.disconnect()
+    }, { threshold: 0.4 })
+    watch.observe(run.current)
+    return () => watch.disconnect()
+  }, [])
+  // A glimpse of what gets sent, from their own progress.
+  const head: ReactNode[] = [
+    t.reportTitle,
+    <>{t.said.note}: {answers.note?.trim() || <span className="is-ghost">{t.yourWords}</span>}</>,
+    ...(stalled ? [`${t.said.stuck}: ${stalled.id}. ${shortTitle(stalled.title)}`] : []),
+    `${t.said.device}: ${device}`,
+    '',
+  ]
+  const rows = levels.map((level) => {
+    const saved = record(progress, level.id)
+    const state = saved.passed ? 'done' : !saved.started ? 'todo' : saved.failedChecks ? 'stuck' : 'open'
+    return <><span className={`is-${state}`}>{t.runStates[state].padEnd(7)}</span>{level.id} {shortTitle(level.title)}</>
+  })
+  // No clipboard: unfold the text and select it, so one keyboard shortcut copies it.
+  useEffect(() => {
+    const selection = window.getSelection()
+    if (status !== 'failed' || !added.current || !preview.current || !selection) return
+    added.current.open = true
+    preview.current.focus()
+    selection.selectAllChildren(preview.current)
+  }, [status])
   return (
+    <>
     <div className="home-end">
       <div className="home-wrap">
         <section className="home-real lb-real" aria-labelledby="lb-end">
@@ -248,41 +301,78 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
             <h2 id="lb-end" className="real-title">{t.heading}</h2>
             <p className="real-lead">{t.lead}</p>
           </div>
-          <figure className="real-term" aria-labelledby="lb-report-bar">
+          <figure className="real-term" aria-labelledby="lb-run-bar">
             <figcaption className="real-term-bar">
-              <span id="lb-report-bar">{t.bar}</span>
-              <span className="real-term-shell">{t.kind}</span>
+              <span id="lb-run-bar">{t.run}</span>
+              <span className="real-term-shell">{t.progress(done)}</span>
             </figcaption>
-            {/* Scrolls when long, so it is a tab stop: keyboard users can read every line too. */}
-            <pre ref={preview} className="mini-term lb-report" tabIndex={0} aria-label={t.reportTitle}>
-              {report.split('\n').map((line, index) => (
-                <span key={index} className="mini-line">{line}</span>
+            <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'}>
+              {[...head, ...rows].map((line, index) => (
+                <span key={index} className="mini-line" style={{ '--i': index } as CSSProperties}>{line}</span>
               ))}
+              <span className="mini-line" style={{ '--i': head.length + rows.length } as CSSProperties} aria-hidden="true">
+                <span className="real-caret" />
+              </span>
             </pre>
           </figure>
-          {/* One action: GitHub opens with the report filled in. A silent copy rides along in case the page drops it. */}
-          <div className="lb-copy-wrap">
-            <a
-              className="real-go"
-              href={feedbackUrl(REPO_URL, report)}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => void navigator.clipboard?.writeText(report).catch(() => undefined)}
-            >
-              <span>{t.send}<span className="sr-only">{t.sendNote}</span></span>
-              <Icon name="external" className="lb-copy-icon" />
-            </a>
-            <div className="lb-copy-after">
-              <p className="lb-fallback">
-                {t.fallbackBefore}{' '}
-                <button type="button" className="lb-copy-link" onClick={copy}>{t.copy}</button>{' '}
-                {t.fallbackAfter}
-              </p>
-              <p className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
-            </div>
-          </div>
+          <button type="button" className="real-go" ref={writeButton} onClick={() => setOpen(true)} aria-haspopup="dialog">
+            <span>{t.write}</span>
+          </button>
         </section>
       </div>
     </div>
+    {open && (
+      // Outside the dark band, so the card keeps the page's own colours and focus ring.
+      <Dialog label={title} closeLabel={t.close} onClose={close} className="card lb-feedback">
+        <h2>{title}</h2>
+        <label className="lb-field">
+          <span>{finished ? t.questionDone : t.question(stalled && shortTitle(stalled.title))}</span>
+          <textarea rows={4} maxLength={500} data-autofocus placeholder={t.placeholder} value={answers.note ?? ''} onChange={(event) => answer({ note: event.target.value })} />
+        </label>
+        {finished && <div className="lb-field" role="group" aria-labelledby="lb-pushed">
+          <span id="lb-pushed">{t.pushed}</span>
+          <div className="lb-chips">
+            {t.pushedChoices.map((choice) => (
+              <button key={choice} type="button" className="lb-chip" aria-pressed={answers.pushed === choice} onClick={() => answer({ pushed: answers.pushed === choice ? '' : choice })}>{choice}</button>
+            ))}
+          </div>
+        </div>}
+        <section className="lb-sent" aria-labelledby="lb-sent">
+          <h3 id="lb-sent">{t.sent}</h3>
+          <ul>
+            {stalled && (
+              <li>
+                <b>{t.said.stuck} {stalled.id}: {shortTitle(stalled.title)}</b>
+                <span>{text.counts(record(progress, stalled.id).failedChecks, record(progress, stalled.id).hintsUsed)}</span>
+              </li>
+            )}
+            <li><b>{t.progress(done)}</b></li>
+            <li><b>{device}</b></li>
+          </ul>
+        <details ref={added} className="lb-added">
+          <summary><span>{t.exact}</span><Icon name="down" /></summary>
+          <pre ref={preview} className="mini-term lb-report" tabIndex={0} aria-label={t.reportTitle}>
+            {report.split('\n').map((line, index) => (
+              <span key={index} className="mini-line">{line}</span>
+            ))}
+          </pre>
+        </details>
+        </section>
+        <div className="card-actions lb-confirm">
+          <a className="sticker-btn is-primary" href={feedbackUrl(REPO_URL, report)} target="_blank" rel="noreferrer">
+            {t.send}<span className="sr-only">{t.issueNote}</span>
+            <Icon name="external" />
+          </a>
+        </div>
+        <p className="lb-next">{t.next}</p>
+        <p className="lb-issue">
+          {t.noAccount}{' '}
+          <button type="button" onClick={copy}>{t.copy}</button>{' '}
+          {t.noAccountAfter}
+        </p>
+        <p className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
+      </Dialog>
+    )}
+    </>
   )
 }

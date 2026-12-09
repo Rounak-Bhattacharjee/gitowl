@@ -14,7 +14,7 @@ import { PixelIcon, type Picture } from './PixelIcon'
 import { Row } from './Terminal'
 
 /** A demo terminal dressed like the one in the levels: the same title bar (shell, folder), the run, then the real waiting prompt with a cursor. */
-function MiniTerm({ session, lines, note }: { session: Session; lines: Line[]; note?: string }) {
+export function MiniTerm({ session, lines, note, label }: { session: Session; lines: Line[]; note?: string; /** set when the terminal scrolls, so a keyboard can reach it */ label?: string }) {
   const { shell, cwd } = session.shell
   const waiting = promptLines(session, '')
   return (
@@ -23,7 +23,7 @@ function MiniTerm({ session, lines, note }: { session: Session; lines: Line[]; n
         <b>{profiles[shell].label}</b>
         <span className="term-path">{profiles[shell].showPath(cwd)}</span>
       </div>
-      <pre className="mini-term">
+      <pre className="mini-term" tabIndex={label ? 0 : undefined} aria-label={label}>
         {lines.map((line, index) => (
           <span key={index} className="mini-line">
             <Row line={line} />
