@@ -387,7 +387,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .skip:focus-visible { translate: 0 0; }
 
 /* header bar: dark in both themes, stepped pixel corners, one row */
-.home-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-5); margin-block-start: var(--s-5); min-block-size: var(--header-h); padding: var(--s-2) var(--s-5); background: var(--bar-bg); color: var(--bar-text);
+.home-bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: var(--s-5); margin-block-start: var(--s-5); min-block-size: var(--header-h); padding: var(--s-2) var(--s-5); background: var(--bar-bg); color: var(--bar-text);
   clip-path: polygon(0 var(--notch), var(--notch) var(--notch), var(--notch) 0, calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch), 100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, var(--notch) 100%, var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch))); }
 .home-bar :focus-visible { outline-color: var(--t-path); outline-offset: calc(var(--focus-width) * -1); }
 .home-logo { flex: none; justify-self: start; display: flex; align-items: center; min-block-size: var(--target-min); border-radius: var(--r-chip); }
@@ -482,7 +482,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 
 /* three value cards under the hero */
 /* each card is a link to the part of the page that shows it */
-.values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr)); gap: var(--s-5); margin-block-start: var(--s-9); }
+/* a set of cards sits in one row or one column, never a lone card on a row of its own: fixed columns, not auto-fit */
+.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin-block-start: var(--s-9); }
 .values li { display: flex; }
 .value { flex: 1; display: flex; align-items: center; gap: var(--s-5); padding: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--tone); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .value .card-text span { color: var(--text); }
@@ -721,9 +722,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .home-foot a:hover { color: var(--t-path); }
 }
 
-/* narrow desktop and tablet: the four links no longer fit beside the logo and HUD (owner, 2026-12-06),
+/* narrow desktop and tablet: the four links no longer fit beside the logo and HUD (owner, 2026-12-06; 64rem since 2026-12-10 so big XP numbers never crowd the links),
    so the header takes the phone layout: logo and HUD on top, the links on their own row (F9) */
-@media (max-width: 60rem) {
+@media (max-width: 64rem) {
   .home-bar { display: flex; flex-wrap: wrap; }
   .home-nav { display: none; }
   .home-subnav { display: block; flex-basis: calc(100% + var(--s-5) * 2); margin-inline: calc(var(--s-5) * -1); padding-inline: var(--s-3); border-block-start: var(--line) solid var(--bar-line); }
@@ -805,7 +806,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .term-tabs-hint { display: none; }
   .term-tab { flex: 1 1 auto; justify-content: center; padding-inline: var(--s-2); white-space: nowrap; }
 
-  .values { gap: var(--s-4); margin-block-start: var(--s-7); }
+  .values { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-block-start: var(--s-7); }
   .value { gap: var(--s-4); padding: var(--s-4); }
   .value .pic-box, .how-acc .pic-box { inline-size: var(--s-7); block-size: var(--s-7); }
   .value .pic-box .pixel-icon, .how-acc .pic-box .pixel-icon { inline-size: var(--s-5); block-size: var(--s-5); }
