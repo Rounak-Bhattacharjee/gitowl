@@ -49,27 +49,28 @@ function Card({ item }: { item: Item }) {
   )
 }
 
-/** A band naming the level the demo comes from, then the caption and the demo on the stage dot cloth. */
+/** One card, two halves (owner 2026-12-09): the card's tint carries where the demo comes from, the step pips, the picture and the caption; the demo fills the other half edge to edge. */
 function Demo({ item, index, total }: { item: Item; index: number; total: number }) {
   const text = strings.home.how
   return (
-    <>
-      <div className="how-band">
-        <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
-        <span className="how-step" aria-hidden="true">
-          {text.step(index + 1, total)}
-        </span>
-      </div>
-      <div className="how-body learn-pair">
-        <div className="learn-copy how-copy">
-          <span className="pic-box" aria-hidden="true">
-            <PixelIcon name={item.picture} />
+    <div className="how-split">
+      <div className="how-side">
+        <p className="how-meta">
+          <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
+          <span className="how-pips" aria-hidden="true">
+            {Array.from({ length: total }, (_, pip) => (
+              <i key={pip} className={pip === index ? 'is-on' : undefined} />
+            ))}
+            <span className="how-step">{text.step(index + 1, total)}</span>
           </span>
-          <p className="how-caption">{text.rows[item.id].body}</p>
-        </div>
-        <div className="how-demo">{item.demo}</div>
+        </p>
+        <span className="pic-box" aria-hidden="true">
+          <PixelIcon name={item.picture} />
+        </span>
+        <p className="how-caption">{text.rows[item.id].body}</p>
       </div>
-    </>
+      <div className="how-demo">{item.demo}</div>
+    </div>
   )
 }
 
@@ -161,7 +162,7 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
               aria-labelledby={`how-tab-${item.id}`}
               tabIndex={picked === index ? 0 : -1}
               data-hidden={picked !== index || undefined}
-              className="how-panel"
+              className={`how-panel tone-${item.tone}`}
             >
               <Demo item={item} index={index} total={items.length} />
             </div>

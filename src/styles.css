@@ -570,7 +570,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .how-card { position: relative; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tone); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); text-align: start; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 /* four cards: from 3-and-1 (an orphan row) to a clean 2 x 2 until four fit across */
 @media (max-width: 70rem) { .how-desk .how-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .how-desk .how-card[aria-selected="true"]::after { display: none; } }
-.how-card[aria-selected="true"] { translate: 0 calc(var(--sticker) * -1); box-shadow: var(--sticker) calc(var(--sticker) * 2) 0 var(--act); }
+.how-card[aria-selected="true"] { translate: 0 calc(var(--sticker) * -1); box-shadow: var(--sticker) calc(var(--sticker) * 2) 0 var(--sticker-shadow); }
 /* a pixel pointer from the picked card down to the stage */
 .how-card[aria-selected="true"]::after { content: ""; position: absolute; inset-block-start: 100%; inset-inline-start: calc(var(--s-4) + var(--s-6)); inline-size: var(--pointer); block-size: var(--s-4); margin-block-start: var(--sticker); background: var(--sticker-line); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .how-card:focus-visible { outline-offset: var(--sticker); }
@@ -1147,9 +1147,37 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }
 }
 .learn-copy > .how-caption:only-child { margin-block: auto; }
-/* Final pass (2026-12-09): the homepage demo's copy card carries the card's tint and picture, so it is not an empty white box. */
-.how-stage .learn-copy.how-copy { background: var(--tone); }
-.how-copy .pic-box { align-self: flex-start; box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
-.how-copy .how-caption { font-weight: var(--fw-medium); }
-@media (max-width: 60rem) { .how-stage .learn-copy.how-copy { justify-content: center; gap: var(--s-4); } .how-stage .learn-copy.how-copy .pic-box { align-self: center; } }
-@media (max-width: 40rem) { .how-acc .how-copy .pic-box { display: none; } .how-acc .learn-copy.how-copy { background: transparent; } }
+/* Homepage How it works (owner 2026-12-09, option A): one sticker card split by one ink line, like the stats block.
+   Left: the tab's tint with where the demo comes from, step pips, picture and caption. Right: the demo, edge to edge, no frame of its own.
+   Scoped to .how-split / .how-desk so What the what! (which shares .how-*) is unchanged. */
+.how-desk .how-card, .how-phone .how-acc { border-radius: var(--r-panel); }
+.how-desk .how-stage { border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.how-desk .how-stage > .how-panel { grid-template-rows: minmax(0, 1fr); }
+.how-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-block-size: 100%; }
+.how-side { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5) var(--s-6) var(--s-6); background: var(--tone); border-inline-end: var(--line-2) solid var(--sticker-line); }
+.how-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--text); }
+.how-pips { display: inline-flex; align-items: center; gap: var(--s-1); }
+.how-pips i { inline-size: var(--s-2); block-size: var(--s-2); border: var(--line) solid var(--sticker-line); }
+.how-pips i.is-on { inline-size: var(--s-4); background: var(--sticker-line); }
+.how-pips .how-step { margin-inline-start: var(--s-2); }
+.how-side .pic-box { margin-block-start: auto; box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.how-split .how-caption { font-weight: var(--fw-medium); text-align: start; }
+.how-split .how-demo { display: grid; min-inline-size: 0; }
+.how-split .how-demo > * { border: 0; border-radius: 0; }
+.how-split .mini-term { padding: var(--s-5) var(--s-6); }
+.how-split .how-graph { display: grid; align-content: center; padding: var(--s-4) var(--s-5); }
+.how-split .how-hint { align-content: center; padding: var(--s-5) var(--s-6); }
+/* Switching tabs: the picture pops in, the caption rises, the demo slides in from the divider. Transform and opacity only, once per switch; reduced motion zeroes the durations. */
+.how-desk .how-side .pic-box { transition: translate var(--d-move) var(--ease-pop); }
+.how-desk .how-split .how-caption { transition: translate var(--d-base) var(--ease-out) var(--d-press), opacity var(--d-base) var(--ease-out) var(--d-press); }
+.how-desk .how-stage .how-split .how-demo { transition: translate var(--d-move) var(--ease-out); }
+.how-desk .how-stage > [data-hidden] .pic-box { translate: 0 var(--s-4); transition: none; }
+.how-desk .how-stage > [data-hidden] .how-caption { translate: 0 var(--s-2); opacity: 0; transition: none; }
+.how-desk .how-stage > [data-hidden] .how-split .how-demo { translate: calc(var(--s-5) * -1) 0; transition: none; }
+@media (max-width: 40rem) {
+  .how-split { grid-template-columns: minmax(0, 1fr); }
+  .how-acc .how-side { gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); background: transparent; border-inline-end: 0; border-block-end: var(--line-2) solid var(--sticker-line); }
+  .how-acc .how-side .pic-box { display: none; }
+  .how-acc .how-split .how-caption { font-size: var(--fs-body); }
+  .how-split .mini-term, .how-split .how-hint { padding: var(--s-4); }
+}
