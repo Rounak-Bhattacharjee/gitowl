@@ -436,7 +436,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .ticket-report { font-size: var(--fs-ui); color: var(--text-soft); text-wrap: pretty; }
 
 /* the shell picker is the sample terminal's own tab bar */
-.ticket-term { border: var(--line-2) solid var(--term-edge); border-radius: var(--r-small); overflow: hidden; }
+/* no box in a box: the terminal runs to the ticket's edges under one ink line; the ticket's corners clip it */
+.ticket-term { margin-inline: calc(var(--s-4) * -1); margin-block: var(--s-1) calc(var(--s-4) * -1); border-block-start: var(--line-2) solid var(--sticker-line); }
 .ticket-term .mini-term { border-radius: 0; }
 .term-tabs { display: flex; align-items: stretch; background: var(--term-bar); border-block-end: var(--line) solid var(--term-line); }
 .term-tab { position: relative; display: inline-flex; align-items: center; min-block-size: var(--target-min); padding-inline: var(--s-4); border-inline-end: var(--line) solid var(--term-line); color: var(--term-soft); font: var(--fw-medium) var(--fs-small) var(--font-mono); cursor: pointer; transition: color var(--d-quick) var(--ease-out); }
@@ -731,10 +732,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .home-hud { margin-inline-start: auto; }
 }
 
-/* mid width only, 40rem to 60rem (owner, 2026-12-06): too narrow for desktop's left and right split,
+/* mid width only, 40rem to 70rem (owner, 2026-12-06; 70rem since 2026-12-10, where the hero starts to stack): too narrow for desktop's left and right split,
    so the homepage centres each section and stacks its parts. Desktop and phone are untouched. */
 @media not all and (max-width: 40rem) {
-  @media (max-width: 60rem) {
+  @media (max-width: 70rem) {
     .hero { justify-content: center; }
     .hero-copy { flex-basis: 100%; justify-items: center; text-align: center; }
     .hero-actions { justify-content: center; }

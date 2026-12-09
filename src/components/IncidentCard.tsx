@@ -1,11 +1,14 @@
 import { useMemo } from 'react'
-import type { ShellId } from '../engine/types'
+import type { Line, ShellId } from '../engine/types'
 import { sampleRun, shortTitle } from '../home'
 import type { Level } from '../levels'
 import { strings } from '../strings'
 import { Row } from './Terminal'
 
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
+const PROMPT_TONES = new Set(['user', 'host', 'path', 'branch'])
+/** Git Bash's own prompt line (user, host, folder, branch): noise to a screen reader, which hears the commands and output. */
+const promptOnly = (line: Line) => line.some((s) => typeof s !== 'string') && line.every((s) => (typeof s === 'string' ? !s.trim() : PROMPT_TONES.has(s[0])))
 
 /** One level shown as a sample: its report and the commands from its last hint, run by the real engine.
  *  The shell picker is the terminal's own tab bar. All three runs sit in one grid cell and only the picked one shows,
@@ -39,7 +42,7 @@ export function IncidentCard({ level, shell, onShell }: { level: Level; shell: S
             {runs.map(({ id, lines }) => (
               <pre key={id} className="mini-term" data-hidden={id !== shell || undefined} aria-hidden={id !== shell || undefined}>
                 {lines.map((line, index) => (
-                  <span key={index} className="mini-line">
+                  <span key={index} className="mini-line" aria-hidden={promptOnly(line) || undefined}>
                     <Row line={line} />
                   </span>
                 ))}
