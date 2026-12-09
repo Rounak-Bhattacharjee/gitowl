@@ -74,6 +74,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
           progress={progress}
           theme={theme}
           onTheme={onTheme}
+          stuckLevel={playLevel}
           action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playLevel), onClick: () => onStart(playLevel) }}
         />
       </div>

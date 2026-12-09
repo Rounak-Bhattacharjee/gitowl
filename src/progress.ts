@@ -26,6 +26,8 @@ export type LevelRecord = {
   /** When the level was first opened and first passed, in milliseconds. Null until it happens. Only the Logbook reads them. */
   startedAt: number | null
   passedAt: number | null
+  /** Runs in which the player got somewhere: a goal met, a hint or a Check it. Mia's note shows the next number. */
+  attempts: number
 }
 
 export type Theme = 'light' | 'dark'
@@ -45,7 +47,7 @@ export type Progress = {
   levels: Record<number, LevelRecord>
 }
 
-export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [], startedAt: null, passedAt: null })
+export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [], startedAt: null, passedAt: null, attempts: 0 })
 
 export const fresh = (): Progress => ({
   version: VERSION,
@@ -81,6 +83,7 @@ function readRecord(value: unknown): LevelRecord {
     metGoals: Array.isArray(value.metGoals) ? [...new Set(value.metGoals.filter((index) => Number.isInteger(index) && index >= 0 && index < 20))].sort((a, b) => a - b) : [],
     startedAt: time(value.startedAt),
     passedAt: time(value.passedAt),
+    attempts: count(value.attempts),
   }
 }
 
@@ -179,6 +182,12 @@ export const setGoals = (progress: Progress, id: number, metGoals: readonly numb
 
 export const setHints = (progress: Progress, id: number, shown: number): Progress =>
   update(progress, id, (old) => (shown <= old.hintsUsed ? old : { ...old, hintsUsed: Math.min(3, shown) }))
+
+/** Runs before this one. Progress saved before attempts were counted reads as one run if it shows any work. */
+export const attemptsBefore = (saved: LevelRecord) => saved.attempts || (saved.passed || saved.goalsMet + saved.hintsUsed + saved.failedChecks > 0 ? 1 : 0)
+
+export const setAttempts = (progress: Progress, id: number, attempts: number): Progress =>
+  update(progress, id, (old) => (attempts <= old.attempts ? old : { ...old, attempts }))
 
 export const failCheck = (progress: Progress, id: number): Progress => update(progress, id, (old) => ({ ...old, failedChecks: old.failedChecks + 1 }))
 

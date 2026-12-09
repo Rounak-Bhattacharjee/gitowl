@@ -2,10 +2,10 @@ import type { PillRow } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
-type Props = { title: string; brief: string; pills: readonly PillRow[]; onNote: () => void }
+type Props = { title: string; brief: string; pills: readonly PillRow[]; onNote: () => void; level: number; onLevels: (opener: HTMLElement) => void }
 
 /** The level's title with Mia's note beside it, her one-line story, and what counts as done. */
-export function Mission({ title, brief, pills, onNote }: Props) {
+export function Mission({ title, brief, pills, onNote, level, onLevels }: Props) {
   const text = strings.mission
   return (
     <section className="mission" aria-labelledby="mission-title">
@@ -16,15 +16,14 @@ export function Mission({ title, brief, pills, onNote }: Props) {
             <Icon name="note" />
             {text.noteButton}
           </button>
+          {/* Phones only: the bottom bar has no room for the level steps. */}
+          <button type="button" className="note-button level-open hit" aria-haspopup="dialog" aria-label={strings.levelList.open(level)} onClick={(event) => onLevels(event.currentTarget)}>
+            {strings.levelList.button(level)}
+            <Icon name="down" />
+          </button>
         </div>
         {/* The story: who and what happened. What to do lives in Done when. */}
-        <p className="brief">
-          <span className="brief-from" aria-hidden="true">
-            {text.from}
-          </span>
-          <span className="sr-only">{text.fromLabel} </span>
-          {brief}
-        </p>
+        <p className="brief">{brief}</p>
       </div>
       <div className="done-when-row">
         <h2 id="goals-label" className="done-label">

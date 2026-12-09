@@ -4,6 +4,7 @@ import { ClearCard } from './components/ClearCard'
 import { Header } from './components/Header'
 import { Home } from './components/Home'
 import { HintPanel } from './components/HintPanel'
+import { LevelList, LevelSteps } from './components/LevelList'
 import { Icon } from './components/Icon'
 import { Learn, LearnEnd } from './components/Learn'
 import { LevelNote } from './components/LevelNote'
@@ -18,7 +19,7 @@ import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { failCheck, load, nextLevel, passLevel, save, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { attemptsBefore, failCheck, load, nextLevel, passLevel, record, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
@@ -66,7 +67,7 @@ export function App() {
     const returning = lastRoute.current.replace('#/logbook/', '#/level/') === route && lastRoute.current !== route
     if (returning) document.getElementById('level-logbook')?.focus({ preventScroll: true })
     if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
-    if (!logbook) liveLevel.current = playIndex
+    if (!logbook && !learn) liveLevel.current = playIndex
     lastRoute.current = route
   }, [route, logbook, learn, playIndex, setupStep])
 
@@ -98,19 +99,22 @@ export function App() {
       />
     )
   }
+  // The Logbook and What the what! keep the level you came from alive behind them, so its work is still there.
+  const away = logbook || learn
+  const shown = learn ? liveLevel.current : logbook && liveLevel.current !== playIndex ? undefined : playIndex
   const fromLevel = suffix === '/8'
   const fromLogbook = suffix === '/logbook'
 
   return (
     <>
-      {playIndex !== undefined && (!logbook || liveLevel.current === playIndex) && (
-        <div hidden={logbook}>
-          <Play key={playIndex} active={!logbook} index={playIndex} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
+      {shown !== undefined && (
+        <div hidden={away}>
+          <Play key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
         </div>
       )}
       {(logbook || learn || setupStep) && (
         <div className="home-wrap">
-          <SiteHeader page={logbook ? 'logbook' : learn ? 'learn' : 'setup'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={setupStep ? undefined : barAction} />
+          <SiteHeader page={logbook ? 'logbook' : learn ? 'learn' : 'setup'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={setupStep ? undefined : barAction} stuckLevel={playLevel} />
         </div>
       )}
       {(logbook || learn || setupStep) && (
@@ -159,9 +163,10 @@ type PlayProps = {
 
 function Play({ active, index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
   const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
-  const cleared = new Set(Object.entries(progress.levels).filter(([, saved]) => saved.passed).map(([id]) => Number(id)))
+  // The terminal and files are not saved, so coming back is a new attempt, and the note says which.
+  const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
   // Every level opens with Mia's note.
-  const [card, setCard] = useState<'note' | 'clear' | undefined>('note')
+  const [card, setCard] = useState<'note' | 'clear' | 'levels' | undefined>('note')
   const [hintOpen, setHintOpen] = useState(false)
   // XP the last pass paid, for Stage clear.
   const [earned, setEarned] = useState(0)
@@ -199,6 +204,11 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   )
   useEffect(() => setProgress((old) => setHints(old, level.id, stage.hintsShown)), [setProgress, level.id, stage.hintsShown])
 
+  const worked = metGoals.length > 0 || stage.hintsShown > 0 || stage.checked !== undefined
+  useEffect(() => {
+    if (worked) setProgress((old) => setAttempts(old, level.id, before + 1))
+  }, [setProgress, level.id, worked, before])
+
   const pick = (next: number) => onPick(next)
 
   const closeCard = () => {
@@ -207,6 +217,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   }
 
   const restart = () => {
+    setBefore((old) => Math.max(old, attemptsBefore(record(progress, level.id))))
     setStage(reset)
     setHintOpen(false)
     setPicked(undefined)
@@ -229,6 +240,17 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     setStage(next)
     setHintOpen(true)
     setPane('terminal')
+  }
+
+  // The level list hands focus back to whatever opened it.
+  const opener = useRef<HTMLElement>(null)
+  const openLevels = (from: HTMLElement) => {
+    opener.current = from
+    setCard('levels')
+  }
+  const closeLevels = () => {
+    setCard(undefined)
+    requestAnimationFrame(() => opener.current?.focus())
   }
 
   const closeHint = () => {
@@ -276,19 +298,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
 
   return (
     <div className={full ? 'app is-full' : 'app'}>
-      <Header
-        levels={levels}
-        current={index}
-        cleared={cleared}
-        records={progress.levels}
-        progress={tasks.length ? tasks.filter((pill) => pill.met).length / tasks.length : 0}
-        xp={progress.xp}
-        streak={progress.streak}
-        theme={theme}
-        onPick={pick}
-        onTheme={onTheme}
-      />
-      <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} />
+      <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
+      <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} level={level.id} onLevels={openLevels} />
       <main className={`work show-${pane}`}>
         <div className="pane-switch">
           <Tabs
@@ -332,6 +343,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         </div>
       </main>
       <ActionBar
+        steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
         pills={pills}
         hintsShown={stage.hintsShown}
         hintOpen={hintShowing}
@@ -344,7 +356,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         onReset={restart}
         onContinue={() => setCard('clear')}
       />
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} onClose={closeCard} />}
+      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {card === 'clear' && (
         <ClearCard
           id={level.id}

@@ -218,6 +218,17 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
   })
 })
 
+describe('levels that start in the home folder', () => {
+  it.each([1, 3])('L%i: hint 3 still solves it after the player has wandered into another folder', (id) => {
+    for (const shell of ['gitbash', 'powershell', 'zsh'] as const) {
+      const lvl = level(id)
+      const { state, errors } = after(lvl, shell, ['cd projects', ...(lvl.hints(shell)[2].commands ?? [])])
+      expect(errors).toEqual([])
+      expect(lvl.goals.every((goal) => goal.check(state))).toBe(true)
+    }
+  })
+})
+
 describe('L8 sign-in', () => {
   it('starts signed out when setup was skipped: the push fails with the real auth error and the hint points back', () => {
     const { state, errors } = after(level(8), 'gitbash', [`git remote add origin ${GH}`, 'git push -u origin newsletter'])

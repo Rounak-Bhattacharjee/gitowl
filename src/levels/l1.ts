@@ -36,7 +36,7 @@ export const l1: Level = {
   hints: () => [
     { text: text.hints[0], commands: ['pwd', 'ls'] },
     { text: text.hints[1], commands: ['cd projects', 'ls'] },
-    { text: text.hints[2], commands: ['cd projects/juniper-bakery/docs'] },
+    { text: text.hints[2], commands: ['cd ~/projects/juniper-bakery/docs'] },
   ],
   nudge: (state) => {
     if (state.cwd === DOCS) return text.nudges.there
