@@ -5,7 +5,7 @@ import { Header } from './components/Header'
 import { Home } from './components/Home'
 import { HintPanel } from './components/HintPanel'
 import { Icon } from './components/Icon'
-import { Learn } from './components/Learn'
+import { Learn, LearnEnd } from './components/Learn'
 import { LevelNote } from './components/LevelNote'
 import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
@@ -116,9 +116,9 @@ export function App() {
       {(logbook || learn || setupStep) && (
         // The Logbook's dark report band sits inside main, full bleed, as the homepage ending does.
         <main>
-          <div className={logbook ? 'home-wrap extra-page lb-page' : 'home-wrap extra-page'}>
+          <div className={logbook || learn ? 'home-wrap extra-page lb-page' : 'home-wrap extra-page'}>
             {learn ? (
-              <Learn shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />
+              <Learn shell={shell} />
             ) : logbook ? (
               <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             ) : (
@@ -138,6 +138,7 @@ export function App() {
             )}
           </div>
           {logbook && <LogbookEnd progress={progress} />}
+          {learn && <LearnEnd shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />}
         </main>
       )}
       {(logbook || learn || setupStep) && <SiteFooter stuckLevel={playLevel} />}
