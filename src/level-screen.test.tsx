@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ClearCard } from './components/ClearCard'
 import { Header } from './components/Header'
+import { LevelList } from './components/LevelList'
 import { Mission } from './components/Mission'
 import { levels } from './levels'
 import { emptyRecord } from './progress'
@@ -59,11 +60,11 @@ describe('stage clear', () => {
 
 describe('mission band', () => {
   const band = renderToStaticMarkup(
-    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} />,
+    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} level={1} onLevels={noop} />,
   )
-  it('puts Mia’s note in the title row and tags the story with Mia', () => {
+  it('puts Mia’s note in the title row and the story under it', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
-    expect(band).toContain('class="brief-from"')
+    expect(band).toContain('<p class="brief">The client sees the site tomorrow.</p>')
   })
   it('labels the goals Done when', () => {
     expect(band).toContain('>Done when</h2>')
@@ -89,22 +90,20 @@ describe('command toolbox', () => {
   })
 })
 
-describe('level header', () => {
-  const header = (theme: 'light' | 'dark') =>
-    renderToStaticMarkup(<Header levels={levels} current={2} cleared={new Set()} progress={0.5} xp={175} streak={2} theme={theme} onPick={noop} onTheme={noop} />)
+describe('level header and level list', () => {
+  const header = (theme: 'light' | 'dark') => renderToStaticMarkup(<Header id={3} xp={175} streak={2} theme={theme} onTheme={noop} />)
 
   it('uses the dark logo in both themes, because the bar is dark in both', () => {
     expect(header('light')).toContain('src="/logo-dark.svg"')
     expect(header('dark')).toContain('src="/logo-dark.svg"')
   })
 
-  it('shows each level’s status in the level menu', () => {
-    const html = renderToStaticMarkup(
-      <Header levels={levels} current={2} cleared={new Set()} progress={0} xp={0} streak={0} records={{ 1: { ...emptyRecord(), started: true, passed: true, stars: 2 }, 2: { ...emptyRecord(), started: true } }} theme="light" onPick={noop} onTheme={noop} />,
-    )
-    expect(html).toContain('1: Where am I?, 2 stars')
-    expect(html).toContain('2: Tidy up, in progress')
-    expect(html).toContain('3: Save point, not started')
+  it('shows each level’s status in the level list', () => {
+    const records = { 1: { ...emptyRecord(), started: true, passed: true, stars: 2 }, 2: { ...emptyRecord(), started: true } }
+    const html = renderToStaticMarkup(<LevelList levels={levels} current={2} records={records} onPick={noop} onClose={noop} />)
+    expect(html).toContain('2 of 3 stars')
+    expect(html).toContain('In progress')
+    expect(html).toContain('1 of 8 done')
   })
 
   it('puts only the level number in the Stuck? issue', () => {

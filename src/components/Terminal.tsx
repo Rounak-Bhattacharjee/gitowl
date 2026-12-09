@@ -48,6 +48,9 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   const [choices, setChoices] = useState<string[]>([])
   const text = strings.terminal
   const prompt = promptLines(session, '')
+  // Everything printed so far; the last prompt line is the one being typed on, so it sits beside the input.
+  const lines = [...session.scrollback, ...prompt]
+  const waiting = lines.pop()!
 
   // Like a real terminal, stay on the latest line.
   useEffect(() => {
@@ -166,16 +169,41 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         }}
       >
         <pre aria-label={text.outputLabel}>
-          {[...session.scrollback, ...prompt].map((line, row, all) => (
+          {lines.map((line, row) => (
             <span key={row}>
               <Row line={line} />
-              {row < all.length - 1 && '\n'}
+              {row < lines.length - 1 && '\n'}
             </span>
           ))}
           {choices.length > 0 && <span className="term-choices">{'\n' + choices.join('  ')}</span>}
         </pre>
       </div>
-      {hint || (chips.length > 0 && (
+      {hint}
+      <div className="prompt" onClick={() => input.current?.focus()}>
+        <b aria-hidden="true">
+          <Row line={waiting} />
+        </b>
+        <input
+          ref={input}
+          className="term-input"
+          aria-label={text.inputLabel}
+          value={session.input}
+          onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
+          onKeyDown={onKeyDown}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="send"
+          placeholder={text.placeholder}
+        />
+        {runLabel ? (
+          <button className="term-run" type="button" onClick={submit}>
+            {runLabel}
+          </button>
+        ) : <kbd aria-hidden="true">{text.enter}</kbd>}
+      </div>
+      {!hint && chips.length > 0 && (
         <div className="chips" role="toolbar" aria-label={text.chipsLabel}>
           <span aria-hidden="true">{text.try}</span>
           {chips.map((command, index) => {
@@ -204,29 +232,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
             {text.chipsKeys}
           </kbd>
         </div>
-      ))}
-      <div className="prompt">
-        <b aria-hidden="true">{text.symbols[session.shell.shell]}</b>
-        <input
-          ref={input}
-          className="term-input"
-          aria-label={text.inputLabel}
-          value={session.input}
-          onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
-          onKeyDown={onKeyDown}
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="send"
-          placeholder={text.placeholder}
-        />
-        {runLabel ? (
-          <button className="term-run" type="button" onClick={submit}>
-            {runLabel}
-          </button>
-        ) : <kbd aria-hidden="true">{text.enter}</kbd>}
-      </div>
+      )}
       <p className="sr-only" aria-live="polite">
         {choices.length ? text.choices(choices) : said}
       </p>

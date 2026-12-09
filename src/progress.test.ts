@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor, attemptsBefore, setAttempts, emptyRecord } from './progress'
 
 describe('reading saved progress', () => {
   it('starts fresh when nothing is saved', () => {
@@ -165,5 +165,18 @@ describe('export and import', () => {
   })
   it('exports no typed commands or names', () => {
     expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
+  })
+})
+
+describe('attempts', () => {
+  it('reads older saves with work in them as one earlier run', () => {
+    expect(attemptsBefore(emptyRecord())).toBe(0)
+    expect(attemptsBefore({ ...emptyRecord(), hintsUsed: 1 })).toBe(1)
+    expect(attemptsBefore({ ...emptyRecord(), passed: true, attempts: 4 })).toBe(4)
+  })
+
+  it('keeps the highest attempt number through a reload', () => {
+    const twice = setAttempts(setAttempts(fresh(), 1, 2), 1, 1)
+    expect(parse(JSON.stringify(twice)).levels[1].attempts).toBe(2)
   })
 })

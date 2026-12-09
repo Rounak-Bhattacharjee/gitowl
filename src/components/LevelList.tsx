@@ -1,0 +1,87 @@
+import type { Level } from '../levels'
+import type { LevelRecord } from '../progress'
+import { strings } from '../strings'
+import { Dialog } from './Dialog'
+import { Icon } from './Icon'
+import { Stars } from './Stars'
+
+type Records = Readonly<Record<number, LevelRecord>>
+
+const name = (level: Level) => level.title.replace(/^Level \d+: /, '')
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+
+type Props = { levels: readonly Level[]; current: number; records: Records }
+
+/** The eight levels in the bottom bar. A wide bar shows every step; a narrow one shows "3 of 8". Both open the list. */
+export function LevelSteps({ levels, current, records, onPick, onOpen }: Props & { onPick: (index: number) => void; onOpen: (opener: HTMLElement) => void }) {
+  const text = strings.levelList
+  return (
+    <nav className="level-steps" aria-label={text.title}>
+      <ol>
+        {levels.map((level, index) => {
+          const saved = records[level.id]
+          const passed = !!saved?.passed
+          const label = `${strings.levelPicker.option(level.id, level.title)}, ${strings.levelPicker.status(passed, saved?.stars ?? 0, !!saved?.started)}`
+          return (
+            <li key={level.id}>
+              <button type="button" className={['step hit', passed && 'is-done'].filter(Boolean).join(' ')} aria-current={index === current ? 'step' : undefined}
+                aria-label={label} data-tip={name(level)} onClick={(event) => (index === current ? onOpen(event.currentTarget) : onPick(index))}>
+                {passed ? <Icon name="tick" /> : level.id}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <button type="button" className="steps-all hit" aria-haspopup="dialog" aria-label={text.open(levels[current].id)} onClick={(event) => onOpen(event.currentTarget)}>
+        <span>{text.button(levels[current].id)}</span>
+        <Icon name="down" />
+      </button>
+    </nav>
+  )
+}
+
+/** Every level by chapter: a plain list, one line each. */
+export function LevelList({ levels, current, records, onPick, onClose }: Props & { onPick: (index: number) => void; onClose: () => void }) {
+  const text = strings.levelList
+  const chapters = [...new Set(levels.map((level) => level.chapter))]
+  const passedIn = (list: readonly Level[]) => list.filter((level) => records[level.id]?.passed).length
+  return (
+    <Dialog label={text.title} closeLabel={text.close} onClose={onClose} className="card level-list">
+      <h2>{text.title}</h2>
+      {chapters.map((chapter) => {
+        const inChapter = levels.filter((level) => level.chapter === chapter)
+        return (
+          <section key={chapter} className="level-group">
+            <h3>
+              {strings.header.chapters[chapter]}
+              <span aria-hidden="true">{`${passedIn(inChapter)}/${inChapter.length}`}</span>
+            </h3>
+            <ul>
+              {inChapter.map((level) => {
+                const index = levels.indexOf(level)
+                const saved = records[level.id]
+                const passed = !!saved?.passed
+                const started = !passed && !!saved?.started
+                return (
+                  <li key={level.id}>
+                    <button type="button" className={passed ? 'level-row is-done' : 'level-row'} aria-current={index === current ? 'true' : undefined} data-autofocus={index === current ? '' : undefined} onClick={() => onPick(index)}>
+                      <span className="level-num" aria-hidden="true">{passed ? <Icon name="tick" /> : level.id}</span>
+                      <span className="level-name">{name(level)}</span>
+                      <span className="sr-only">, </span>
+                      {passed ? <Stars count={saved.stars} /> : <span className={started ? 'level-status' : 'sr-only'}>{capital(strings.levelPicker.status(false, 0, started))}</span>}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })}
+      <p className="level-total">
+        <span>{text.done(passedIn(levels))}</span>
+        <progress max={levels.length} value={passedIn(levels)} aria-hidden="true" />
+      </p>
+    </Dialog>
+  )
+}

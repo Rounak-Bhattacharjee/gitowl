@@ -36,12 +36,15 @@ const PATHS = {
   },
   grow: { box: '0 0 16 16', body: <path d="M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10m-4 0H2.5V10" /> },
   shrink: { box: '0 0 16 16', body: <path d="M6 2.5V6H2.5m11 0H10V2.5m0 11V10h3.5m-11 0H6v3.5" /> },
-  reset: { box: '0 0 16 16', body: <path d="M3 8a5 5 0 109-3M12 2v3H9" /> },
+  // Start over: the arrow runs anticlockwise, back to the beginning.
+  reset: { box: '0 0 24 24', body: <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5" /> },
   bulb: { box: '0 0 16 16', body: <path d="M6 12.5h4M6.5 14.5h3M8 1.5a4.5 4.5 0 00-2.5 8.2V11h5V9.7A4.5 4.5 0 008 1.5z" /> },
   external: { box: '0 0 16 16', body: <path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v4h-9v-9h4" /> },
   copy: { box: '0 0 16 16', body: <path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3" /> },
   note: { box: '0 0 16 16', body: <path d="M3 2.5h10v8l-3 3H3zM10 13.5v-3h3" /> },
   book: { box: '0 0 16 16', body: <path d="M4.5 2.5H13v11H4.5a1.5 1.5 0 0 1 0-3H13M3 12V4a1.5 1.5 0 0 1 1.5-1.5M6 6h4" /> },
+  levels: { box: '0 0 16 16', body: <path d="M2 4h1M6 4h8M2 8h1M6 8h8M2 12h1M6 12h8" /> },
+  learn: { box: '0 0 16 16', body: <path d="M1.5 6L8 3l6.5 3L8 9zM4.5 7.5V11c2 1.6 5 1.6 7 0V7.5M14.5 6v4" /> },
   repo: { box: '0 0 16 16', body: <path d="M2 2h12v3.5H2zM2 6.5h12V10H2zM2 11h12v3H2z" /> },
   folder: { box: '0 0 16 16', body: <path d="M1.8 4V13h12.4V5.5H7.5L6 4z" /> },
   graph: {

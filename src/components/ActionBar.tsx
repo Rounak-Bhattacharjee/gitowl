@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { PillRow } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
 type Props = {
+  /** The level steps, between Hint and Check it. */
+  steps: ReactNode
   pills: readonly PillRow[]
   hintsShown: number
   hintOpen: boolean
@@ -19,7 +21,7 @@ type Props = {
 }
 
 /** One bar for Hint and Check it. It turns red for "Not yet" and green for "Correct". */
-export function ActionBar({ pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue }: Props) {
+export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue }: Props) {
   const text = strings.bar
   const main = useRef<HTMLButtonElement>(null)
   const tasks = pills.filter((pill) => !pill.keep)
@@ -78,6 +80,8 @@ export function ActionBar({ pills, hintsShown, hintOpen, checked, openGoal, onHi
         {text.hint} <span className="used">{text.used(hintsShown)}</span>
       </button>
       <div className="bar-meter">
+        {steps}
+        {/* Full screen hides Done when, so the goal count shows here instead of the levels. */}
         <div className="meter" role="img" aria-label={text.meter(done, tasks.length)}>
           {tasks.map((pill, index) => (
             <i key={pill.label} className={index < done ? 'is-on' : undefined} />

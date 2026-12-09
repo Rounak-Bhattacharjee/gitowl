@@ -1,5 +1,6 @@
 import type { ConceptId } from '../levels'
 import { strings } from '../strings'
+import { Icon } from './Icon'
 
 /** A tiny picture of the idea, drawn with the same parts as the live view. */
 function Picture({ id }: { id: ConceptId }) {
@@ -59,12 +60,16 @@ function Picture({ id }: { id: ConceptId }) {
 export function ConceptCard({ id }: { id: ConceptId }) {
   const text = strings.concepts[id]
   return (
-    <section className="concept" aria-labelledby="concept-heading">
-      <h3 id="concept-heading">{text.title}</h3>
+    // Folded away, so the note stays short; one press opens the lesson.
+    <details className="concept">
+      <summary>
+        <h3>{text.title}</h3>
+        <Icon name="down" />
+      </summary>
       <Picture id={id} />
       {text.body.map((line) => (
         <p key={line}>{line}</p>
       ))}
-    </section>
+    </details>
   )
 }

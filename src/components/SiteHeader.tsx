@@ -1,6 +1,7 @@
 import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { REPO_URL } from './Header'
 
 export type SitePage = 'home' | 'learn' | 'logbook' | 'setup' | 'level'
 
@@ -13,12 +14,48 @@ type Props = {
   action?: { label: string; ariaLabel?: string; onClick: () => void }
   /** Where the Logbook link goes. A level opens it with its own id so Back returns to that level. */
   logbookHref?: string
+  /** The level named in the Stuck? issue. */
+  stuckLevel?: number
 }
 
-/** The one bar every page wears: logo home, the same links, theme, XP and streak. */
-export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref = '#/logbook' }: Props) {
+/** Theme, XP and streak, the same on every page, levels included. */
+export function BarStats({ progress, theme, onTheme }: Pick<Props, 'progress' | 'theme' | 'onTheme'>) {
   const text = strings.home
   const themeLabel = theme === 'dark' ? strings.header.light : strings.header.dark
+  return (
+    <>
+      <button type="button" className="bar-icon theme-button" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      </button>
+      <span className="bar-sep" aria-hidden="true" />
+      <p className="bar-stat is-xp" title={strings.header.xp}>
+        <Icon name="coin" />
+        <span className="sr-only">{`${strings.header.xp} ${text.count(progress.xp)}`}</span>
+        <span aria-hidden="true">{text.short(progress.xp)}</span>
+      </p>
+      <p className="bar-stat is-streak" title={strings.header.streak}>
+        <Icon name="fire" />
+        <span className="sr-only">{`${strings.header.streak} ${text.count(progress.streak)}`}</span>
+        <span aria-hidden="true">{text.short(progress.streak)}</span>
+      </p>
+    </>
+  )
+}
+
+/** Opens a prefilled GitHub issue. Only the level number goes into it; nothing the player typed. */
+export function StuckLink({ level }: { level: number }) {
+  const text = strings.header
+  return (
+    <a className="stuck-link" href={`${REPO_URL}/issues/new?title=${encodeURIComponent(text.stuckTitle(level))}`} target="_blank" rel="noreferrer" aria-label={text.stuckLabel}>
+      <Icon name="help" />
+      <span>{text.stuck}</span>
+    </a>
+  )
+}
+
+/** The one bar every page wears: logo home, the same links, theme, XP and streak, Stuck?. */
+export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref = '#/logbook', stuckLevel = 1 }: Props) {
+  const text = strings.home
   const home = page === 'home'
   const links = (
     <ul>
@@ -47,20 +84,8 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
         {links}
       </nav>
       <div className="home-hud">
-        <button type="button" className="bar-icon" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-        </button>
-        <span className="bar-sep" aria-hidden="true" />
-        <p className="bar-stat is-xp" title={strings.header.xp}>
-          <Icon name="coin" />
-          <span className="sr-only">{`${strings.header.xp} ${text.count(progress.xp)}`}</span>
-          <span aria-hidden="true">{text.short(progress.xp)}</span>
-        </p>
-        <p className="bar-stat is-streak" title={strings.header.streak}>
-          <Icon name="fire" />
-          <span className="sr-only">{`${strings.header.streak} ${text.count(progress.streak)}`}</span>
-          <span aria-hidden="true">{text.short(progress.streak)}</span>
-        </p>
+        <BarStats progress={progress} theme={theme} onTheme={onTheme} />
+        <StuckLink level={stuckLevel} />
         {action && (
           <button type="button" className="bar-play" aria-label={action.ariaLabel} onClick={action.onClick}>
             {action.label}

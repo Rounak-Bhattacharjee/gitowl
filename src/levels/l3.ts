@@ -36,7 +36,7 @@ export const l3: Level = {
   hints: () => [
     { text: text.hints[0], commands: ['cd projects/juniper-bakery', 'pwd'] },
     { text: text.hints[1], commands: ['git init', 'git status'] },
-    { text: text.hints[2], commands: ['cd projects/juniper-bakery', 'git init', 'git add .', 'git commit -m "First version"'] },
+    { text: text.hints[2], commands: ['cd ~/projects/juniper-bakery', 'git init', 'git add .', 'git commit -m "First version"'] },
   ],
   nudge: (state) => {
     if (l3.goals.every((goal) => goal.check(state))) return text.nudges.done
