@@ -1093,7 +1093,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-safe-copy p { font-size: var(--fs-ui); color: var(--text-soft); line-height: var(--leading); text-wrap: pretty; }
 .lb-safe-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-3) var(--s-4); }
 .lb-safe-actions .sticker-btn { flex: none; }
-.lb-safe-actions .lb-message { flex-basis: 100%; text-align: end; }
+.lb-safe-actions .lb-message:not(:empty) { flex-basis: 100%; text-align: end; }
 .lb-reset { padding-inline: var(--s-2); }
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
@@ -1101,7 +1101,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-message { grid-column: 1 / -1; color: var(--text-soft); }
 .lb-message:empty { display: none; }
 /* the safe block keeps its message line even when empty, so Export or Import never changes its height */
-.lb-safe .lb-message, .lb-safe .lb-message:empty { display: block; grid-column: 1 / -1; min-block-size: calc(var(--fs-ui) * var(--leading)); font-size: var(--fs-ui); }
+.lb-safe .lb-message { display: block; font-size: var(--fs-ui); }
+/* Empty, it takes no room but stays in the page so screen readers still hear it when text arrives. */
+.lb-safe .lb-message:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
 /* the report band: the homepage ending (.home-real) with the report in the terminal frame */
 .lb-report { max-block-size: calc(var(--s-9) * 3); overflow: auto; padding: var(--s-4) var(--s-5) var(--s-5); border-radius: 0; overscroll-behavior: contain; }
