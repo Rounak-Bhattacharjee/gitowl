@@ -201,6 +201,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .graph ol { flex: 1; min-inline-size: 0; }
 .graph li { display: flex; flex-direction: column; justify-content: center; }
 .graph-subject { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--fw-strong); }
+.graph-refs code { font-size: var(--fs-term); }
 .graph-refs { display: flex; align-items: center; gap: var(--s-2); overflow: hidden; white-space: nowrap; padding: var(--focus-width); margin-inline-start: calc(var(--focus-width) * -1); font-size: var(--fs-label); color: var(--text-soft); }
 .ref { padding-inline: var(--s-2); border: var(--line) solid var(--border-strong); border-radius: var(--r-small); font: var(--fw-medium) var(--fs-label) var(--font-mono); color: var(--text); }
 .ref.is-head { border-color: transparent; background: var(--info-tint); color: var(--info-text); }
@@ -565,6 +566,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* How it works: coloured cards are the tabs; the picked card's colour runs into the band of the stage below */
 .how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr)); gap: var(--s-5); margin-block-start: var(--s-7); }
 .how-card { position: relative; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tone); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); text-align: start; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
+/* four cards: from 3-and-1 (an orphan row) to a clean 2 x 2 until four fit across */
+@media (max-width: 70rem) { .how-desk .how-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .how-desk .how-card[aria-selected="true"]::after { display: none; } }
 .how-card[aria-selected="true"] { translate: 0 calc(var(--sticker) * -1); box-shadow: var(--sticker) calc(var(--sticker) * 2) 0 var(--sticker-shadow); }
 /* a pixel pointer from the picked card down to the stage */
 .how-card[aria-selected="true"]::after { content: ""; position: absolute; inset-block-start: 100%; inset-inline-start: calc(var(--s-4) + var(--s-6)); inline-size: var(--pointer); block-size: var(--s-4); margin-block-start: var(--sticker); background: var(--sticker-line); clip-path: polygon(0 0, 100% 0, 50% 100%); }
