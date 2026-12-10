@@ -235,6 +235,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
+  // From Stage clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
+  const playAgain = () => {
+    restart()
+    setStage((old) => ({ ...old, hintsShown: 0 }))
+  }
+
   const enter = () => {
     const next = run(stage)
     // Stepping into or out of a repository changes what there is to see.
@@ -378,7 +384,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           hints={stage.hintsShown}
           earned={earned}
           onClose={closeCard}
-          onReplay={restart}
+          onReplay={playAgain}
           onNext={isLast ? undefined : () => pick(index + 1)}
           onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
         />

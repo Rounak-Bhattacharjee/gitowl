@@ -237,7 +237,6 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .card-body { display: grid; gap: var(--s-4); overflow-y: auto; padding: var(--s-5); }
 .card-close { position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-2); background: var(--surface); }
 .card h2 { padding-inline-end: var(--s-6); font: var(--fw-regular) var(--fs-title)/var(--leading-tight) var(--font-pixel); }
-.card .clear-title { font-size: var(--fs-h2); }
 .from { display: flex; align-items: flex-start; gap: var(--s-3); }
 .bubble { font: var(--type-lead); }
 .bubble small { display: block; font: var(--type-label); color: var(--text-soft); }
@@ -678,46 +677,72 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* Mia's note scrolls under its own Start button, so the way in is never cut off. */
 .card-foot { position: sticky; inset-block-end: calc(var(--s-5) * -1); margin-block-end: calc(var(--s-5) * -1); padding-block: var(--s-3) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
 
-/* stage clear: a full-screen moment in the bar colours, the same in both themes (owner reference 2026-12-06).
-   One thing per row: level, title, stars, reward, one real-world line, what next. */
-.stage-clear { inline-size: 100%; max-inline-size: none; block-size: 100dvh; max-block-size: none; margin: 0; padding: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--bar-text);
-  background: radial-gradient(var(--bar-line) var(--line), transparent 0) 0 0 / var(--s-5) var(--s-5), var(--bar-bg); }
-.stage-clear[open] { display: grid; place-items: center; }
-.stage-clear::backdrop { background: var(--bar-bg); }
-.stage-clear .card-body { justify-items: center; gap: var(--s-5); inline-size: min(var(--card-w), calc(100% - var(--s-6))); padding: var(--s-7) 0 max(var(--s-7), env(safe-area-inset-bottom)); overflow: visible; text-align: center; }
-.stage-clear .card-close { position: fixed; inset-block-start: max(var(--s-3), env(safe-area-inset-top)); inset-inline-end: var(--s-3); background: var(--bar-hover); color: var(--bar-text); }
-.stage-clear :focus-visible { outline-color: var(--tip-solid); }
-.clear-level { font: var(--fw-regular) var(--fs-stat)/1 var(--font-pixel); color: var(--bar-soft); text-transform: uppercase; }
-.stage-clear .clear-title { margin-block-start: calc(var(--s-4) * -1); font: var(--fw-regular) var(--fs-display)/1 var(--font-pixel); color: var(--tip-solid); text-transform: uppercase; text-wrap: balance; }
-.clear-stars .stars { gap: var(--s-3); }
-.clear-stars .star { inline-size: var(--s-8); block-size: var(--s-8); fill: var(--bar-hover); stroke: none; }
-.clear-stars .star.is-on { fill: var(--tip-solid); }
-.clear-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
-.clear-chips li { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--btn-h); padding-inline: var(--s-4); border-radius: var(--r-ctl); background: var(--bar-hover); font-size: var(--fs-ui); font-weight: var(--fw-bold); }
-.clear-chips .is-xp { color: var(--tip-solid); font: var(--fw-regular) var(--fs-stat)/1 var(--font-pixel); }
-.clear-chips .icon { inline-size: var(--icon); block-size: var(--icon); color: var(--tip-solid); }
-/* The one card. It opens, so it carries a (dark) sticker shadow: F11, pressable things only. */
-.clear-real { inline-size: 100%; text-align: start; }
-.clear-real summary { display: grid; gap: var(--s-1); padding: var(--s-4) var(--s-5); border-radius: var(--r-small); background: var(--bg); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--bar-hover); cursor: pointer; list-style: none; }
+/* stage clear: a ticket over the dimmed level (owner 2026-12-10). The dialog is the whole screen, so the punch
+   holes can sit on the ticket's edge and a tall ticket scrolls with the page. Motion plays once; its durations are 0 under reduced motion. */
+.stage-clear { inline-size: 100%; max-inline-size: none; block-size: 100dvh; max-block-size: none; margin: 0; padding: var(--s-4); border: 0; background: transparent; color: var(--text); overflow: hidden auto; overscroll-behavior: contain; }
+.stage-clear[open] { display: grid; grid-template-columns: minmax(0, var(--card-w)); place-content: safe center; }
+.stage-clear::backdrop { background: var(--veil); }
+.stage-clear .card-body { grid-area: 1 / 1; gap: 0; padding: 0; overflow: visible; text-align: center; animation: slip-drop var(--d-move) var(--ease-pop) both; }
+/* The paper is drawn by its parts so the holes at the tear line are real; the shadow is a filter that follows them. */
+.slip { filter: drop-shadow(var(--sticker) var(--sticker) 0 var(--sticker-shadow)); }
+.slip > * { border-inline: var(--line-2) solid var(--sticker-line); background-color: var(--surface); }
+.stage-clear .card-close { grid-area: 1 / 1; position: relative; z-index: 1; align-self: start; justify-self: end; inset: auto; margin: var(--s-2) var(--s-2) 0 0; background: transparent; color: var(--on-ticket-band); animation: slip-drop var(--d-move) var(--ease-pop) both; }
+.slip-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-2)); padding-inline: var(--s-5) var(--s-8); border-block: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel) var(--r-panel) 0 0; background-color: var(--ticket-band); color: var(--on-ticket-band); font: var(--type-label); text-align: start; }
+/* a quiet dotted field behind the win */
+.slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5); background-image: radial-gradient(var(--border-strong) var(--line), transparent 0); background-position: 50% 0; background-size: var(--s-4) var(--s-4); }
+/* the same title as every other card over a level */
+.clear-title { font: var(--fw-regular) var(--fs-title)/var(--leading-tight) var(--font-pixel); }
+.clear-stars .stars { justify-content: center; align-items: flex-end; gap: var(--s-3); }
+.clear-stars .star { inline-size: var(--badge); block-size: var(--badge); fill: var(--surface-2); stroke: none; animation: slip-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
+.clear-stars .star.is-on { fill: var(--tip-solid); stroke: none; }
+/* the middle star stands taller, as on an arcade score screen */
+.clear-stars .star:nth-of-type(2) { inline-size: var(--s-7); block-size: var(--s-7); margin-block-end: var(--s-2); animation-delay: calc(var(--d-base) + var(--d-quick)); }
+.clear-stars .star:nth-of-type(3) { animation-delay: calc(var(--d-base) + var(--d-quick) * 2); }
+.clear-paid { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-block-size: var(--btn-h); padding: var(--s-3) var(--s-5); border-radius: var(--r-ctl); background: var(--bar-bg); color: var(--bar-text); font: var(--type-ui); animation: slip-rise var(--d-base) var(--ease-out) var(--d-slow) both; }
+.clear-paid b { font: var(--type-stat); color: var(--tip-solid); font-variant-numeric: tabular-nums; }
+/* The tear line, with a punch hole cut out of each end: half from the part above, half from the part below.
+   The pseudo-elements draw the rim around each cut, just outside what the mask removes. */
+.slip-head { mask: radial-gradient(circle at 0 100%, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.clear-real { position: relative; padding: var(--s-5) var(--s-5) 0; text-align: start; mask: radial-gradient(circle at 0 0, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.slip-head::before, .slip-head::after, .clear-real::before, .clear-real::after { content: ""; position: absolute; inline-size: calc(var(--s-3) + var(--line-2)); block-size: calc(var(--s-3) + var(--line-2)); border: 0 solid var(--sticker-line); }
+.slip-head::before, .slip-head::after { inset-block-end: 0; }
+.clear-real::before, .clear-real::after { inset-block-start: 0; }
+.slip-head::before, .clear-real::before { inset-inline-start: calc(var(--line-2) * -1); border-inline-end-width: var(--line-2); }
+.slip-head::after, .clear-real::after { inset-inline-end: calc(var(--line-2) * -1); border-inline-start-width: var(--line-2); }
+.slip-head::before { border-block-start-width: var(--line-2); border-start-end-radius: 100%; }
+.slip-head::after { border-block-start-width: var(--line-2); border-start-start-radius: 100%; }
+.clear-real::before { border-block-end-width: var(--line-2); border-end-end-radius: 100%; }
+.clear-real::after { border-block-end-width: var(--line-2); border-end-start-radius: 100%; }
+.clear-tear { position: absolute; inset-block-start: 0; inset-inline: var(--s-5); border-block-start: var(--line-2) dashed var(--border-strong); }
+.clear-real > :not(.clear-tear), .clear-actions > * { animation: slip-rise var(--d-base) var(--ease-out) calc(var(--d-slow) + var(--d-quick)) both; }
+.clear-real h3 { margin-block-end: var(--s-3); font: var(--type-card); }
+.clear-real p { font: var(--type-body); text-wrap: pretty; }
+.clear-real summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-block-size: var(--btn-h); margin-block-start: var(--s-4); border-block: var(--line) solid var(--border); font: var(--type-ui); cursor: pointer; list-style: none; }
 .clear-real summary::-webkit-details-marker { display: none; }
-.clear-real summary b { font-size: var(--fs-label); color: var(--act-text); text-transform: uppercase; }
-.clear-real summary span { font-size: var(--fs-large); font-weight: var(--fw-strong); line-height: var(--leading-tight); text-wrap: pretty; }
-.clear-real summary small { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--text-soft); text-decoration: underline; text-underline-offset: var(--s-1); }
-.clear-real[open] summary small { display: none; }
-.clear-real > p, .clear-real ol { margin-block-start: var(--s-3); padding-inline: var(--s-2); font-size: var(--fs-ui); line-height: var(--leading); color: var(--bar-text); }
-.clear-real ol { display: grid; gap: var(--s-2); padding-inline-start: var(--s-6); list-style: decimal; }
-.clear-real .clear-why { color: var(--bar-soft); }
-.clear-last { font-size: var(--fs-ui); color: var(--bar-soft); }
-.clear-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-4); }
-.stage-clear .sticker-btn { font: var(--fw-regular) var(--fs-stat)/1 var(--font-pixel); text-transform: uppercase; }
-.stage-clear .sticker-btn:not(.is-primary) { border-color: var(--bar-hover); background: var(--bar-hover); color: var(--bar-text); box-shadow: none; }
-.stage-clear .sticker-btn.is-primary { border-color: var(--act-edge); box-shadow: 0 var(--sticker) 0 var(--act-edge); }
+.clear-real summary .icon { transition: rotate var(--d-quick) var(--ease-out); }
+.clear-real details[open] summary .icon { rotate: 180deg; }
+.clear-real details > p { margin-block-start: var(--s-3); }
+.clear-real ol { display: grid; gap: var(--s-3); margin-block-start: var(--s-4); padding-inline-start: var(--s-5); list-style: decimal; font: var(--type-body); }
+.clear-actions { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-5) var(--s-5) var(--s-3); border-block-end: var(--line-2) solid var(--sticker-line); border-radius: 0 0 var(--r-panel) var(--r-panel); }
+.clear-actions .button { font: var(--type-button); }
+.clear-actions .text-link { font: var(--type-ui); }
+.clear-last { font: var(--type-caption); color: var(--text-soft); }
+.burst { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.burst i { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--s-2); block-size: var(--s-2); background: var(--tip-solid); animation: slip-burst calc(var(--d-slow) * 2) var(--ease-out) var(--d-base) both; }
+.burst i:nth-child(4n + 2) { background: var(--act); }
+.burst i:nth-child(4n + 3) { background: var(--ok); }
+.burst i:nth-child(4n) { background: var(--info-text); }
+@keyframes slip-drop { from { opacity: 0; transform: translateY(calc(var(--s-9) * -2)) rotate(calc(var(--tilt) * 4)); } }
+@keyframes slip-stamp { from { opacity: 0; transform: scale(2.4) rotate(calc(var(--tilt) * 12)); } }
+@keyframes slip-rise { from { opacity: 0; transform: translateY(var(--s-3)); } }
+@keyframes slip-burst { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 @media (max-width: 40rem) {
-  .stage-clear .card-body { gap: var(--s-4); padding: var(--s-7) 0 var(--s-6); }
-  .stage-clear .clear-title { font-size: var(--fs-display-phone); }
-  .clear-stars .star { inline-size: var(--s-7); block-size: var(--s-7); }
-  .clear-actions { display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; }
+  .slip-band { padding-inline-start: var(--s-4); }
+  .slip-head { padding: var(--s-4); }
+  .clear-real { padding-inline: var(--s-4); }
+  .clear-actions { padding-inline: var(--s-4); }
 }
+@media (prefers-reduced-motion: reduce) { .burst { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .strip { padding-inline: var(--gutter); }
@@ -736,8 +761,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .lv.is-next:hover { box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
-  .stage-clear .sticker-btn.is-primary:hover { box-shadow: 0 calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
-  .stage-clear .sticker-btn:not(.is-primary):hover { box-shadow: none; }
   .term-tab:not(:has(input:checked)):hover { color: var(--term-text); }
   .value:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   /* the art reacts: the picture hops on a card under the pointer */
