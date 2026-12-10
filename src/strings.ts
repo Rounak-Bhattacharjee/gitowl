@@ -333,6 +333,25 @@ export const strings = {
     status: (passed: boolean, stars: number, started: boolean) =>
       passed ? `${stars} ${stars === 1 ? 'star' : 'stars'}` : started ? 'in progress' : 'not started',
   },
+  menu: {
+    title: 'Menu',
+    close: 'Close menu',
+  },
+  peek: {
+    open: 'Show the picture',
+    close: 'Close the picture',
+    label: 'Picture',
+    repo: (changed: number, staged: number, head: string) => `${changed} changed · ${staged} staged · ${head}`,
+    folder: 'Your folders',
+  },
+  keys: {
+    label: 'Terminal keys',
+    tab: 'Tab',
+    up: 'Previous command',
+    down: 'Next command',
+    stop: 'Ctrl+C',
+    clear: 'Clear',
+  },
   levelList: {
     title: 'Levels',
     close: 'Close',

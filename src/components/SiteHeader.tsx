@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Menu } from './Menu'
 import { SkipLink } from './SkipLink'
 
 export const FAQ_ROUTE = '#/learn/faq'
@@ -115,6 +116,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
               {action.label}
             </button>
           )}
+          <Menu theme={theme} onTheme={onTheme} logbookHref={logbookHref} page={page === 'learn' || page === 'logbook' ? page : undefined} action={action} />
         </div>
         {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
         <nav className="home-subnav" aria-label={text.nav}>

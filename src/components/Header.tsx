@@ -1,5 +1,6 @@
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Menu } from './Menu'
 import { BarStats, HelpLink } from './SiteHeader'
 import { SkipLink } from './SkipLink'
 
@@ -55,6 +56,7 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
         <div className="home-hud hud">
           <BarStats progress={{ xp, streak }} theme={theme} onTheme={onTheme} />
           <HelpLink />
+          <Menu theme={theme} onTheme={onTheme} logbookHref={logbookHref} />
         </div>
       </header>
     </>

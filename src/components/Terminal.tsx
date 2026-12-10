@@ -81,6 +81,20 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     onEnter()
   }
 
+  const finish = (at: number) => {
+    const result = complete(session.shell, session.input, at)
+    if (result.choices.length) setChoices(result.choices)
+    else type(setInput(session, result.input), result.cursor)
+  }
+
+  const keys = [
+    { label: strings.keys.tab, run: () => finish(input.current?.selectionStart ?? session.input.length) },
+    { label: '↑', name: strings.keys.up, run: () => type(historyUp(session)) },
+    { label: '↓', name: strings.keys.down, run: () => type(historyDown(session)) },
+    { label: strings.keys.stop, run: () => type(cancel(session)) },
+    { label: strings.keys.clear, run: () => onSession(clearScreen(session)) },
+  ]
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const field = event.currentTarget
     const ctrl = event.ctrlKey || event.metaKey
@@ -96,9 +110,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     } else if (event.key === 'Tab' && !event.shiftKey && !ctrl && !event.altKey && session.input.trim()) {
       // Tab completes; on an empty line it moves focus as usual, so keyboard players are never trapped.
       event.preventDefault()
-      const result = complete(session.shell, session.input, field.selectionStart ?? session.input.length)
-      if (result.choices.length) setChoices(result.choices)
-      else type(setInput(session, result.input), result.cursor)
+      finish(field.selectionStart ?? session.input.length)
     } else if (event.key === 'Tab' && !event.shiftKey && !ctrl && !event.altKey && !hint && chips.length) {
       // On an empty line Tab steps into the command toolbox below.
       event.preventDefault()
@@ -241,6 +253,14 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           </kbd>
         </div>
       )}
+      <div className="term-keys" role="group" aria-label={strings.keys.label}>
+        {keys.map((key) => (
+          // Keeping focus on the line keeps the keyboard up.
+          <button type="button" key={key.label} aria-label={key.name} onPointerDown={(event) => event.preventDefault()} onClick={key.run}>
+            {key.label}
+          </button>
+        ))}
+      </div>
       <p className="sr-only" aria-live="polite">
         {choices.length ? text.choices(choices) : said}
       </p>

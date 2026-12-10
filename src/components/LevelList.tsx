@@ -47,7 +47,7 @@ export function LevelList({ levels, current, records, onPick, onClose }: Props &
   const chapters = [...new Set(levels.map((level) => level.chapter))]
   const passedIn = (list: readonly Level[]) => list.filter((level) => records[level.id]?.passed).length
   return (
-    <Dialog label={text.title} closeLabel={text.close} onClose={onClose} className="card level-list">
+    <Dialog label={text.title} closeLabel={text.close} onClose={onClose} className="card level-list" back>
       <h2>{text.title}</h2>
       {chapters.map((chapter) => {
         const inChapter = levels.filter((level) => level.chapter === chapter)

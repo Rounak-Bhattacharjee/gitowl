@@ -13,10 +13,12 @@ import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
-import { Tabs } from './components/Tabs'
 import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
+import { useAppHeight } from './hooks/useAppHeight'
+import { useBackClose } from './hooks/useBackClose'
+import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
 import { attemptsBefore, failCheck, load, nextLevel, passLevel, record, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
@@ -36,6 +38,7 @@ export function App() {
   const [progress, setProgress] = useState<Progress>(() => load())
   const [route, setRoute] = useState(() => location.hash)
   const lastRoute = useRef(route)
+  useAppHeight()
   const theme: Theme = progress.theme ?? 'light'
   const shell: ShellId = progress.shell ?? detectShell(navigator.userAgent)
   const logbookHash = /^#\/logbook(?:\/(\d+))?$/.exec(route)
@@ -108,7 +111,12 @@ export function App() {
   }, [])
   useEffect(() => {
     const returning = lastRoute.current.replace('#/logbook/', '#/level/') === route && lastRoute.current !== route
-    if (returning) document.getElementById('level-logbook')?.focus({ preventScroll: true })
+    if (returning) {
+      // On a phone the link lives in the menu, so focus goes to the menu button.
+      const link = document.getElementById('level-logbook')
+      const target = link?.getClientRects().length ? link : document.querySelector<HTMLElement>('.level-bar .menu-button')
+      target?.focus({ preventScroll: true })
+    }
     if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
     if (!logbook && !learn) liveLevel.current = playIndex
     if (landing.current !== undefined) {
@@ -313,6 +321,21 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     setPane('terminal')
   }
 
+  const picture = pane === 'picture'
+  const closePicture = useBackClose(picture, () => setPane('terminal'))
+  const swipePicture = useSwipeDown(closePicture)
+  // Focus follows the sheet in, and back to the row that opened it.
+  const pictureClose = useRef<HTMLButtonElement>(null)
+  const peekButton = useRef<HTMLButtonElement>(null)
+  const wasPicture = useRef(false)
+  useEffect(() => {
+    if (picture) pictureClose.current?.focus({ preventScroll: true })
+    else if (wasPicture.current) peekButton.current?.focus({ preventScroll: true })
+    wasPicture.current = picture
+    document.querySelector('.panes > .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.('(max-width: 40rem)').matches)
+  }, [picture])
+  const peek = view.kind === 'repo' ? strings.peek.repo(view.working.filter((file) => file.kind !== 'clean').length, view.staged.length, view.head) : strings.peek.folder
+
   // The level list hands focus back to whatever opened it.
   const opener = useRef<HTMLElement>(null)
   const openLevels = (from: HTMLElement) => {
@@ -348,6 +371,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       if (event.key !== 'Escape' || card || event.defaultPrevented) return
       if (stage.checked) keepGoing()
       else if (hintShowing) closeHint()
+      else if (picture) closePicture()
       else if (full) setFull(false)
     }
     window.addEventListener('keydown', onKey)
@@ -355,7 +379,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   })
 
   const fullLabel = full ? strings.terminal.exitFull : strings.terminal.full
-  // In the terminal's title strip on a wide screen, beside the Terminal / Picture switch on a phone.
+  // In the terminal's title strip on a wide screen, in the picture's peek row on a phone.
   const tools = (
     <div className="term-tools">
       <button type="button" className="tool hit" aria-label={fullLabel} title={fullLabel} onClick={() => setFull(!full)}>
@@ -370,22 +394,22 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   return (
     <div className={full ? 'app is-full' : 'app'}>
       <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
-      <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} level={level.id} onLevels={openLevels} />
+      <Mission
+        title={title}
+        brief={level.report}
+        pills={pills}
+        onNote={() => setCard('note')}
+        level={level.id}
+        onLevels={openLevels}
+        onHint={() => (hintShowing ? closeHint() : openHint(false))}
+        onCheck={() => {
+          // Put the keyboard away so the result can be read.
+          ;(document.activeElement as HTMLElement | null)?.blur()
+          checkIt()
+        }}
+      />
       <main className={`work show-${pane}`}>
-        <div className="pane-switch">
-          <Tabs
-            label={strings.panes.label}
-            tabs={[
-              { id: 'terminal', text: strings.panes.terminal, icon: 'term' },
-              { id: 'picture', text: strings.panes.picture, icon: 'repo' },
-            ]}
-            selected={pane}
-            prefix="pane"
-            onSelect={setPane}
-          />
-          {tools}
-        </div>
-        <div id="pane-panel" className="panes">
+        <div className="panes">
           <Terminal
             session={stage.session}
             said={stage.said}
@@ -401,16 +425,36 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
           />
-          <Visual
-            view={view}
-            summary={repoSummary(view)}
-            selected={selected}
-            onSelect={setPicked}
-            focus={hintShowing ? hintFocus(stage) : undefined}
-            fresh={stage.fresh}
-            ran={stage.ran}
-            changed={stage.changed}
-          />
+          <div className="picture">
+            {/* Phone: the picture is a sheet over the terminal, with its own head. */}
+            <div className="picture-head" {...swipePicture}>
+              <span className="grab" aria-hidden="true" />
+              <b>{strings.peek.label}</b>
+              <button ref={pictureClose} type="button" className="icon-button" aria-label={strings.peek.close} onClick={closePicture}>
+                <Icon name="x" />
+              </button>
+            </div>
+            <Visual
+              view={view}
+              summary={repoSummary(view)}
+              selected={selected}
+              onSelect={setPicked}
+              focus={hintShowing ? hintFocus(stage) : undefined}
+              fresh={stage.fresh}
+              ran={stage.ran}
+              changed={stage.changed}
+            />
+          </div>
+        </div>
+        <div className="peek">
+          <button ref={peekButton} type="button" className="peek-open" aria-expanded={picture} aria-label={`${strings.peek.label}: ${peek}. ${strings.peek.open}`} onClick={() => setPane('picture')}>
+            <span>
+              <b>{strings.peek.label}</b>
+              <small>{peek}</small>
+            </span>
+            <Icon name="down" />
+          </button>
+          {tools}
         </div>
       </main>
       <ActionBar

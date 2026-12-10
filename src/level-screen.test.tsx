@@ -77,7 +77,7 @@ describe('level note', () => {
 
 describe('mission band', () => {
   const band = renderToStaticMarkup(
-    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} level={1} onLevels={noop} />,
+    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} level={1} onLevels={noop} onHint={noop} onCheck={noop} />,
   )
   it('puts Mia’s note in the title row and the story under it', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)

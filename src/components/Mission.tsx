@@ -2,10 +2,10 @@ import type { PillRow } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
-type Props = { title: string; brief: string; pills: readonly PillRow[]; onNote: () => void; level: number; onLevels: (opener: HTMLElement) => void }
+type Props = { title: string; brief: string; pills: readonly PillRow[]; onNote: () => void; level: number; onLevels: (opener: HTMLElement) => void; onHint: () => void; onCheck: () => void }
 
 /** The level's title with Mia's note beside it, her one-line story, and what counts as done. */
-export function Mission({ title, brief, pills, onNote, level, onLevels }: Props) {
+export function Mission({ title, brief, pills, onNote, level, onLevels, onHint, onCheck }: Props) {
   const text = strings.mission
   return (
     <section className="mission" aria-labelledby="mission-title">
@@ -20,6 +20,13 @@ export function Mission({ title, brief, pills, onNote, level, onLevels }: Props)
           <button type="button" className="note-button level-open hit" aria-haspopup="dialog" aria-label={strings.levelList.open(level)} onClick={(event) => onLevels(event.currentTarget)}>
             {strings.levelList.button(level)}
             <Icon name="down" />
+          </button>
+          {/* Touch, while typing: the bar below is under the keyboard. Pressing these keeps the keyboard up. */}
+          <button type="button" className="note-button typing-only" onPointerDown={(event) => event.preventDefault()} onClick={onHint}>
+            {strings.bar.hint}
+          </button>
+          <button type="button" className="note-button typing-only is-primary" onPointerDown={(event) => event.preventDefault()} onClick={onCheck}>
+            {strings.bar.check}
           </button>
         </div>
         {/* The story: who and what happened. What to do lives in Done when. */}
