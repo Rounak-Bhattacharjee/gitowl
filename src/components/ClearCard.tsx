@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from 'react'
 import { starsFor } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
@@ -21,54 +22,94 @@ type Props = {
   onLogbook?: () => void
 }
 
-/** Stage clear: one thing per row. The win, the reward, one real-world line, then what next.
- *  Do it for real is the one card on the screen (the homepage promises it); its steps open with a tap. */
+/** One burst of pixel squares: a ring around the middle of the screen. */
+const BITS = Array.from({ length: 28 }, (_, index) => {
+  const angle = (index / 28) * Math.PI * 2
+  const far = 220 + (index % 5) * 50
+  return {
+    '--x': `${Math.round(Math.cos(angle) * far)}px`,
+    '--y': `${Math.round(Math.sin(angle) * far) - 60}px`,
+    '--r': `${index % 2 ? 180 : -180}deg`,
+  } as CSSProperties
+})
+
+/** The XP climbs from 0 once its row is in. Reduced motion, and the first render, show the total. */
+function useCountUp(total: number) {
+  const [shown, setShown] = useState(total)
+  useEffect(() => {
+    if (!total || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setShown(0)
+    let tick: number | undefined
+    const wait = window.setTimeout(() => {
+      tick = window.setInterval(() => setShown((now) => Math.min(total, now + 5)), 25)
+    }, 800)
+    return () => {
+      window.clearTimeout(wait)
+      window.clearInterval(tick)
+    }
+  }, [total])
+  return shown
+}
+
+/** Stage clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
 export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
   const text = strings.result
   const stars = starsFor(hints)
+  const xp = useCountUp(earned)
   return (
     <Dialog label={text.heading} closeLabel={text.close} onClose={onClose} className="stage-clear">
-      <p className="clear-level">{text.level(id, title)}</p>
-      <h2 className="clear-title">{text.heading}</h2>
-      <p className="clear-stars">
-        <Stars count={stars} />
-      </p>
-      <ul className="clear-chips">
-        <li className="is-xp">
-          <Icon name="coin" />
-          {text.xp(earned)}
-        </li>
-        <li>{text.hints(hints)}</li>
-      </ul>
-      <details className="clear-real">
-        <summary>
-          <b>{text.realSummary}</b>
-          <span>{takeaway}</span>
-          <small>{text.realSteps(steps.length)}</small>
-        </summary>
-        <p className="clear-why">{debrief}</p>
-        <p>{text.realBody}</p>
-        <ol>
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </details>
-      {!onNext && <p className="clear-last">{text.last}</p>}
-      <div className="clear-actions">
-        {onNext && (
-          <button type="button" className="sticker-btn is-primary is-big" data-autofocus onClick={onNext}>
-            {text.next}
+      {/* The paper: one wrapper, so its shadow follows the punched holes. */}
+      <div className="slip">
+        <p className="slip-band">{text.level(id, title)}</p>
+        <div className="slip-head">
+          <h2 className="clear-title">{text.heading}</h2>
+          <p className="clear-stars">
+            <Stars count={stars} />
+          </p>
+          <p className="clear-paid">
+            <span>{text.hints(hints)}</span>
+            <b>{text.xp(xp)}</b>
+          </p>
+        </div>
+        <div className="clear-real">
+          <span className="clear-tear" aria-hidden="true" />
+          <h3>{text.realSummary}</h3>
+          <p>{takeaway}</p>
+          <details>
+            <summary>
+              {text.realSteps(steps.length)}
+              <Icon name="down" />
+            </summary>
+            <p>{debrief}</p>
+            <p>{text.realBody}</p>
+            <ol>
+              {steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </details>
+        </div>
+        <div className="clear-actions">
+          {!onNext && <p className="clear-last">{text.last}</p>}
+          {onNext && (
+            <button type="button" className="button primary wide" data-autofocus onClick={onNext}>
+              {text.next}
+            </button>
+          )}
+          {onLogbook && (
+            <button type="button" className="button primary wide" data-autofocus onClick={onLogbook}>
+              {strings.logbook.title}
+            </button>
+          )}
+          <button type="button" className="text-link" data-autofocus={onNext || onLogbook ? undefined : true} onClick={onReplay}>
+            {stars < 3 ? text.retry : text.replay}
           </button>
-        )}
-        {onLogbook && (
-          <button type="button" className="sticker-btn is-primary is-big" data-autofocus onClick={onLogbook}>
-            {strings.logbook.title}
-          </button>
-        )}
-        <button type="button" className="sticker-btn is-big" data-autofocus={onNext || onLogbook ? undefined : true} onClick={onReplay}>
-          {stars < 3 ? text.retry : text.replay}
-        </button>
+        </div>
+      </div>
+      <div className="burst" aria-hidden="true">
+        {BITS.map((style, index) => (
+          <i key={index} style={style} />
+        ))}
       </div>
     </Dialog>
   )

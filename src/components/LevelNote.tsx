@@ -3,10 +3,21 @@ import { strings } from '../strings'
 import { ConceptCard } from './ConceptCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { Stars } from './Stars'
 
 /** Mia's note, as the level opens: the ask, the idea behind it, and what counts as done. */
-export function LevelNote({ level, title, attempt, onClose }: { level: Level; title: string; attempt?: number; onClose: () => void }) {
+type Props = {
+  level: Level
+  title: string
+  attempt?: number
+  /** Best stars, when the level was already passed on arrival: the card says so instead of counting attempts. */
+  passedStars?: number
+  onClose: () => void
+}
+
+export function LevelNote({ level, title, attempt, passedStars, onClose }: Props) {
   const text = strings.note
+  const passed = passedStars !== undefined
   const groups = [
     { heading: text.goals, rows: level.goals.filter((goal) => !goal.keep) },
     { heading: text.keep, rows: level.goals.filter((goal) => goal.keep) },
@@ -17,9 +28,17 @@ export function LevelNote({ level, title, attempt, onClose }: { level: Level; ti
       <p className="note-band">
         <span>{text.band(level.id)}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
-        {attempt && <span>{text.attempt(attempt)}</span>}
+        {!passed && attempt && <span>{text.attempt(attempt)}</span>}
       </p>
-      <h2>{title}</h2>
+      <div className="note-title">
+        <h2>{title}</h2>
+        {passed && (
+          <p className="note-passed">
+            <span className="sr-only">{text.passed}</span>
+            <Stars count={passedStars} />
+          </p>
+        )}
+      </div>
       <div className="from">
         <div className="bubble">
           <small>{text.from}</small>
@@ -52,8 +71,8 @@ export function LevelNote({ level, title, attempt, onClose }: { level: Level; ti
       )}
       <div className="card-foot">
         <button type="button" className="button primary wide" autoFocus onClick={onClose}>
-          {attempt && <Icon name="reset" />}
-          {attempt ? text.startAgain : text.start}
+          {!passed && attempt && <Icon name="reset" />}
+          {passed ? text.playAgain : attempt ? text.startAgain : text.start}
         </button>
       </div>
     </Dialog>

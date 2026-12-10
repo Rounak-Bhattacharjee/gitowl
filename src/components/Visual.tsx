@@ -180,13 +180,6 @@ export function Visual({ view, summary, selected, onSelect, focus, fresh, ran, c
       </h2>
       <div className="visual-bar">
         <Tabs label={text.tabsLabel} tabs={tabs} selected={selected} prefix="view" onSelect={onSelect} />
-        {view.kind === 'repo' && (
-          <span className="branch" title={text.branch(view.head)}>
-            <Icon name="branch" />
-            <span className="sr-only">{text.branch(view.head)}</span>
-            <span aria-hidden="true">{view.head}</span>
-          </span>
-        )}
       </div>
       {/* Focusable, so keyboard players can scroll a long picture. */}
       <div id="view-panel" className="view" role="tabpanel" aria-labelledby={`view-${selected}`} tabIndex={0}>
@@ -221,6 +214,14 @@ export function Visual({ view, summary, selected, onSelect, focus, fresh, ran, c
             </>
           )}
         </span>
+        {/* Down here, so the tabs above keep the same size on every level. */}
+        {view.kind === 'repo' && (
+          <span className="branch" title={text.branch(view.head)}>
+            <Icon name="branch" />
+            <span className="sr-only">{text.branch(view.head)}</span>
+            <span aria-hidden="true">{view.head}</span>
+          </span>
+        )}
       </p>
     </section>
   )

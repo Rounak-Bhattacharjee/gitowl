@@ -105,6 +105,30 @@ export function App() {
   const fromLevel = suffix === '/8'
   const fromLogbook = suffix === '/logbook'
 
+  // Setup is laid out like a level: full height, its own header and action bar, no footer.
+  if (setupStep) {
+    return (
+      <Starter
+        key={suffix}
+        shell={shell}
+        github={setupStep === 'github'}
+        settings={fromLogbook && setupStep === 'terminal'}
+        terminalHref={fromLogbook ? undefined : `#/setup/terminal${suffix}`}
+        githubHref={`#/setup/github${suffix}`}
+        exitHref={fromLogbook ? '#/logbook' : fromLevel ? '#/level/8' : '#/level/1'}
+        exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel : strings.starter.start}
+        fromLevel={fromLevel}
+        xp={progress.xp}
+        streak={progress.streak}
+        theme={theme}
+        level={playLevel}
+        onTheme={toggleTheme}
+        onShell={onShell}
+        onDone={() => setProgress((old) => ({ ...old, setupDone: true }))}
+      />
+    )
+  }
+
   return (
     <>
       {shown !== undefined && (
@@ -112,40 +136,26 @@ export function App() {
           <Play key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
         </div>
       )}
-      {(logbook || learn || setupStep) && (
+      {(logbook || learn) && (
         <div className="home-wrap">
-          <SiteHeader page={logbook ? 'logbook' : learn ? 'learn' : 'setup'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={setupStep ? undefined : barAction} stuckLevel={playLevel} />
+          <SiteHeader page={logbook ? 'logbook' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={barAction} stuckLevel={playLevel} />
         </div>
       )}
-      {(logbook || learn || setupStep) && (
+      {(logbook || learn) && (
         // The Logbook's dark report band sits inside main, full bleed, as the homepage ending does.
         <main>
-          <div className={logbook || learn ? 'home-wrap extra-page lb-page' : 'home-wrap extra-page'}>
+          <div className="home-wrap extra-page lb-page">
             {learn ? (
               <Learn shell={shell} />
-            ) : logbook ? (
-              <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             ) : (
-              <Starter
-                key={suffix}
-                shell={shell}
-                github={setupStep === 'github'}
-                settings={fromLogbook && setupStep === 'terminal'}
-                terminalHref={fromLogbook ? undefined : `#/setup/terminal${suffix}`}
-                githubHref={`#/setup/github${suffix}`}
-                exitHref={fromLogbook ? '#/logbook' : fromLevel ? '#/level/8' : '#/level/1'}
-                exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel : strings.starter.start}
-                fromLevel={fromLevel}
-                onShell={onShell}
-                onDone={() => setProgress((old) => ({ ...old, setupDone: true }))}
-              />
+              <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             )}
           </div>
           {logbook && <LogbookEnd progress={progress} />}
           {learn && <LearnEnd shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />}
         </main>
       )}
-      {(logbook || learn || setupStep) && <SiteFooter stuckLevel={playLevel} />}
+      {(logbook || learn) && <SiteFooter stuckLevel={playLevel} />}
     </>
   )
 }
@@ -165,6 +175,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
   // The terminal and files are not saved, so coming back is a new attempt, and the note says which.
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
+  // A level passed before this visit says so on its note. Passing it just now does not change the note.
+  const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
   // Every level opens with Mia's note.
   const [card, setCard] = useState<'note' | 'clear' | 'levels' | undefined>('note')
   const [hintOpen, setHintOpen] = useState(false)
@@ -223,6 +235,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     setPicked(undefined)
     setCard(undefined)
     refocus()
+  }
+
+  // From Stage clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
+  const playAgain = () => {
+    restart()
+    setStage((old) => ({ ...old, hintsShown: 0 }))
   }
 
   const enter = () => {
@@ -356,7 +374,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         onReset={restart}
         onContinue={() => setCard('clear')}
       />
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} passedStars={passedStars} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {card === 'clear' && (
         <ClearCard
@@ -368,7 +386,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           hints={stage.hintsShown}
           earned={earned}
           onClose={closeCard}
-          onReplay={restart}
+          onReplay={playAgain}
           onNext={isLast ? undefined : () => pick(index + 1)}
           onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
         />
