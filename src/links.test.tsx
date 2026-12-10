@@ -22,3 +22,15 @@ describe('links off the homepage', () => {
     expect(renderToStaticMarkup(<SiteFooter logbookHref="#/logbook/5" />)).toContain('href="#/logbook/5"')
   })
 })
+
+describe('skip link', () => {
+  it('is on the site header and the level header', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <SiteHeader page="logbook" progress={{ xp: 0, streak: 0 }} theme="light" onTheme={() => {}} />
+        <Header id={1} xp={0} streak={0} theme="light" onTheme={() => {}} />
+      </>,
+    )
+    expect(html.match(/class="skip"/g)).toHaveLength(2)
+  })
+})

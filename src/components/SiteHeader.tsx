@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { SkipLink } from './SkipLink'
 
 export const FAQ_ROUTE = '#/learn/faq'
 
@@ -98,6 +99,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
   )
   return (
     <div className="home-wrap head-dock" data-away={away || undefined}>
+      <SkipLink />
       <header className="home-bar">
         <a className="home-logo" href="#/" aria-label={text.homeLabel} aria-current={home ? 'page' : undefined}>
           <img src="/logo-dark.svg" alt="" width={374} height={128} />

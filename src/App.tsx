@@ -47,6 +47,27 @@ export function App() {
   const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
+  // Each screen names its browser tab; the homepage is just the product.
+  const page = logbook ? strings.logbook.title : learn ? strings.learn.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
+  useEffect(() => {
+    document.title = page ? strings.home.tabTitle(page) : 'GitOwl'
+  }, [page])
+  // Esc puts away a step's name tip; it comes back with the next hover or focus.
+  useEffect(() => {
+    const root = document.documentElement
+    const hide = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') root.dataset.tipsOff = ''
+    }
+    const restore = () => delete root.dataset.tipsOff
+    window.addEventListener('keydown', hide, true)
+    document.addEventListener('pointerout', restore)
+    document.addEventListener('focusout', restore)
+    return () => {
+      window.removeEventListener('keydown', hide, true)
+      document.removeEventListener('pointerout', restore)
+      document.removeEventListener('focusout', restore)
+    }
+  }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     // The phone's status bar takes the page colour of the picked theme, read from the tokens.

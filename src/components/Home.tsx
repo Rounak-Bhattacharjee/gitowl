@@ -65,9 +65,6 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
 
   return (
     <div className="home">
-      <a className="skip" href="#main">
-        {text.skip}
-      </a>
       <SiteHeader
         page="home"
         progress={progress}

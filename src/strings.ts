@@ -217,6 +217,7 @@ export const strings = {
     count: (n: number) => new Intl.NumberFormat('en').format(n),
     short: (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n),
     skip: 'Skip to content',
+    tabTitle: (page: string) => `${page} · GitOwl`,
     homeLabel: 'GitOwl home',
     nav: 'Main',
     navLevels: 'Levels',

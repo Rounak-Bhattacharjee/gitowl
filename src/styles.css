@@ -1351,6 +1351,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* The level's name rises out of the step under the pointer or focus. */
 .step::before { content: attr(data-tip); position: absolute; inset-block-end: calc(100% + var(--s-2)); inset-inline-start: 50%; translate: -50% var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-small); background: var(--bar-bg); color: var(--bar-text); font: var(--type-label); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--d-quick) var(--ease-out), translate var(--d-quick) var(--ease-out); }
 .step:focus-visible::before { opacity: 1; translate: -50% 0; }
+:root[data-tips-off] .step::before { opacity: 0; }
 .step, .steps-all { transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .steps-all { display: inline-flex; align-items: center; gap: var(--s-1); block-size: var(--s-6); padding-inline: var(--s-2); border-radius: var(--r-chip); color: var(--text); font: var(--type-label); }
 .steps-all span { display: none; }

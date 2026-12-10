@@ -1,6 +1,7 @@
 import { strings } from '../strings'
 import { Icon } from './Icon'
 import { BarStats, HelpLink } from './SiteHeader'
+import { SkipLink } from './SkipLink'
 
 export const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
 
@@ -21,38 +22,41 @@ type Props = {
 /** The same bar as every other page. The level list lives in the bottom bar (beside the title on a phone). */
 export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logbook/${id}` }: Props) {
   return (
-    <header className="home-bar level-bar">
-      <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
-        {/* The bar is dark in both themes, as on the homepage. */}
-        <img src="/logo-dark.svg" alt="" width={374} height={128} />
-      </a>
-      <nav className="home-nav" aria-label={strings.home.nav}>
-        <ul>
-          <li>
-            <a href="#path" aria-label={strings.home.navLevels} title={strings.home.navLevels}>
-              <Icon name="levels" className="nav-icon" />
-              <span className="nav-text">{strings.home.navLevels}</span>
-            </a>
-          </li>
-          {/* Words on a wide screen, icons when the bar is narrow. */}
-          <li>
-            <a href="#/learn" aria-label={strings.learn.title} title={strings.learn.title}>
-              <Icon name="learn" className="nav-icon" />
-              <span className="nav-text">{strings.learn.title}</span>
-            </a>
-          </li>
-          <li>
-            <a id="level-logbook" href={logbookHref} aria-label={strings.logbook.title} title={strings.logbook.title}>
-              <Icon name="book" className="nav-icon" />
-              <span className="nav-text">{strings.logbook.title}</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
-      <div className="home-hud hud">
-        <BarStats progress={{ xp, streak }} theme={theme} onTheme={onTheme} />
-        <HelpLink />
-      </div>
-    </header>
+    <>
+      <SkipLink />
+      <header className="home-bar level-bar">
+        <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
+          {/* The bar is dark in both themes, as on the homepage. */}
+          <img src="/logo-dark.svg" alt="" width={374} height={128} />
+        </a>
+        <nav className="home-nav" aria-label={strings.home.nav}>
+          <ul>
+            <li>
+              <a href="#path" aria-label={strings.home.navLevels} title={strings.home.navLevels}>
+                <Icon name="levels" className="nav-icon" />
+                <span className="nav-text">{strings.home.navLevels}</span>
+              </a>
+            </li>
+            {/* Words on a wide screen, icons when the bar is narrow. */}
+            <li>
+              <a href="#/learn" aria-label={strings.learn.title} title={strings.learn.title}>
+                <Icon name="learn" className="nav-icon" />
+                <span className="nav-text">{strings.learn.title}</span>
+              </a>
+            </li>
+            <li>
+              <a id="level-logbook" href={logbookHref} aria-label={strings.logbook.title} title={strings.logbook.title}>
+                <Icon name="book" className="nav-icon" />
+                <span className="nav-text">{strings.logbook.title}</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+        <div className="home-hud hud">
+          <BarStats progress={{ xp, streak }} theme={theme} onTheme={onTheme} />
+          <HelpLink />
+        </div>
+      </header>
+    </>
   )
 }

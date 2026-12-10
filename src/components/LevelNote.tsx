@@ -70,7 +70,7 @@ export function LevelNote({ level, title, attempt, passedStars, onClose }: Props
           ),
       )}
       <div className="card-foot">
-        <button type="button" className="button primary wide" autoFocus onClick={onClose}>
+        <button type="button" className="button primary wide" data-autofocus onClick={onClose}>
           {!passed && attempt && <Icon name="reset" />}
           {passed ? text.playAgain : attempt ? text.startAgain : text.start}
         </button>
