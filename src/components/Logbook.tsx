@@ -209,7 +209,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
         </div>
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
-          <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset}>
+          <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset} className="card is-ask">
             <h2>{text.resetTitle}</h2>
             <p>{text.resetAsk}</p>
             <div className="card-actions lb-confirm">

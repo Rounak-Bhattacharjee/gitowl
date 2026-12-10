@@ -31,7 +31,7 @@
   --r-panel: 14px; --r-ctl: 10px; --r-chip: 8px;
   --edge: 2px;           /* hard bottom edge on panels; buttons use 3px */
   --target-min: 44px; --btn-h: 48px;
-  --gutter: 32px; --gutter-phone: 12px; --gutter-edge: 16px;
+  --gutter: 32px; --gutter-phone: 12px; --gutter-edge: 20px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
 
   /* motion: transform and opacity only, once per action, nothing while typing */
@@ -145,9 +145,9 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
 }
-/* Phone and tablet (owner 2026-12-11): 40 / 28 / 20 / 16 / 13, page edge 16 (tablet 24), sections 48. */
+/* Phone and tablet (owner 2026-12-11): 40 / 28 / 20 / 16 / 13, page edge 20 (tablet 24), sections 64. */
 @media (max-width: 64rem) {
-  :root { --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 48px; --section-gap-phone: 48px; }
+  :root { --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 64px; --section-gap-phone: 64px; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   :root { --gutter-edge: 24px; --fs-display: 56px; }

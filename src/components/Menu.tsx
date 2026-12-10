@@ -1,20 +1,20 @@
 import { useRef, useState, type MouseEvent } from 'react'
-import type { Theme } from '../progress'
+import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 
 type Props = {
+  progress: Pick<Progress, 'xp' | 'streak'>
   theme: Theme
   onTheme: () => void
   logbookHref: string
   /** The page on screen, marked in the list. */
   page?: 'learn' | 'logbook'
-  action?: { label: string; ariaLabel?: string; onClick: () => void }
 }
 
-/** Phone and tablet: one button, and the same sheet of links on every page. */
-export function Menu({ theme, onTheme, logbookHref, page, action }: Props) {
+/** Phone and tablet: one button, and the same sheet on every page. No header: the pages as raised rows, then XP, streak, theme and close on one line. */
+export function Menu({ progress, theme, onTheme, logbookHref, page }: Props) {
   const [open, setOpen] = useState(false)
   const text = strings.menu
   const button = useRef<HTMLButtonElement>(null)
@@ -36,44 +36,41 @@ export function Menu({ theme, onTheme, logbookHref, page, action }: Props) {
     setOpen(false)
     location.replace(href)
   }
+  const themeLabel = theme === 'dark' ? strings.header.light : strings.header.dark
   return (
     <>
       <button ref={button} type="button" className="bar-icon menu-button" aria-label={text.title} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Icon name="levels" />
+        <Icon name="menu" />
       </button>
       {open && (
-        <Dialog label={text.title} closeLabel={text.close} onClose={close} className="card menu-sheet" back>
-          <h2>{text.title}</h2>
-          <nav aria-label={strings.home.nav}>
+        <Dialog label={text.title} closeLabel={text.close} onClose={close} className="card level-list menu-sheet" back>
+          {/* Opening lands on the list itself, so no row looks picked before you choose one. Tab goes to the first link. */}
+          <nav aria-label={strings.home.nav} tabIndex={-1} data-autofocus="">
             <ul>
               {links.map((link) => (
                 <li key={link.label}>
-                  <a className="menu-row" href={link.href} aria-current={link.here ? 'page' : undefined} onClick={(event) => go(event, link.href)}>
+                  <a className="menu-link" href={link.href} aria-current={link.here ? 'page' : undefined} onClick={(event) => go(event, link.href)}>
                     {link.label}
                   </a>
                 </li>
               ))}
-              <li>
-                <button type="button" className="menu-row" onClick={onTheme}>
-                  {theme === 'dark' ? strings.header.light : strings.header.dark}
-                  <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-                </button>
-              </li>
             </ul>
           </nav>
-          {action && (
-            <button
-              type="button"
-              className="button primary"
-              aria-label={action.ariaLabel}
-              onClick={() => {
-                setOpen(false)
-                action.onClick()
-              }}
-            >
-              {action.label}
+          <div className="level-total menu-total">
+            <p className="bar-stat is-xp">
+              <Icon name="coin" />
+              <span className="sr-only">{`${strings.header.xp} ${strings.home.count(progress.xp)}`}</span>
+              <span aria-hidden="true">{strings.home.short(progress.xp)}</span>
+            </p>
+            <p className="bar-stat is-streak">
+              <Icon name="fire" />
+              <span className="sr-only">{`${strings.header.streak} ${strings.home.count(progress.streak)}`}</span>
+              <span aria-hidden="true">{strings.home.short(progress.streak)}</span>
+            </p>
+            <button type="button" className="icon-button menu-theme" aria-label={themeLabel} title={themeLabel} onClick={onTheme}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
-          )}
+          </div>
         </Dialog>
       )}
     </>

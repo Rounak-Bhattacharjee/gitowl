@@ -8,6 +8,7 @@ import type { ShellId } from '../engine/types'
 import { where } from '../levels/setup'
 import { IN_SITE, SITE } from '../levels/story'
 import type { Theme } from '../progress'
+import { isNarrow } from '../hooks/useBackClose'
 import { strings } from '../strings'
 import { Header } from './Header'
 import { Icon } from './Icon'
@@ -91,8 +92,11 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
     setSession(next)
   }
 
+  const narrow = isNarrow()
+  const terminal = <Terminal key="terminal" session={session} said={said} chips={narrow && github && step < 3 ? [AUTH_COMMANDS[step as 0 | 1 | 2]] : []} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} />
+
   return (
-    <div className="app">
+    <div className="app is-setup">
       <Header id={level} xp={xp} streak={streak} theme={theme} onTheme={onTheme} logbookHref="#/logbook" />
       <section className="mission" aria-labelledby="setup-title">
         <div className="mission-copy">
@@ -116,8 +120,9 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
           />
         </div>
         <div id="pane-panel" className="panes">
-          <Terminal session={session} said={said} chips={[]} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} />
-          <section className="visual" aria-labelledby="setup-panel">
+          {/* Phone and tablet read top to bottom: the choice or the steps, then the terminal. Wide screens keep it first. */}
+          {!narrow && terminal}
+          <section key="panel" className="visual" aria-labelledby="setup-panel">
             <div className="view setup-view">
               {github ? (
                 <>
@@ -160,6 +165,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
               )}
             </div>
           </section>
+          {narrow && terminal}
         </div>
       </main>
       <footer className="bar setup-bar">

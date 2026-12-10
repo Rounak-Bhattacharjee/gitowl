@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { strings } from '../strings'
 import { REPO_URL } from './Header'
 import { FAQ_ROUTE } from './SiteHeader'
@@ -6,19 +5,8 @@ import { FAQ_ROUTE } from './SiteHeader'
 /** The one footer every page ends with. Levels leads to the homepage list from anywhere; How it works shows only there. */
 export function SiteFooter({ home = false, logbookHref = '#/logbook' }: { home?: boolean; logbookHref?: string }) {
   const text = strings.home
-  const foot = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (!foot.current || !window.IntersectionObserver) return
-    const root = document.documentElement
-    const watch = new IntersectionObserver(([entry]) => root.toggleAttribute('data-at-end', entry.isIntersecting))
-    watch.observe(foot.current)
-    return () => {
-      watch.disconnect()
-      root.removeAttribute('data-at-end')
-    }
-  }, [])
   return (
-    <footer ref={foot} className="home-end home-foot">
+    <footer className="home-end home-foot">
       <div className="home-wrap">
         <div className="foot-top">
           <div className="foot-brand">
