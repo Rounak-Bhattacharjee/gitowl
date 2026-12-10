@@ -422,11 +422,21 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .home-subnav { display: none; }
 /* The page you are on: bold and underlined, not a filled pill. */
 .home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { font-weight: var(--fw-bold); }
-/* nav links draw their underline in from the start; the current page keeps it */
-.home-nav a, .home-subnav a { position: relative; }
-.home-nav a::after, .home-subnav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--s-2); block-size: var(--line-2); background: currentColor; scale: 0 1; transform-origin: left; transition: scale var(--d-base) var(--ease-out); }
-.home-nav a:focus-visible::after, .home-subnav a:focus-visible::after, .home-nav a[aria-current="page"]::after, .home-subnav a[aria-current="page"]::after { scale: 1 1; }
+/* nav links draw their underline in from the start and let it out at the end; the current page keeps it */
+.home-nav a, .home-subnav a { position: relative; --line-start: left; --line-end: right; }
+.home-nav a:dir(rtl), .home-subnav a:dir(rtl) { --line-start: right; --line-end: left; }
+.home-nav a::after, .home-subnav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--s-2); block-size: var(--line-2); background: currentColor; scale: 0 1; transform-origin: var(--line-end); transition: scale var(--d-base) var(--ease-out); }
+.home-nav a:focus-visible::after, .home-subnav a:focus-visible::after, .home-nav a[aria-current="page"]::after, .home-subnav a[aria-current="page"]::after { scale: 1 1; transform-origin: var(--line-start); }
 @media (forced-colors: active) { .home-nav a::after, .home-subnav a::after { background: CanvasText; } }
+/* wide screens: the header slides away on the way down and returns on the way up; narrower ones wait for the phone pass */
+@media not all and (max-width: 64rem) {
+  /* the gap above is padding, so the bar floats with it when it returns instead of sitting on the edge */
+  .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: var(--s-5); pointer-events: none; transition: translate var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); }
+  .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
+  .head-dock[data-away]:not(:has(:focus-visible)) { translate: 0 -100%; opacity: 0; }
+  /* anchors and keyboard focus stop below the bar, never under it */
+  html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5) * 2); }
+}
 /* the logo, whatever its artwork becomes, wobbles and settles a little bigger and tilted */
 .home-logo img, .logo-link img { transition: scale var(--d-base) var(--ease-pop); }
 @keyframes wobble { 30% { rotate: calc(var(--logo-tilt) * 2); } 60% { rotate: calc(var(--logo-tilt) * -1); } }
@@ -769,7 +779,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* hover only where a mouse can hover; locked cards never lift */
 @media (hover: hover) and (pointer: fine) {
   .bar-icon:hover { background: var(--bar-hover); }
-  .home-nav a:hover::after, .home-subnav a:hover::after { scale: 1 1; }
+  .home-nav a:hover::after, .home-subnav a:hover::after { scale: 1 1; transform-origin: var(--line-start); }
   .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .lv.is-next:hover { box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--act-edge); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
@@ -1290,26 +1300,20 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .card .lb-message:empty { display: block; position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
 /* The level's bar is the site bar. */
-.stuck-link { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); padding-inline: var(--s-2); border-radius: var(--r-chip); color: var(--bar-text); font: var(--type-ui); text-decoration: none; white-space: nowrap; }
-.stuck-link .icon { display: none; inline-size: var(--icon); block-size: var(--icon); }
 .level-bar { position: relative; margin: var(--s-5) var(--page-edge) 0; }
 .level-bar .nav-icon { display: none; inline-size: var(--icon); block-size: var(--icon); }
 @media (hover: hover) {
-  .stuck-link:hover { background: var(--bar-hover); }
 }
 @media (max-width: 64rem) {
   .level-bar { display: flex; flex-wrap: nowrap; gap: var(--s-3); }
   .level-bar .home-nav { display: flex; }
   .level-bar .home-nav ul { flex-wrap: nowrap; }
   .level-bar .home-hud { margin-inline-start: auto; }
-  .level-bar .nav-text, .level-bar .stuck-link span, .level-bar .home-nav a::after { display: none; }
-  .level-bar .nav-icon, .level-bar .stuck-link .icon { display: block; }
+  .level-bar .nav-text, .level-bar .home-nav a::after { display: none; }
+  .level-bar .nav-icon { display: block; }
   .level-bar .home-nav a { justify-content: center; min-inline-size: var(--target-min); padding-inline: 0; }
 }
 @media (max-width: 40rem) {
-  .stuck-link { padding-inline: 0; }
-  .stuck-link span { display: none; }
-  .stuck-link .icon { display: block; }
   .level-bar { flex-wrap: nowrap; gap: var(--s-1); min-block-size: var(--header-h-phone); margin: var(--s-4) var(--s-4) 0; padding: var(--s-1) var(--s-2); }
   .level-bar .home-logo { display: none; }
   .level-bar .home-nav { display: flex; }
@@ -1321,7 +1325,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 }
 /* Phones: no room for Stuck? beside Play, and the page footer carries the same link. */
 @media (max-width: 30rem) {
-  .home-bar:not(.level-bar) .stuck-link { display: none; }
+  .home-bar:not(.level-bar) .help-link { display: none; }
 }
 @media (max-width: 64rem) {
   .level-bar .home-logo, .level-bar .home-nav { flex: none; }
@@ -1347,6 +1351,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* The level's name rises out of the step under the pointer or focus. */
 .step::before { content: attr(data-tip); position: absolute; inset-block-end: calc(100% + var(--s-2)); inset-inline-start: 50%; translate: -50% var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-small); background: var(--bar-bg); color: var(--bar-text); font: var(--type-label); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--d-quick) var(--ease-out), translate var(--d-quick) var(--ease-out); }
 .step:focus-visible::before { opacity: 1; translate: -50% 0; }
+:root[data-tips-off] .step::before { opacity: 0; }
 .step, .steps-all { transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .steps-all { display: inline-flex; align-items: center; gap: var(--s-1); block-size: var(--s-6); padding-inline: var(--s-2); border-radius: var(--r-chip); color: var(--text); font: var(--type-label); }
 .steps-all span { display: none; }

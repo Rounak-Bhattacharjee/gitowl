@@ -123,7 +123,8 @@ describe('level header and level list', () => {
     expect(html).toContain('1 of 8 done')
   })
 
-  it('puts only the level number in the Stuck? issue', () => {
-    expect(header('light')).toContain('issues/new?title=Stuck%20on%20level%203')
+  it('offers the FAQ from its "?" and no issue link', () => {
+    expect(header('light')).toContain('href="#/learn/faq"')
+    expect(header('light')).not.toContain('issues/new')
   })
 })

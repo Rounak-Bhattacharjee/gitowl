@@ -65,19 +65,13 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
 
   return (
     <div className="home">
-      <a className="skip" href="#main">
-        {text.skip}
-      </a>
-      <div className="home-wrap">
-        <SiteHeader
-          page="home"
-          progress={progress}
-          theme={theme}
-          onTheme={onTheme}
-          stuckLevel={playLevel}
-          action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playLevel), onClick: () => onStart(playLevel) }}
-        />
-      </div>
+      <SiteHeader
+        page="home"
+        progress={progress}
+        theme={theme}
+        onTheme={onTheme}
+        action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playLevel), onClick: () => onStart(playLevel) }}
+      />
       <main id="main" tabIndex={-1}>
         <div className="home-wrap">
           <section className="hero" aria-labelledby="hero-heading">
@@ -216,7 +210,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
           </div>
         </div>
       </main>
-      <SiteFooter home stuckLevel={playLevel} />
+      <SiteFooter home />
     </div>
   )
 }

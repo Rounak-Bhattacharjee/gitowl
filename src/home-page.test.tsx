@@ -71,6 +71,6 @@ describe('homepage ending', () => {
     expect(html).toContain('class="home-end"')
     expect(html).toContain('class="real-go"')
     expect(html).toContain('More links')
-    expect(html).toContain('Stuck? Open an issue')
+    expect(html).toContain('href="#/learn/faq"')
   })
 })

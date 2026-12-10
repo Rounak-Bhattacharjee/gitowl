@@ -5,6 +5,7 @@ import { levels } from '../levels'
 import { strings } from '../strings'
 import { MiniTerm } from './HowItWorks'
 import { Icon } from './Icon'
+import { FAQ_ROUTE } from './SiteHeader'
 import { PixelIcon, type Picture } from './PixelIcon'
 
 const text = strings.learn
@@ -196,7 +197,10 @@ export function Learn({ shell }: { shell: ShellId }) {
   const terminal = useMemo(() => sampleSession(levels[0], shell, ran), [ran, shell])
   const git = useMemo(() => sampleSession(levels[3], shell, [[], [EDIT_HOURS], [EDIT_HOURS, ...SAVE_HOURS], [EDIT_HOURS, ...SAVE_HOURS, HISTORY]][gitStep]), [gitStep, shell])
 
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+  // Arriving by the "?", the app puts focus on the questions instead.
+  useEffect(() => {
+    if (location.hash !== FAQ_ROUTE) heading.current?.focus({ preventScroll: true })
+  }, [])
 
   // Arrow keys on the cards move along the cards.
   const pick = (to: number) => {
@@ -332,7 +336,7 @@ export function Learn({ shell }: { shell: ShellId }) {
 
       <section className="home-section learn-faq" aria-labelledby="learn-faq">
         <div className="faq-copy">
-          <h2 id="learn-faq" className="home-h2">{text.faq.heading}</h2>
+          <h2 id="learn-faq" className="home-h2" tabIndex={-1}>{text.faq.heading}</h2>
           <p className="home-lead">{text.faq.lead}</p>
         </div>
         <ul>
