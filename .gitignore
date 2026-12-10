@@ -22,3 +22,4 @@ PRODUCT.md
 .impeccable/
 .agents/
 skills-lock.json
+tsconfig.tsbuildinfo

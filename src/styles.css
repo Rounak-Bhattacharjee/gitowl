@@ -861,45 +861,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
 /* Starter chapter and Logbook share the homepage bar and level work surface. */
 .extra-page { display: grid; gap: var(--s-5); padding-block: var(--s-7); }
-.extra-heading { display: grid; gap: var(--s-2); }
-.extra-heading h1:focus { outline: none; }
-.extra-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3) var(--s-5);
-}
-.extra-actions { justify-content: flex-end; }
-.extra-actions > p { margin-inline-end: auto; color: var(--text-soft); }
-.starter-feedback span { display: block; }
-
-.starter-steps { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-block-end: var(--s-2); }
-.starter-steps li {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: var(--s-1) var(--s-3);
-  border: var(--line) solid var(--border-strong);
-  border-radius: var(--r-ctl);
-  color: var(--text-soft);
-  font-size: var(--fs-ui);
-  font-weight: var(--fw-bold);
-}
-.starter-steps li > span:first-child { font: var(--fs-stat)/1 var(--font-pixel); }
-.starter-steps li[aria-current="step"] { background: var(--act-tint); border-color: var(--act-text); color: var(--act-text); }
-.starter-work {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--s-5);
-  padding: 0 var(--sticker) var(--sticker) 0;
-}
-.starter-work .term .term-bar { display: flex; }
-.starter-work .term { min-block-size: calc(var(--term-min) + var(--s-9) * 2); }
-.starter-work .term-screen { flex: 0 1 auto; max-block-size: var(--term-min); }
-.starter-work .chips { margin-block-start: auto; }
-.starter-work .term-screen pre { margin-block-start: 0; }
-.starter-work .chip { min-block-size: var(--target-min); }
 .term-run {
   min-block-size: var(--target-min);
   min-inline-size: var(--target-min);
@@ -908,55 +869,49 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   font-weight: var(--fw-bold);
 }
 @media (hover: hover) { .term-run:hover { background: var(--term-bar); } }
-.shell-options { display: grid; min-inline-size: 0; gap: var(--s-3); border: 0; }
-.shell-option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-3);
-  min-block-size: var(--target-min);
-  padding: var(--s-3) var(--s-4);
-  border: var(--line-2) solid var(--sticker-line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  cursor: pointer;
-}
-.shell-option:has(input:checked) { background: var(--act-tint); border-color: var(--act-text); }
-.shell-option:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
-.shell-option input { inline-size: var(--icon); block-size: var(--icon); accent-color: var(--act); }
+/* setup screens: the level layout, with a choice or the sign-in steps where the picture goes */
+.mission h1:focus { outline: none; }
+.setup-view { gap: var(--s-3); padding: var(--s-4); }
+.setup-view h2 { font: var(--type-card); }
+.setup-list > * { border-block-end: var(--line) solid var(--border); }
+.setup-list > :first-child { border-block-start: var(--line) solid var(--border); }
+.shell-options { min-inline-size: 0; border: 0; }
+.shell-options h2 { margin-block-end: var(--s-3); }
+.shell-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-block-size: var(--target-min); padding: var(--s-3); cursor: pointer; }
+/* The yellow of the current level and the current step; pink stays on the one button. */
+.shell-option:has(input:checked) { background: var(--tip-tint); }
+@media (hover: hover) { .shell-option:not(:has(input:checked)):hover { background: var(--surface-2); } }
+.shell-option:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
+.shell-option input { inline-size: var(--icon); block-size: var(--icon); accent-color: var(--text); }
 .shell-option b, .shell-option small { display: block; }
-.shell-option small, .shell-option > code { color: var(--text-soft); font-size: var(--fs-ui); }
-.starter-guide {
-  display: grid;
-  gap: var(--s-3);
-  padding: var(--s-4);
-  background: var(--surface);
-  border: var(--line-2) solid var(--sticker-line);
-  border-radius: var(--r-panel);
+.shell-option b { font: var(--type-ui); }
+.shell-option small { font: var(--type-caption); color: var(--text-soft); }
+.shell-option > code { font: var(--type-code-sm); color: var(--text-soft); }
+.auth-steps li { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); align-items: center; column-gap: var(--s-3); padding: var(--s-3); }
+.auth-steps b { font: var(--type-ui); }
+.auth-steps code { grid-column: 2; font: var(--type-code-sm); color: var(--text-soft); overflow-wrap: anywhere; }
+.auth-mark { grid-row: span 2; display: grid; place-items: center; inline-size: var(--mark); block-size: var(--mark); border: var(--line-2) solid var(--border-strong); border-radius: 50%; font: var(--type-label); color: var(--text-soft); }
+.auth-mark .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+.auth-steps li[aria-current] { background: var(--tip-tint); }
+.auth-steps li[aria-current] .auth-mark { background: var(--tip-solid); border-color: var(--sticker-line); color: var(--on-tip); }
+.auth-steps li[data-complete] .auth-mark { background: var(--ok-strong); border-color: var(--ok-strong); color: var(--on-ok); }
+.setup-note { font: var(--type-caption); color: var(--text-soft); text-wrap: pretty; }
+.bar a.button, .bar a.step { text-decoration: none; }
+/* Equal outer columns keep the step squares dead centre, whatever the buttons beside them say. */
+@media not all and (max-width: 40rem) {
+  .setup-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .setup-bar > .button { grid-row: 1; grid-column: 1; justify-self: start; }
+  .setup-bar > .bar-meter { grid-row: 1; grid-column: 2; }
+  .setup-bar > .button:last-child { grid-column: 3; justify-self: end; }
 }
-.starter-guide h2 { font-size: var(--fs-h3); }
-.auth-steps { display: grid; gap: var(--s-1); }
-.auth-steps li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) var(--icon-s);
-  align-items: baseline;
-  gap: var(--s-1) var(--s-3);
-  padding: var(--s-2);
-  border-block-end: var(--line) dashed var(--border-strong);
+/* On a phone the way forward fills the rest of the bar, as Check it does, and wraps its words before it drops a row. */
+@media (max-width: 40rem) {
+  .bar a.button:last-of-type { flex: 1 1 0; white-space: normal; text-align: center; }
 }
-.auth-steps code { overflow-wrap: anywhere; }
-.auth-steps li[data-complete] { color: var(--ok-text); }
-.auth-steps li[aria-current="step"] { background: var(--act-tint); color: var(--act-text); font-weight: var(--fw-bold); }
-.starter-callout { padding: var(--s-3); background: var(--tip-tint); color: var(--tip-text); border-radius: var(--r-chip); }
 .tip-body .text-link { color: inherit; }
 
 @media (max-width: 40rem) {
   .extra-page { padding-block: var(--s-6); }
-  .extra-actions { justify-content: flex-start; }
-  .extra-actions .sticker-btn { flex: 1 1 100%; }
-  .starter-work { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  .starter-work .term { min-block-size: 0; }
-  .starter-work .term-screen { max-block-size: var(--section-gap-phone); }
 }
 @media (max-width: 30rem) {
 }

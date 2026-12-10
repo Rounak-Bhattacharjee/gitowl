@@ -14,10 +14,12 @@ type Props = {
   streak: number
   theme: Theme
   onTheme: () => void
+  /** Setup screens link to the plain Logbook; a level adds its id so Back returns to it. */
+  logbookHref?: string
 }
 
 /** The same bar as every other page. The level list lives in the bottom bar (beside the title on a phone). */
-export function Header({ id, xp, streak, theme, onTheme }: Props) {
+export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logbook/${id}` }: Props) {
   return (
     <header className="home-bar level-bar">
       <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
@@ -40,7 +42,7 @@ export function Header({ id, xp, streak, theme, onTheme }: Props) {
             </a>
           </li>
           <li>
-            <a id="level-logbook" href={`#/logbook/${id}`} aria-label={strings.logbook.title} title={strings.logbook.title}>
+            <a id="level-logbook" href={logbookHref} aria-label={strings.logbook.title} title={strings.logbook.title}>
               <Icon name="book" className="nav-icon" />
               <span className="nav-text">{strings.logbook.title}</span>
             </a>
