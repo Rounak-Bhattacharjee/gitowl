@@ -1,3 +1,4 @@
+import { LevelNote } from './components/LevelNote'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ClearCard } from './components/ClearCard'
@@ -55,6 +56,22 @@ describe('stage clear', () => {
   it('says more are on the way after the last level', () => {
     expect(clear(0, 100, false)).toContain('More are on the way')
     expect(clear(0, 100, false)).not.toContain('Next level')
+  })
+})
+
+describe('level note', () => {
+  const note = (passedStars?: number) => renderToStaticMarkup(<LevelNote level={levels[0]} title="Where am I?" attempt={2} passedStars={passedStars} onClose={noop} />)
+
+  it('says a passed level is passed and offers to play it again', () => {
+    expect(note(3)).toContain('Passed')
+    expect(note(3)).toContain('3 of 3 stars')
+    expect(note(3)).toContain('Play again')
+    expect(note(3)).not.toContain('Attempt')
+  })
+
+  it('counts the attempt on a level not passed yet', () => {
+    expect(note()).toContain('Attempt 2')
+    expect(note()).toContain('Start again')
   })
 })
 

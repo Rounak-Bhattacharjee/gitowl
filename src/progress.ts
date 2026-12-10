@@ -176,9 +176,11 @@ export function startLevel(progress: Progress, id: number, goalsTotal: number, n
 
 /** `metGoals` lists the met goal rows by position; the count is kept for the "1 of 2 goals" line. */
 export const setGoals = (progress: Progress, id: number, metGoals: readonly number[], goalsTotal: number): Progress =>
-  update(progress, id, (old) =>
-    old.goalsTotal === goalsTotal && old.metGoals.join() === metGoals.join() ? old : { ...old, goalsMet: metGoals.length, goalsTotal, metGoals: [...metGoals] },
-  )
+  update(progress, id, (old) => {
+    // A passed level keeps its ticks: a replay starts with nothing met. Older saves that lost the count get it back.
+    if (old.passed) return old.goalsMet === goalsTotal && old.goalsTotal === goalsTotal ? old : { ...old, goalsMet: goalsTotal, goalsTotal }
+    return old.goalsTotal === goalsTotal && old.metGoals.join() === metGoals.join() ? old : { ...old, goalsMet: metGoals.length, goalsTotal, metGoals: [...metGoals] }
+  })
 
 export const setHints = (progress: Progress, id: number, shown: number): Progress =>
   update(progress, id, (old) => (shown <= old.hintsUsed ? old : { ...old, hintsUsed: Math.min(3, shown) }))

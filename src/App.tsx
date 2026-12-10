@@ -175,6 +175,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
   // The terminal and files are not saved, so coming back is a new attempt, and the note says which.
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
+  // A level passed before this visit says so on its note. Passing it just now does not change the note.
+  const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
   // Every level opens with Mia's note.
   const [card, setCard] = useState<'note' | 'clear' | 'levels' | undefined>('note')
   const [hintOpen, setHintOpen] = useState(false)
@@ -372,7 +374,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         onReset={restart}
         onContinue={() => setCard('clear')}
       />
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} passedStars={passedStars} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {card === 'clear' && (
         <ClearCard

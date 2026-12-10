@@ -206,13 +206,19 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       {!hint && chips.length > 0 && (
         <div className="chips" role="toolbar" aria-label={text.chipsLabel}>
           <span aria-hidden="true">{text.try}</span>
+          {/* One row that scrolls sideways, so the terminal keeps its height however many commands a level has. */}
+          <div className="chip-row">
           {chips.map((command, index) => {
-            const [name, ...rest] = command.trim().split(' ')
+            // A repository address is shown by its host: in full it took a row of its own. Clicking still types all of it.
+            const host = command.includes('://') ? new URL(command).host : undefined
+            const [name, ...rest] = (host ? text.addressChip(host) : command.trim()).split(' ')
             return (
               <button
                 type="button"
                 className="chip hit"
                 key={command}
+                title={host ? command : undefined}
+                aria-label={host ? `${text.addressChip(host)}: ${command}` : undefined}
                 ref={(element) => {
                   chipButtons.current[index] = element
                 }}
@@ -228,6 +234,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
               </button>
             )
           })}
+          </div>
           {/* Tab only steps in here from an empty line; with text typed it completes. Hidden, not removed, so nothing shifts. */}
           <kbd className={session.input.trim() ? 'chips-keys is-off' : 'chips-keys'} aria-hidden="true">
             {text.chipsKeys}

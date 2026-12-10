@@ -102,6 +102,15 @@ describe('playing levels', () => {
     expect(parse(raw).levels[7].metGoals).toEqual([])
   })
 
+  it('keeps a passed level’s ticks when it is played again', () => {
+    const passed = passLevel(startLevel(fresh(), 1, 1), 1, 0)
+    const replay = setGoals(startLevel(passed, 1, 1), 1, [], 1)
+    expect(record(replay, 1)).toMatchObject({ passed: true, stars: 3, goalsMet: 1 })
+    // A save that already lost the count is repaired.
+    const lost = { ...passed, levels: { 1: { ...record(passed, 1), goalsMet: 0 } } }
+    expect(record(setGoals(lost, 1, [], 1), 1).goalsMet).toBe(1)
+  })
+
   it('finds the next level and counts passes', () => {
     let progress = fresh()
     expect(nextLevel(progress, [1, 2, 3])).toBe(1)

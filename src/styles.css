@@ -78,7 +78,9 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .term-screen { flex: 1 1 0; min-block-size: 0; display: flex; flex-direction: column; overflow-y: auto; padding: var(--s-5) var(--s-5) 0; cursor: text; }
 .term-screen pre { margin-block-start: auto; font: var(--type-code); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; }
 .term-choices { color: var(--t-branch); }
-.chips { flex: none; display: flex; align-items: center; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding: var(--s-4) var(--s-5) var(--s-5); border-block-start: var(--line) solid var(--term-line); background: var(--term-bar); }
+.chips { flex: none; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-5) var(--s-3); border-block-start: var(--line) solid var(--term-line); background: var(--term-bar); }
+/* The commands scroll sideways; the label and the key hint stay put. The padding leaves room for each button's hit area and focus ring. */
+.chip-row { flex: 1; display: flex; align-items: center; gap: var(--s-2); min-inline-size: 0; overflow: auto hidden; padding: var(--s-2) var(--s-1); scrollbar-width: thin; scrollbar-color: var(--term-line) transparent; }
 .chips > span { font: var(--type-label); color: var(--term-soft); }
 .chip { flex: none; block-size: var(--chip-h); padding-inline: var(--s-3); border: var(--line) solid var(--term-line); border-radius: var(--r-chip); font: var(--type-code-sm); white-space: nowrap; }
 .chip:focus-visible { border-color: var(--term-accent-line); color: var(--t-path); }
@@ -135,14 +137,17 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .empty code { color: var(--text); }
 .empty.is-alone { margin: auto; padding: var(--s-4); max-inline-size: 36ch; }
 
-.zone { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); }
+.zone { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); }
 .zone > .empty { margin: auto; }
 .zone-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
 .zone-head h3 { font: var(--type-ui); font-weight: var(--fw-bold); }
 .zone-head small { font: var(--type-caption); color: var(--text-soft); overflow-wrap: anywhere; }
 .zone.is-focus, .row.is-focus, .ref.is-focus { outline: var(--focus-width) solid var(--tip-solid); outline-offset: var(--line); }
 .zone.is-focus { outline-offset: calc(var(--focus-width) * -1); }
-.arrow { flex: none; display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--tag-h); padding-inline: var(--s-4); border-block: var(--line) solid var(--border); background: var(--surface-2); font: var(--type-code-sm); color: var(--text-soft); }
+.arrow { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-block-size: var(--s-6); padding-inline: var(--s-4); border-block: var(--line) solid var(--border); background: var(--surface-2); font: var(--type-code-sm); color: var(--text-soft); }
+/* The repository picture and the branch name arrive softly the first time a level has them. */
+.zone, .arrow, .changed .branch { animation: arrive var(--d-move) var(--ease-out) both; }
+.changed .branch { align-self: center; margin-inline-start: auto; }
 .arrow.is-next { background: var(--act-tint); color: var(--act-text); font-weight: var(--fw-bold); }
 .files { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .file { display: flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; min-block-size: var(--file-h); padding-inline: var(--s-3); border: var(--line) solid var(--border); border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 var(--line) 0 var(--border-strong); }
@@ -255,6 +260,12 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .done-when ul { display: grid; gap: var(--s-1); padding-inline-start: var(--s-5); list-style: disc; }
 .level-note { border-radius: var(--r-panel); }
 .note-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); min-block-size: calc(var(--target-min) + var(--s-2)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) calc(var(--s-4) * -1); padding: var(--s-2) var(--s-8) 0 var(--s-5); color: var(--text-soft); font: var(--type-label); }
+/* The result sits across from the title, on the card's two edges; it drops under a title too long to share the line. */
+.note-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.note-title h2 { padding-inline-end: 0; }
+.note-passed .stars { gap: var(--s-1); }
+.note-passed .star { inline-size: var(--s-5); block-size: var(--s-5); fill: var(--surface-2); stroke: none; }
+.note-passed .star.is-on { fill: var(--tip-solid); stroke: none; }
 .level-note .card-close { background: transparent; }
 /* Mia's words on the same yellow paper as the "Mia's note" button; everything else stays plain. */
 .level-note .from { display: block; padding: var(--s-4); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tip-tint); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
@@ -340,7 +351,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
   .work.show-terminal .panes .visual, .work.show-picture .panes .term { display: none; }
   .term-bar, .term .term-bar { display: none; }
   .term-screen { padding: var(--s-3) var(--s-3) 0; }
-  .chips { padding: var(--s-3); }
+  .chips { padding: var(--s-1) var(--s-3); }
   .chips > span { display: none; }
   .prompt { padding: var(--s-1) var(--s-3) var(--s-4); }
   .term-input { font-size: var(--fs-input); }
