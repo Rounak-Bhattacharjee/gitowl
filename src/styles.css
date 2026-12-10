@@ -85,6 +85,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* The command name reads first; what follows is only the start of the line, never the answer. */
 .chip-arg { color: var(--term-soft); }
 .chips-keys { flex: none; margin-inline-start: auto; padding-inline-start: var(--s-3); font: var(--fs-label) var(--font-mono); color: var(--term-soft); white-space: nowrap; }
+.chips-keys.is-off { visibility: hidden; }
 .prompt { flex: none; display: flex; flex-wrap: wrap; align-items: center; padding: var(--s-2) var(--s-5) var(--s-5); font: var(--type-code); cursor: text; }
 .prompt b { max-inline-size: 100%; font-weight: var(--fw-regular); white-space: pre-wrap; }
 .term-input { flex: 1 1 var(--caret-room); min-inline-size: var(--caret-room); min-block-size: var(--s-6); background: transparent; border: 0; color: var(--term-text); font: var(--type-code); font-variant-ligatures: none; caret-color: var(--t-path); }

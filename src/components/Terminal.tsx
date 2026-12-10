@@ -228,7 +228,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
               </button>
             )
           })}
-          <kbd className="chips-keys" aria-hidden="true">
+          {/* Tab only steps in here from an empty line; with text typed it completes. Hidden, not removed, so nothing shifts. */}
+          <kbd className={session.input.trim() ? 'chips-keys is-off' : 'chips-keys'} aria-hidden="true">
             {text.chipsKeys}
           </kbd>
         </div>
