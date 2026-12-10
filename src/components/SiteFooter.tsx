@@ -1,11 +1,10 @@
 import { strings } from '../strings'
 import { REPO_URL } from './Header'
+import { FAQ_ROUTE } from './SiteHeader'
 
-/** The one footer every page ends with. Section links only exist on the homepage; elsewhere they lead there. */
-export function SiteFooter({ home = false, stuckLevel = 1 }: { home?: boolean; stuckLevel?: number }) {
+/** The one footer every page ends with. Levels leads to the homepage list from anywhere; How it works shows only there. */
+export function SiteFooter({ home = false, logbookHref = '#/logbook' }: { home?: boolean; logbookHref?: string }) {
   const text = strings.home
-  // Only the level number goes into the issue; nothing the player typed.
-  const issue = `${REPO_URL}/issues/new?title=${encodeURIComponent(strings.header.stuckTitle(stuckLevel))}`
   return (
     <footer className="home-end home-foot">
       <div className="home-wrap">
@@ -19,7 +18,7 @@ export function SiteFooter({ home = false, stuckLevel = 1 }: { home?: boolean; s
               <h2>{text.footer.game}</h2>
               <ul>
                 <li>
-                  <a href={home ? '#path' : '#/'}>{text.navLevels}</a>
+                  <a href="#path">{text.navLevels}</a>
                 </li>
                 {home && (
                   <li>
@@ -30,7 +29,7 @@ export function SiteFooter({ home = false, stuckLevel = 1 }: { home?: boolean; s
                   <a href="#/learn">{strings.learn.title}</a>
                 </li>
                 <li>
-                  <a href="#/logbook">{strings.logbook.title}</a>
+                  <a href={logbookHref}>{strings.logbook.title}</a>
                 </li>
               </ul>
             </div>
@@ -55,10 +54,7 @@ export function SiteFooter({ home = false, stuckLevel = 1 }: { home?: boolean; s
               <h2>{text.footer.help}</h2>
               <ul>
                 <li>
-                  <a href={issue} target="_blank" rel="noreferrer">
-                    {text.footer.stuck}
-                    <span className="sr-only">{text.footer.newTab}</span>
-                  </a>
+                  <a href={FAQ_ROUTE}>{strings.learn.faq.heading}</a>
                 </li>
               </ul>
             </div>

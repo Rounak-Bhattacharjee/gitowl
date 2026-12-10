@@ -7,9 +7,6 @@ export const strings = {
     chapters: ['Find your way', 'Save your work', 'Branches'],
     dark: 'Switch to dark theme',
     light: 'Switch to light theme',
-    stuck: 'Stuck?',
-    stuckLabel: 'Stuck? Open a GitHub issue for this level, in a new tab',
-    stuckTitle: (id: number) => `Stuck on level ${id}`,
   },
   starter: {
     chapter: 'Starter chapter',
@@ -322,7 +319,6 @@ export const strings = {
       project: 'Project',
       help: 'Help',
       source: 'Source on GitHub',
-      stuck: 'Stuck? Open an issue',
       licences: 'Font licences',
       newTab: ', opens in a new tab',
     },

@@ -11,7 +11,7 @@ import { LevelNote } from './components/LevelNote'
 import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
-import { SiteHeader } from './components/SiteHeader'
+import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
 import { Tabs } from './components/Tabs'
 import { Terminal } from './components/Terminal'
@@ -40,7 +40,7 @@ export function App() {
   const shell: ShellId = progress.shell ?? detectShell(navigator.userAgent)
   const logbookHash = /^#\/logbook(?:\/(\d+))?$/.exec(route)
   const logbook = !!logbookHash
-  const learn = route === '#/learn'
+  const learn = route === '#/learn' || route === FAQ_ROUTE
   const levelRoute = logbookHash?.[1] ? `#/level/${logbookHash[1]}` : route
   const playIndex = levelFromHash(levelRoute)
   const liveLevel = useRef(playIndex === undefined || logbook ? undefined : playIndex)
@@ -58,6 +58,28 @@ export function App() {
     }
     meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
   }, [theme])
+  // Where the clicked link should land once its page is drawn: '' is the top, anything else a section id.
+  // Back and Forward click nothing, so the browser still restores their scroll position.
+  const landing = useRef<string | undefined>(location.hash === FAQ_ROUTE ? 'learn-faq' : undefined)
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const href = (event.target as Element).closest?.('a[href^="#"]')?.getAttribute('href')
+      if (!href) return
+      if (!href.startsWith('#/')) {
+        // A section on this page is the browser's job; one on another page waits for that page.
+        landing.current = document.getElementById(href.slice(1)) ? undefined : href.slice(1)
+      } else if (href === location.hash) {
+        const section = href === FAQ_ROUTE ? document.getElementById('learn-faq') : null
+        if (section) {
+          section.scrollIntoView()
+          section.focus({ preventScroll: true })
+        } else window.scrollTo(0, 0)
+      } else landing.current = href === FAQ_ROUTE ? 'learn-faq' : ''
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
   useEffect(() => {
     const onHash = () => setRoute(location.hash)
     window.addEventListener('hashchange', onHash)
@@ -68,6 +90,14 @@ export function App() {
     if (returning) document.getElementById('level-logbook')?.focus({ preventScroll: true })
     if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
     if (!logbook && !learn) liveLevel.current = playIndex
+    if (landing.current !== undefined) {
+      const section = landing.current ? document.getElementById(landing.current) : null
+      if (section) {
+        section.scrollIntoView()
+        section.focus({ preventScroll: true })
+      } else window.scrollTo(0, 0)
+      landing.current = undefined
+    }
     lastRoute.current = route
   }, [route, logbook, learn, playIndex, setupStep])
 
@@ -83,7 +113,11 @@ export function App() {
   }
 
   const playLevel = nextLevel(progress, levels.map((level) => level.id)) ?? 1
-  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(playLevel), onClick: () => openStart(playLevel) }
+  // On What the what! and the Logbook, Play and the Logbook link lead back to the level still running behind them.
+  const behind = (logbook || learn) && liveLevel.current !== undefined ? levels[liveLevel.current].id : undefined
+  const barLevel = behind ?? playLevel
+  const logbookHref = logbook ? route : behind ? `#/logbook/${behind}` : '#/logbook'
+  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(barLevel), onClick: () => openStart(barLevel) }
 
   if (!logbook && !learn && !setupStep && playIndex === undefined) {
     return (
@@ -137,9 +171,7 @@ export function App() {
         </div>
       )}
       {(logbook || learn) && (
-        <div className="home-wrap">
-          <SiteHeader page={logbook ? 'logbook' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbook ? route : '#/logbook'} action={barAction} stuckLevel={playLevel} />
-        </div>
+        <SiteHeader page={logbook ? 'logbook' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
       )}
       {(logbook || learn) && (
         // The Logbook's dark report band sits inside main, full bleed, as the homepage ending does.
@@ -152,10 +184,10 @@ export function App() {
             )}
           </div>
           {logbook && <LogbookEnd progress={progress} />}
-          {learn && <LearnEnd shell={shell} onPlay={() => openStart(nextLevel(progress, levels.map((level) => level.id)) ?? 1)} />}
+          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel)} />}
         </main>
       )}
-      {(logbook || learn) && <SiteFooter stuckLevel={playLevel} />}
+      {(logbook || learn) && <SiteFooter logbookHref={logbookHref} />}
     </>
   )
 }

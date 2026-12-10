@@ -1,6 +1,6 @@
 import { strings } from '../strings'
 import { Icon } from './Icon'
-import { BarStats, StuckLink } from './SiteHeader'
+import { BarStats, HelpLink } from './SiteHeader'
 
 export const REPO_URL = 'https://github.com/Rounak-Bhattacharjee/gitowl'
 
@@ -29,7 +29,7 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
       <nav className="home-nav" aria-label={strings.home.nav}>
         <ul>
           <li>
-            <a href="#/" aria-label={strings.home.navLevels} title={strings.home.navLevels}>
+            <a href="#path" aria-label={strings.home.navLevels} title={strings.home.navLevels}>
               <Icon name="levels" className="nav-icon" />
               <span className="nav-text">{strings.home.navLevels}</span>
             </a>
@@ -51,7 +51,7 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
       </nav>
       <div className="home-hud hud">
         <BarStats progress={{ xp, streak }} theme={theme} onTheme={onTheme} />
-        <StuckLink level={id} />
+        <HelpLink />
       </div>
     </header>
   )

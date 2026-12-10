@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
-import { REPO_URL } from './Header'
+
+export const FAQ_ROUTE = '#/learn/faq'
 
 export type SitePage = 'home' | 'learn' | 'logbook' | 'setup' | 'level'
 
@@ -14,8 +16,6 @@ type Props = {
   action?: { label: string; ariaLabel?: string; onClick: () => void }
   /** Where the Logbook link goes. A level opens it with its own id so Back returns to that level. */
   logbookHref?: string
-  /** The level named in the Stuck? issue. */
-  stuckLevel?: number
 }
 
 /** Theme, XP and streak, the same on every page, levels included. */
@@ -42,25 +42,46 @@ export function BarStats({ progress, theme, onTheme }: Pick<Props, 'progress' | 
   )
 }
 
-/** Opens a prefilled GitHub issue. Only the level number goes into it; nothing the player typed. */
-export function StuckLink({ level }: { level: number }) {
-  const text = strings.header
+/** The "?" in every header: the questions on What the what!. */
+export function HelpLink() {
+  const label = strings.learn.faq.heading
   return (
-    <a className="stuck-link" href={`${REPO_URL}/issues/new?title=${encodeURIComponent(text.stuckTitle(level))}`} target="_blank" rel="noreferrer" aria-label={text.stuckLabel}>
+    <a className="bar-icon help-link" href={FAQ_ROUTE} aria-label={label} title={label}>
       <Icon name="help" />
-      <span>{text.stuck}</span>
     </a>
   )
 }
 
+/** Not a design value: how far a scroll has to travel before the header reacts, so a twitch does nothing. */
+const SCROLL_SLACK = 8
+
+/** Away while reading down the page, back after a small scroll up, and always there at the top. */
+function useScrolledAway() {
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const now = window.scrollY
+      const top = now < (document.querySelector<HTMLElement>('.head-dock')?.offsetHeight ?? 0)
+      if (!top && Math.abs(now - last) < SCROLL_SLACK) return
+      setAway(!top && now > last)
+      last = now
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return away
+}
+
 /** The one bar every page wears: logo home, the same links, theme, XP and streak, Stuck?. */
-export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref = '#/logbook', stuckLevel = 1 }: Props) {
+export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref = '#/logbook' }: Props) {
   const text = strings.home
+  const away = useScrolledAway()
   const home = page === 'home'
   const links = (
     <ul>
       <li>
-        <a href={home ? '#path' : '#/'}>{text.navLevels}</a>
+        <a href="#path">{text.navLevels}</a>
       </li>
       {home && (
         <li>
@@ -76,26 +97,28 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
     </ul>
   )
   return (
-    <header className="home-bar">
-      <a className="home-logo" href="#/" aria-label={text.homeLabel} aria-current={home ? 'page' : undefined}>
-        <img src="/logo-dark.svg" alt="" width={374} height={128} />
-      </a>
-      <nav className="home-nav" aria-label={text.nav}>
-        {links}
-      </nav>
-      <div className="home-hud">
-        <BarStats progress={progress} theme={theme} onTheme={onTheme} />
-        <StuckLink level={stuckLevel} />
-        {action && (
-          <button type="button" className="bar-play" aria-label={action.ariaLabel} onClick={action.onClick}>
-            {action.label}
-          </button>
-        )}
-      </div>
-      {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
-      <nav className="home-subnav" aria-label={text.nav}>
-        {links}
-      </nav>
-    </header>
+    <div className="home-wrap head-dock" data-away={away || undefined}>
+      <header className="home-bar">
+        <a className="home-logo" href="#/" aria-label={text.homeLabel} aria-current={home ? 'page' : undefined}>
+          <img src="/logo-dark.svg" alt="" width={374} height={128} />
+        </a>
+        <nav className="home-nav" aria-label={text.nav}>
+          {links}
+        </nav>
+        <div className="home-hud">
+          <BarStats progress={progress} theme={theme} onTheme={onTheme} />
+          <HelpLink />
+          {action && (
+            <button type="button" className="bar-play" aria-label={action.ariaLabel} onClick={action.onClick}>
+              {action.label}
+            </button>
+          )}
+        </div>
+        {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
+        <nav className="home-subnav" aria-label={text.nav}>
+          {links}
+        </nav>
+      </header>
+    </div>
   )
 }
