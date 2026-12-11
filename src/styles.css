@@ -1169,6 +1169,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lb-safe { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-7); padding: var(--s-4); }
   .lb-safe-actions { flex-direction: column; align-items: stretch; }
   .lb-safe-actions .lb-reset { align-self: center; }
+  /* Under stacked buttons the message sits in the middle, like the reset link above it. */
+  .lb-safe-actions .lb-message:not(:empty) { flex-basis: auto; text-align: center; }
   .lb-safe-actions .sticker-btn { flex: 1 1 100%; }
   .lb-confirm .sticker-btn { flex: 1 1 100%; white-space: normal; }
   .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }
