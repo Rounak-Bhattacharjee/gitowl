@@ -47,6 +47,7 @@
   /* more type */
   /* Type scale (owner, 2026-12-09): four reading sizes, 13 / 15 / 18 / 24. The old names stay as aliases so no rule changes meaning.
      Code is the one mono size (--fs-term); pixel headlines (32, 40, 72, 96) are display type for headings and big numbers only. */
+  --fs-band: 15px; /* the small line in the head of a note or ticket */
   --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
   --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;   /* sans uses 400 / 600 / 700 only; 500 is for mono */

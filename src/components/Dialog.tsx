@@ -3,19 +3,28 @@ import { isNarrow, useBackClose } from '../hooks/useBackClose'
 import { useSwipeDown } from '../hooks/useSwipeDown'
 import { Icon } from './Icon'
 
-type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode; className?: string; /** Back closes it too. Android already does this for any dialog; this covers iPhone. */ back?: boolean }
+type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode; className?: string }
 
-/** A card over the level, a sheet on a phone. Closes with the cross, with its own button, with Esc, a tap outside or a drag down. */
-export function Dialog({ label, closeLabel, onClose, children, className = 'card', back = false }: Props) {
+/** A card over the level, a sheet on a phone. Closes with the cross, with its own button, with Esc, Back (phone and tablet), a tap outside or a drag down. */
+export function Dialog({ label, closeLabel, onClose, children, className = 'card' }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const leave = useBackClose(back, onClose)
-  const close = back ? leave : onClose
+  const opener = useRef<Element | null>(null)
+  const close = useBackClose(true, onClose)
   const swipe = useSwipeDown(close)
   useEffect(() => {
     if (dialog.current && !dialog.current.open) {
+      opener.current = document.activeElement
       dialog.current.showModal()
       // showModal focuses the first control; a card can name its main action instead.
       dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
+    // Focus goes back to what opened the sheet, unless the screen already put it somewhere else.
+    return () => {
+      const from = opener.current
+      requestAnimationFrame(() => {
+        const now = document.activeElement
+        if ((!now || now === document.body) && from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true })
+      })
     }
   }, [])
   return (

@@ -532,6 +532,7 @@ export const strings = {
     previous: 'Previous',
     close: 'Close hint',
     done: 'Back to the level',
+    gotIt: 'Got it',
   },
   bar: {
     hint: 'Hint',

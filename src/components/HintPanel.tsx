@@ -86,16 +86,20 @@ export function HintPanel({ hints, shown, nudge, showSetup, done, onNext, onClos
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
         {at === hints.length && !done && hint.commands && <pre>{hint.commands.join('\n')}</pre>}
       </div>
-      {!done && (shown > 1 || shown < hints.length) && (
+      {!done && (
         <div className="tip-foot">
           {shown > 1 && (
             <button ref={previous} type="button" className="tip-back hit" aria-disabled={at === 1} onClick={() => at > 1 && setBack(at - 1)}>
               {text.previous}
             </button>
           )}
-          {at < hints.length && (
+          {at < hints.length ? (
             <button type="button" className="tip-next hit" onClick={forward}>
               {text.next}
+            </button>
+          ) : (
+            <button type="button" className="tip-next hit" onClick={onClose}>
+              {text.gotIt}
             </button>
           )}
         </div>

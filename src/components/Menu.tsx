@@ -49,7 +49,7 @@ export function Menu({ progress, theme, onTheme, logbookHref, page, home = false
         <Icon name="menu" />
       </button>
       {open && (
-        <Dialog label={text.title} closeLabel={text.close} onClose={close} className="card level-list menu-sheet" back>
+        <Dialog label={text.title} closeLabel={text.close} onClose={close} className="card level-list menu-sheet">
           {/* Opening lands on the list itself, so no row looks picked before you choose one. Tab goes to the first link. */}
           <nav aria-label={strings.home.nav} tabIndex={-1} data-autofocus="">
             <ul>

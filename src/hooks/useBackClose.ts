@@ -20,16 +20,30 @@ export function useBackClose(open: boolean, onClose: () => void): () => void {
   latest.current = onClose
   // Stepping back takes a moment: a second close in that moment must not leave the page.
   const closing = useRef(false)
+  const live = useRef(false)
   useEffect(() => {
     closing.current = false
     if (!open || !isNarrow()) return
-    if (history.state?.sheet !== id) history.pushState({ sheet: id }, '')
+    live.current = true
+    const page = location.href
+    const here = history.state?.sheet
+    // A sheet that hands over to another one (hint to picture) takes over the entry instead of stacking a second.
+    if (here && here !== id) history.replaceState({ sheet: id }, '')
+    else if (!here) history.pushState({ sheet: id }, '')
     const onPop = () => {
       closing.current = false
       latest.current()
     }
     window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return () => {
+      live.current = false
+      window.removeEventListener('popstate', onPop)
+      // Closed by a button inside it, not by Back: drop its entry so the next Back leaves the page at once.
+      // Never when the page itself changed (a menu link, a level pick): that entry is the new page.
+      setTimeout(() => {
+        if (!live.current && location.href === page && history.state?.sheet === id) history.back()
+      }, 50)
+    }
   }, [open, id])
   return () => {
     if (closing.current) return
