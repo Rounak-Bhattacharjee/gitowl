@@ -266,7 +266,9 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .card::backdrop { background: var(--veil); }
 .card-body { display: grid; grid-auto-rows: max-content; gap: var(--s-4); min-block-size: 0; overflow-y: auto; padding: var(--s-5); overscroll-behavior: contain; }
 /* one close button on every card and sheet: the raised cross */
-.card-close { position: absolute; inset-block-start: var(--s-2); inset-inline-end: calc(var(--s-3) + var(--sticker)); inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); touch-action: manipulation; }
+.card-close { position: absolute; inset-block-start: var(--s-2); inset-inline-end: calc(var(--s-3) + var(--sticker)); inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); touch-action: manipulation; }
+/* inside a sheet or dialog the sticker shadow steps down, so nested boxes never read as a second border (dark only: light keeps one value) */
+.card:not(.stage-clear) > * { --sticker-shadow: var(--sticker-shadow-quiet); }
 .card-close:active { translate: var(--sticker) var(--sticker); box-shadow: none; }
 .card h2 { padding-inline-end: calc(var(--target-min) + var(--s-4)); font: var(--fw-regular) var(--fs-title)/var(--leading-tight) var(--font-pixel); }
 .from { display: flex; align-items: flex-start; gap: var(--s-3); }
@@ -607,7 +609,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .lv:active:not([aria-disabled]) { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
 .lv-art { position: relative; display: grid; place-items: center; padding-block: var(--s-5) var(--s-2); background: var(--art); border-block-end: var(--line-2) solid var(--sticker-line); }
 .pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
-.px-ink { fill: var(--art-dark-ink); }
+.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
 .px-fill { fill: var(--art-ink); }
 .px-shine { fill: var(--px-shine); }
 .px-flame { fill: var(--fire); }
@@ -668,7 +670,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .how-phone { display: none; }
 
 /* the ending and the footer: one dark band, full bleed, in both themes */
-.home-end { background: var(--bar-bg); color: var(--bar-text); }
+.home-end { background: var(--end-bg); color: var(--bar-text); }
 .home-end :focus-visible { outline-color: var(--t-path); }
 main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-9) var(--s-8); }
 /* copy and terminal share one centre line, so neither side sits high or low (owner, 2026-12-06) */
@@ -1454,7 +1456,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .menu-link:active, .menu-theme:active, .menu-sheet .card-close:active { translate: var(--sticker) var(--sticker); box-shadow: none; }
 /* the bottom line keeps room at its end for the close button, which sits in the same row */
 .menu-total { gap: var(--s-3); min-block-size: var(--target-min); padding: 0; padding-inline-end: calc(var(--target-min) + var(--s-3) + var(--sticker)); border: 0; }
-.menu-theme, .menu-sheet .card-close { inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.menu-theme, .menu-sheet .card-close { inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
 .menu-theme { margin-inline-start: auto; }
 .menu-theme .icon { inline-size: var(--icon); block-size: var(--icon); }
 .menu-sheet .card-close { inset-block: auto max(var(--s-5), env(safe-area-inset-bottom)); inset-inline-end: calc(var(--s-4) + var(--sticker)); }

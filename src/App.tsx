@@ -24,7 +24,7 @@ import { useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { attemptsBefore, failCheck, load, nextLevel, passLevel, record, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { attemptsBefore, failCheck, load, nextLevel, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
@@ -45,7 +45,15 @@ export function App() {
   const [route, setRoute] = useState(() => location.hash)
   const lastRoute = useRef(route)
   useAppHeight()
-  const theme: Theme = progress.theme ?? 'light'
+  const [systemDark, setSystemDark] = useState(() => !!window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!media) return
+    const change = () => setSystemDark(media.matches)
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  const theme: Theme = resolveTheme(progress.theme, systemDark)
   const shell: ShellId = progress.shell ?? detectShell(navigator.userAgent)
   const logbookHash = /^#\/logbook(?:\/(\d+))?$/.exec(route)
   const logbook = !!logbookHash
