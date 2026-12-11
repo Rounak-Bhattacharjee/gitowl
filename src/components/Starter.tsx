@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createFs } from '../engine/fs'
 import { gh, GH_LOGGED_OUT } from '../engine/gh'
+import { gitCommands } from '../engine/git'
 import { createWorld } from '../engine/git/model'
 import { createSession, enter, promptLines, type Session } from '../engine/session'
 import { createShell, lineText } from '../engine/shell'
@@ -8,13 +9,15 @@ import type { ShellId } from '../engine/types'
 import { where } from '../levels/setup'
 import { IN_SITE, SITE } from '../levels/story'
 import type { Theme } from '../progress'
-import { useBackClose, useNarrow } from '../hooks/useBackClose'
+import { isNarrow, useNarrow } from '../hooks/useBackClose'
 import { strings } from '../strings'
+import { Dialog } from './Dialog'
 import { Header } from './Header'
 import { Icon } from './Icon'
 import { PhoneBar } from './PhoneBar'
+import { PixelIcon } from './PixelIcon'
 import { Tabs } from './Tabs'
-import { Row, Terminal } from './Terminal'
+import { Terminal } from './Terminal'
 
 const text = strings.starter
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
@@ -24,7 +27,7 @@ type Pane = 'terminal' | 'picture'
 
 function practice(shell: ShellId): Session {
   const state = createShell(shell, createFs({ [IN_SITE]: null }), SITE, createWorld([], false))
-  return { ...createSession(state), scrollback: [[text.welcome]] }
+  return { ...createSession(state), scrollback: [[isNarrow() ? text.phoneWelcome : text.welcome]] }
 }
 
 type Props = {
@@ -53,9 +56,8 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   const [checked, setChecked] = useState(false)
   const [done, setDone] = useState(false)
   const [pane, setPane] = useState<Pane>('picture')
-  // Phone and tablet: the first screen only chooses; the terminal opens from its preview.
-  const [trying, setTrying] = useState(false)
-  const closeTry = useBackClose(trying, () => setTrying(false))
+  // Phone and tablet: a first-time player is told what setup is for before it asks anything.
+  const [intro, setIntro] = useState(!settings && !github && !fromLevel)
   const narrow = useNarrow()
   const heading = useRef<HTMLHeadingElement>(null)
   const signedIn = session.shell.git.signedIn.has('github.com')
@@ -64,7 +66,6 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
 
   useEffect(() => {
     setPane('picture')
-    setTrying(false)
     heading.current?.focus({ preventScroll: true })
   }, [github])
 
@@ -79,14 +80,15 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   const run = () => {
     let verified = false
     let checkedStatus = false
-    const next = enter(session, github ? new Map<string, typeof gh>([['gh', (context) => {
+    // Everything a level's terminal knows; the sign-in step only watches what gh answers.
+    const next = enter(session, github ? new Map([...gitCommands, ['gh', (context: Parameters<typeof gh>[0]) => {
       const result = gh(context)
       if (context.args[0] === 'auth' && context.args[1] === 'status') {
         verified = signedIn && !result.errors?.length
         checkedStatus = !signedIn && result.errors?.[0] === GH_LOGGED_OUT
       }
       return result
-    }]]) : undefined)
+    }]]) : gitCommands)
     if (checkedStatus) setChecked(true)
     if (verified && !done) {
       setDone(true)
@@ -98,8 +100,8 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   }
 
   // The words to tap: the step in hand, or a few safe looks around.
-  const chips = !narrow ? [] : github && step < 3 ? [AUTH_COMMANDS[step as 0 | 1 | 2]] : ['pwd', 'ls', 'git status']
-  const terminal = <Terminal key="terminal" session={session} said={said} chips={chips} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} phone={narrow} />
+  const chips = !narrow ? [] : github && step < 3 ? [AUTH_COMMANDS[step as 0 | 1 | 2]] : ['pwd', 'ls']
+  const terminal = <Terminal key="terminal" session={session} said={said} chips={chips} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} phone={narrow} whole={narrow} />
 
   const choices = (
     <fieldset className="shell-options">
@@ -116,6 +118,18 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
       </div>
     </fieldset>
   )
+  const authList = (
+    <ol className="setup-list auth-steps">
+      {AUTH_COMMANDS.map((command, index) => (
+        <li key={text.authSteps[index]} aria-current={index === step ? 'step' : undefined} data-complete={index < step || undefined}>
+          <span className="auth-mark" aria-hidden="true">{index < step ? <Icon name="tick" /> : index + 1}</span>
+          <b>{text.authSteps[index]}{index < step && <span className="sr-only"> {text.complete}</span>}</b>
+          <code>{command}</code>
+          {narrow && index === step && <p className="setup-cue">{text.cues[index as 0 | 1 | 2]}</p>}
+        </li>
+      ))}
+    </ol>
+  )
   const back = github && terminalHref ? <a className="button" href={terminalHref}>{text.back}</a> : null
   const skip = !github && !settings ? <a className="button" href={exitHref}>{text.skipSetup}</a> : null
   const forward = github ? (
@@ -125,73 +139,104 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   )
 
   if (narrow) {
-    const at = (github ? 2 : 1) as 1 | 2
-    const prompt = promptLines(session, '')
+    const phoneChoices = (
+      <div className="setup-pick" role="radiogroup" aria-label={text.phoneAsk}>
+        <div className="setup-seg">
+          {SHELLS.map((id) => (
+            <label key={id}>
+              <input type="radio" name="starter-shell" className="sr-only" checked={id === shell} onChange={() => choose(id)} />
+              {text.shellShort[id]}
+            </label>
+          ))}
+        </div>
+        <p className="setup-note">{text.shellOptions[shell].detail}</p>
+      </div>
+    )
+    const skipLabel = github ? (done || settings ? null : text.skip) : settings ? null : text.skipSetup
+    const sub = github ? text.noPassword : settings ? null : text.then
+    const previous = github && !settings ? terminalHref : undefined
     return (
-      <div className={trying || github ? 'app is-setup is-terminal' : 'app is-setup'}>
-        <PhoneBar
-          progress={{ xp, streak }}
-          theme={theme}
-          onTheme={onTheme}
-          logbookHref="#/logbook"
-          backHref={github && terminalHref ? terminalHref : exitHref}
-          onBack={trying ? closeTry : undefined}
-          title={<span className="phone-title">{strings.phone.setup}</span>}
-          extra={
-            settings ? undefined : (
-              <span className="pips">
-                <i className={at === 1 ? 'is-on' : undefined} />
-                <i className={at === 2 ? 'is-on' : undefined} />
-                <span className="sr-only">{`${at} of 2`}</span>
-              </span>
-            )
-          }
-        >
-          {github && (
-            <div className={done ? 'setup-step is-done' : 'setup-step'}>
-              <h1 ref={heading} tabIndex={-1} className="sr-only">{title}</h1>
-              {/* Read out after each command; shown once sign-in is confirmed. */}
-              <div role="status">
-                {done ? (
-                  <>
-                    <b>{text.doneTitle}</b>
-                    <p>{text.doneBody}</p>
-                  </>
-                ) : (
-                  <>
-                    <small>{strings.phone.stepOf(step + 1)}</small>
-                    <b>{text.authSteps[step as 0 | 1 | 2]}</b>
-                  </>
-                )}
-              </div>
-              {!done && <p>{text.browser}</p>}
-              {fromLevel && <p>{text.restartLevel}</p>}
-            </div>
-          )}
-        </PhoneBar>
+      <div className="app is-setup">
+        <PhoneBar progress={{ xp, streak }} theme={theme} onTheme={onTheme} logbookHref="#/logbook" backHref={github && terminalHref ? terminalHref : exitHref} title={<span className="phone-title">{strings.phone.setup}</span>}
+          extra={skipLabel && <a className="setup-skip" href={exitHref} aria-label={skipLabel}>{text.skipShort}</a>} />
+        {/* One card per step, framed like the What the what! cards: what it is, the task, the terminal, the way on. */}
         <main className="phone-setup">
-          {github || trying ? (
-            terminal
-          ) : (
-            <>
-              <h1 ref={heading} tabIndex={-1}>{title}</h1>
-              {!settings && <p className="brief">{text.story}</p>}
-              <div className="setup-card">
-                {choices}
-                <button type="button" className="setup-try" onClick={() => setTrying(true)}>
-                  <span>{prompt.map((line, row) => <span key={row}><Row line={line} />{row < prompt.length - 1 && <br />}</span>)}</span>
-                  <small>{strings.phone.tryIt}</small>
-                </button>
+          <div className="setup-frame">
+            <div className={github ? 'setup-head tone-3' : 'setup-head tone-1'}>
+              <span className="pic-box" aria-hidden="true"><PixelIcon name={github ? 'laptop' : 'terminal'} /></span>
+              <div>
+                <h1 ref={heading} tabIndex={-1}>{title}</h1>
+                {sub && <p>{sub}</p>}
               </div>
-            </>
-          )}
+              {!settings && (
+                <p className="setup-count">
+                  <span className="how-pips" aria-hidden="true"><i className="is-on" /><i className={github ? 'is-on' : undefined} /></span>
+                  {text.count(github ? 2 : 1)}
+                </p>
+              )}
+            </div>
+            <div className={github ? 'setup-task is-steps' : 'setup-task'}>
+              {github ? (
+                <>
+                  {/* Step 1, done: what was picked, and the way back to change it. */}
+                  {previous && (
+                    <a className="setup-chosen" href={previous}>
+                      <span className="auth-mark" aria-hidden="true"><Icon name="tick" /></span>
+                      <b>{text.shellOptions[shell].name}</b>
+                      <span>{text.change}</span>
+                    </a>
+                  )}
+                  {/* Once all three are ticked the list gives its room to the answer. */}
+                  {!done && authList}
+                  <div role="status" className={done ? 'setup-done' : 'sr-only'}>
+                    {done ? (
+                      <>
+                        <b>{text.doneTitle}</b>
+                        <p>{text.doneBody}</p>
+                      </>
+                    ) : text.guidance[step as 0 | 1 | 2]}
+                  </div>
+                  {fromLevel && <p className="setup-note">{text.restartLevel}</p>}
+                </>
+              ) : (
+                phoneChoices
+              )}
+            </div>
+            {terminal}
+            {/* The one button, once it moves you on. */}
+            {(!github || done) && <div className="setup-foot">{forward}</div>}
+          </div>
         </main>
-        {!trying && (
-          <footer className="bar setup-bar">
-            {back}
-            {skip}
-            {forward}
-          </footer>
+        {intro && (
+          <Dialog label={text.intro.title} closeLabel={strings.note.close} onClose={() => setIntro(false)} className="card level-note">
+            <p className="note-band">
+              <span>{text.intro.band}</span>
+              <span>{text.chapter}</span>
+            </p>
+            <div className="note-title">
+              <h2>{text.intro.title}</h2>
+            </div>
+            <div className="from">
+              <div className="bubble">
+                <small>{strings.note.from}</small>
+                <p>{text.intro.note}</p>
+              </div>
+            </div>
+            <div className="done-when">
+              <ul>
+                {text.intro.steps.map((line, at) => (
+                  <li key={line}>
+                    <span className="note-mark" aria-hidden="true">{at + 1}</span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="card-foot">
+              <button type="button" className="button primary wide" data-autofocus onClick={() => setIntro(false)}>{text.intro.start}</button>
+              <a className="text-link setup-intro-skip" href={exitHref}>{text.skipSetup}</a>
+            </div>
+          </Dialog>
         )}
       </div>
     )
@@ -228,15 +273,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
               {github ? (
                 <>
                   <h2 id="setup-panel">{text.authHeading}</h2>
-                  <ol className="setup-list auth-steps">
-                    {AUTH_COMMANDS.map((command, index) => (
-                      <li key={text.authSteps[index]} aria-current={index === step ? 'step' : undefined} data-complete={index < step || undefined}>
-                        <span className="auth-mark" aria-hidden="true">{index < step ? <Icon name="tick" /> : index + 1}</span>
-                        <b>{text.authSteps[index]}{index < step && <span className="sr-only"> {text.complete}</span>}</b>
-                        <code>{command}</code>
-                      </li>
-                    ))}
-                  </ol>
+                  {authList}
                   {/* Read out after each command; shown once sign-in is confirmed. */}
                   <div role="status" className={done ? 'lb-note is-lesson' : 'sr-only'}>
                     {done ? (

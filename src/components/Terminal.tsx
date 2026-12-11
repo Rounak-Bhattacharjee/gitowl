@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
+import { lineText } from '../engine/shell'
 import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
@@ -37,9 +38,11 @@ type Props = {
   onEnter: () => void
   /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
   phone?: boolean
+  /** Setup: each chip is a whole command, and the last answer is marked. */
+  whole?: boolean
 }
 
-export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, phone }: Props) {
+export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, phone, whole }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -59,11 +62,26 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   // Everything printed so far; the last prompt line is the one being typed on, so it sits beside the input.
   const lines = [...session.scrollback, ...prompt]
   const waiting = lines.pop()!
+  // A phone's input line keeps only the prompt's symbol, so the typed command has room; the folder moves to the line above.
+  const symbol = text.symbols[session.shell.shell]
+  const asked = (line: Line) => {
+    const last = line[line.length - 1]
+    return line.length > 1 && session.history.includes(Array.isArray(last) ? last[1] : last)
+  }
+  // Where the last command's answer starts and ends, so setup can point at it.
+  const from = whole ? lines.map(asked).lastIndexOf(true) : -1
+  const to = lines.length - (prompt.length - 1)
+  if (phone && lineText(waiting).trim() !== symbol) lines.push([['path', where]])
 
   // Like a real terminal, stay on the latest line.
   useEffect(() => {
     const element = screen.current
-    if (element) element.scrollTop = element.scrollHeight
+    if (!element) return
+    // Setup shows a long answer from its first line, under the command that asked for it.
+    const answer = element.querySelector('.term-latest')
+    element.scrollTop = answer
+      ? element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - parseFloat(getComputedStyle(answer).lineHeight)
+      : element.scrollHeight
   }, [session.scrollback, choices, hint])
 
   // Ready to type, like a real terminal window. Not on touch screens, where focus would pop up the keyboard over the story.
@@ -85,6 +103,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   }
 
   const submit = () => {
+    // An empty Run in setup would pull blank prompts into the marked answer.
+    if (whole && !session.input.trim()) return
     setChoices([])
     onEnter()
     if (forMessage.current) {
@@ -93,10 +113,10 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     }
   }
 
-  const words = phone ? nextWords(session.shell, session.input, [...chips, 'clear']) : []
+  const words = !phone ? [] : whole ? chips.map((word) => ({ text: word, type: false })) : nextWords(session.shell, session.input, [...chips, 'clear'])
 
   const tap = (word: (typeof words)[number]) => {
-    const next = addWord(session.input, word)
+    const next = whole ? { line: word.text, caret: word.text.length } : addWord(session.input, word)
     // A hardware keyboard user stays among the words when the tapped one goes away.
     const onWord = !!document.activeElement?.classList.contains('word')
     type(setInput(session, next.line), next.caret)
@@ -128,6 +148,14 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       </>
     )
   }
+
+  const print = (start: number, end: number) =>
+    lines.slice(start, end).map((line, at) => (
+      <span key={start + at}>
+        {row(line)}
+        {start + at < lines.length - 1 && '\n'}
+      </span>
+    ))
 
   const finish = (at: number) => {
     const result = complete(session.shell, session.input, at)
@@ -221,19 +249,20 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         }}
       >
         <pre aria-label={text.outputLabel}>
-          {lines.map((line, at) => (
-            <span key={at}>
-              {row(line)}
-              {at < lines.length - 1 && '\n'}
-            </span>
-          ))}
+          {from >= 0 && from + 1 < to ? (
+            <>
+              {print(0, from + 1)}
+              <span className="term-latest">{print(from + 1, to)}</span>
+              {print(to, lines.length)}
+            </>
+          ) : print(0, lines.length)}
           {choices.length > 0 && <span className="term-choices">{'\n' + choices.join('  ')}</span>}
         </pre>
       </div>
       {hint}
       <div className="prompt" onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
         <b aria-hidden="true">
-          <Row line={waiting} />
+          {phone ? symbol : <Row line={waiting} />}
         </b>
         <input
           ref={input}
@@ -249,10 +278,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="send"
-          placeholder={text.placeholder}
+          // A long prompt leaves no room for it on a phone, where the words say what to do.
+          placeholder={phone ? undefined : text.placeholder}
         />
         {phone && session.input && (
-          <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing ? '' : dropWord(session.input)))}>
+          <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing || whole ? '' : dropWord(session.input)))}>
             <Icon name="x" />
           </button>
         )}
@@ -312,8 +342,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
               )
             })}
           </div>
-          <button type="button" className="word is-switch" onPointerDown={keep} onClick={() => (typing ? input.current?.blur() : input.current?.focus())}>
-            {typing ? strings.phone.words : strings.phone.keyboard}
+          <button type="button" className="word is-switch" aria-label={typing ? strings.phone.words : strings.phone.keyboard} aria-pressed={typing} onPointerDown={keep} onClick={() => (typing ? input.current?.blur() : input.current?.focus())}>
+            <Icon name="keyboard" />
           </button>
         </div>
       )}

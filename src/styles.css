@@ -1562,10 +1562,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .phone-title .level-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .phone-title .icon { flex: none; inline-size: var(--icon-s); block-size: var(--icon-s); }
   .phone-goals { flex: none; display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--target-min); padding-inline: var(--s-3); border: var(--line) solid var(--bar-line); border-radius: var(--r-ctl); color: var(--bar-text); font: var(--type-label); font-variant-numeric: tabular-nums; }
-  .phone-goals span, .pips { display: flex; align-items: center; gap: var(--s-1); }
-  .phone-goals i, .pips i { inline-size: var(--dot); block-size: var(--dot); background: var(--bar-line); }
+  .phone-goals span { display: flex; align-items: center; gap: var(--s-1); }
+  .phone-goals i { inline-size: var(--dot); block-size: var(--dot); background: var(--bar-line); }
   .phone-goals i.is-on { background: var(--tip-solid); }
-  .pips i.is-on { inline-size: var(--s-5); background: var(--tip-solid); }
   .phone-next { display: flex; align-items: baseline; gap: var(--s-2); padding: var(--s-2) var(--s-4); background: var(--surface); border-block-end: var(--line-2) solid var(--sticker-line); font: var(--type-body); }
   .phone-next b { flex: none; font: var(--type-pixel); }
 
@@ -1576,11 +1575,11 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app .term-screen { padding: var(--s-3) var(--s-4) 0; }
   .app .prompt { flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-block-size: var(--prompt-h); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4); border-block-start: var(--line) solid var(--term-line); }
   .app .prompt > b { flex: none; }
-  .app .term-input { flex: 1; min-inline-size: 0; font-size: var(--fs-input); }
+  .app .term-input { flex: 1; min-inline-size: 0; min-block-size: var(--target-min); font-size: var(--fs-input); }
   .line-del { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); color: var(--term-soft); }
   .line-del .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
-  .app .term-run { flex: none; min-block-size: var(--target-min); margin: 0; padding-inline: var(--s-5); border-radius: var(--r-chip); background: var(--act); color: var(--on-act); font: var(--type-ui); }
-  .app .term-run.is-idle { background: var(--term-line); color: var(--term-soft); }
+  .app .term-run { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-5)); margin: 0; padding-inline: var(--s-4); border: var(--line) solid var(--term-soft); border-radius: var(--r-chip); background: transparent; color: var(--term-text); font: var(--type-ui); }
+  .app .term-run.is-idle { border-color: transparent; color: var(--term-soft); }
   .term-screen .again { display: inline; padding: 0; color: inherit; font: inherit; text-decoration: underline dotted var(--term-soft); text-underline-offset: var(--s-1); }
 
   /* the words to tap */
@@ -1588,11 +1587,13 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .word-list { display: contents; }
   .word { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-3)); padding-inline: var(--s-4); border-radius: var(--r-chip); background: var(--term-line); color: var(--term-text); font: var(--type-code-sm); font-size: var(--fs-term); touch-action: manipulation; user-select: none; }
   .word:active { translate: 0 var(--line-2); }
-  .word.is-switch { border: var(--line) dashed var(--term-soft); background: transparent; color: var(--term-soft); font: var(--type-ui); }
+  /* the keyboard: a quiet icon at the end of the words, not a word to tap */
+  .word.is-switch { display: grid; place-items: center; min-inline-size: var(--target-min); margin-inline-start: auto; padding: 0; background: transparent; color: var(--term-soft); }
+  .word.is-switch .icon { inline-size: var(--icon); block-size: var(--icon); }
   /* typing: one row of suggestions, so the keyboard leaves room for the terminal */
   .words.is-typing { flex-wrap: nowrap; min-block-size: 0; padding-block: var(--s-1); }
   .words.is-typing .word-list { display: flex; flex: 1; min-inline-size: 0; gap: var(--s-2); overflow-x: auto; }
-  .app:has(.words.is-typing) .phone-next, .app:has(.words.is-typing) .bar, .app:has(.words.is-typing) .setup-step > p { display: none; }
+  .app:has(.words.is-typing) .phone-next, .app:has(.words.is-typing) .bar { display: none; }
   .app .tip { max-block-size: 50%; overflow-y: auto; }
   .app .term:has(.tip) .words { min-block-size: 0; flex-wrap: nowrap; overflow-x: auto; }
   .app .term:has(.tip) .is-switch { position: sticky; inset-inline-end: 0; background: var(--term-bar); }
@@ -1608,25 +1609,55 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .bar-reset .icon { inline-size: var(--icon); block-size: var(--icon); }
   .app .bar .check { flex: 1 0 auto; }
 
-  /* setup */
-  .phone-setup { flex: 1; min-block-size: 0; display: flex; flex-direction: column; gap: var(--s-4); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5) var(--page-edge, var(--gutter-edge)); }
-  .app.is-terminal .phone-setup { padding: 0; gap: 0; background: var(--term); overflow: hidden; }
-  .phone-setup h1 { font: var(--fw-regular) var(--fs-display)/var(--leading-display) var(--font-pixel); }
-  .phone-setup .brief { font: var(--type-lead); }
-  .setup-card { flex: none; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); background: var(--surface); overflow: hidden; margin-block-start: var(--s-2); }
-  .setup-card h2 { font: var(--type-card); padding: var(--s-4); }
-  /* the chosen row fills the card edge to edge */
-  .setup-card .shell-option { min-block-size: var(--s-8); padding: var(--s-3) var(--s-4); }
-  .setup-card .shell-option b { display: block; font: var(--type-card); }
-  .setup-card .setup-list > :last-child { border-block-end: 0; }
-  .setup-try { display: flex; flex-direction: column; gap: var(--s-2); inline-size: 100%; padding: var(--s-3) var(--s-4); border-block-start: var(--line-2) solid var(--sticker-line); background: var(--term); color: var(--term-text); font: var(--type-code-sm); text-align: start; overflow-wrap: anywhere; }
-  .setup-try small { color: var(--term-soft); font: var(--type-caption); }
-  .setup-step { padding: var(--s-3) var(--s-4); background: var(--tip-tint); border-block-end: var(--line-2) solid var(--sticker-line); }
-  .setup-step.is-done { background: var(--ok-tint); }
-  .setup-step b { display: block; font: var(--type-card); }
-  .setup-step small, .setup-step p { display: block; font: var(--type-caption); color: var(--text-soft); }
-  .app .setup-bar { display: flex; }
-  .app .setup-bar > .button:last-child { flex: 1; }
+  /* setup: one framed card per step */
+  .phone-setup { flex: 1; min-block-size: 0; display: flex; flex-direction: column; overflow: hidden; padding: var(--s-4) calc(var(--s-4) + var(--sticker)) max(var(--s-4), env(safe-area-inset-bottom)) var(--s-4); }
+  .setup-frame { flex: 1; min-block-size: 0; inline-size: 100%; max-inline-size: var(--card-w); margin-inline: auto; display: flex; flex-direction: column; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); background: var(--surface); overflow: hidden; }
+  .setup-head { flex: none; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border-block-end: var(--line-2) solid var(--sticker-line); }
+  .setup-head .pic-box { inline-size: var(--target-min); block-size: var(--target-min); }
+  .setup-head h1 { font: var(--type-card); }
+  .setup-head h1:focus { outline: none; }
+  .setup-head p { font: var(--type-caption); color: var(--text-soft); }
+  .setup-count { display: flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; white-space: nowrap; }
+  .setup-task { flex: 0 1 auto; min-block-size: 0; display: flex; flex-direction: column; gap: var(--s-2); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4); }
+  .setup-task > * { flex: none; }
+  .setup-foot { flex: none; display: grid; padding: var(--s-3) var(--s-4) var(--s-4); border-block-start: var(--line-2) solid var(--sticker-line); }
+  .setup-foot .button { text-decoration: none; }
+  .setup-cue { flex-basis: 100%; font: var(--type-caption); color: var(--text); text-wrap: pretty; }
+  .setup-task .auth-steps .setup-cue { padding-inline-start: calc(var(--mark) + var(--s-3)); }
+  .setup-pick { display: grid; gap: var(--s-2); }
+  .setup-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-chip); background: var(--surface); overflow: hidden; }
+  .setup-seg label { display: grid; place-items: center; min-block-size: var(--target-min); font: var(--type-ui); cursor: pointer; user-select: none; }
+  .setup-seg label + label { border-inline-start: var(--line-2) solid var(--sticker-line); }
+  .setup-seg label:has(input:checked) { background: var(--tip-tint); }
+  .setup-seg label:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
+  .setup-task .setup-list { margin: 0; padding: 0; list-style: none; }
+  .setup-task .setup-list > * { border: 0; }
+  .setup-task.is-steps { gap: 0; padding: 0; }
+  .setup-task .auth-steps li, .setup-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); min-block-size: var(--target-min); padding: var(--s-2) var(--s-4); }
+  .setup-chosen { border-block-end: var(--line) solid var(--border); color: var(--text); font: var(--type-ui); text-decoration: none; }
+  .setup-chosen .auth-mark { grid-row: auto; background: var(--ok-strong); border-color: var(--ok-strong); color: var(--on-ok); }
+  .setup-chosen > span:last-child { margin-inline-start: auto; text-decoration: underline; text-underline-offset: var(--s-1); }
+  .setup-task .setup-done { margin: var(--s-3) var(--s-4); }
+  .setup-task.is-steps > .setup-note { padding: var(--s-2) var(--s-4) var(--s-3); }
+  .setup-task .auth-steps code { flex-basis: 100%; padding-inline-start: calc(var(--mark) + var(--s-3)); }
+  .setup-task .auth-steps li:not([aria-current]) code { display: none; }
+  .setup-done { padding: var(--s-3) var(--s-4); border-radius: var(--r-small); background: var(--ok-tint); }
+  .setup-done b { display: block; font: var(--type-card); }
+  .app .phone-setup .term { flex: 1 0 calc(var(--target-min) * 4); border-block-start: var(--line-2) solid var(--sticker-line); }
+  .app .phone-setup .words { min-block-size: 0; max-block-size: none; padding-inline: var(--s-4); }
+  .term-latest { display: block; margin-inline-start: calc(var(--s-2) * -1); padding-inline-start: var(--s-2); border-inline-start: var(--line-2) solid var(--tip-solid); }
+  .app:has(.words.is-typing) :is(.setup-head, .setup-task, .setup-foot) { display: none; }
+  .app:has(.words.is-typing) .phone-setup .term { flex-basis: 0; }
+  .setup-skip { display: grid; place-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); margin-inline-start: auto; color: inherit; font: var(--type-ui); }
+  .setup-intro-skip { display: grid; place-items: center; min-block-size: var(--target-min); }
+}
+/* setup on a short, wide screen: steps on one side, terminal on the other */
+@media (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
+  .phone-setup { padding-block: var(--s-3); }
+  .setup-frame { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; max-inline-size: none; }
+  .setup-frame > :is(.setup-head, .setup-task, .setup-foot) { grid-column: 1; }
+  .app .phone-setup .term { grid-column: 2; grid-row: 1 / -1; min-block-size: 0; border-block-start: 0; border-inline-start: var(--line-2) solid var(--sticker-line); }
+  .app:has(.words.is-typing) .phone-setup .term { grid-column: 1 / -1; }
 }
 /* tablet and phone sideways: the picture beside or under the terminal */
 @media (min-width: 40.01rem) and (max-width: 64rem) {

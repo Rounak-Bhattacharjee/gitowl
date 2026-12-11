@@ -12,8 +12,6 @@ type Props = {
   onTheme: () => void
   logbookHref: string
   backHref: string
-  /** Replaces the link, for a step inside a page. */
-  onBack?: () => void
   title: ReactNode
   /** What sits between the title and the menu. */
   extra?: ReactNode
@@ -22,22 +20,16 @@ type Props = {
 }
 
 /** Phone and tablet: the one compact bar of the level and setup screens. It never moves or hides. */
-export function PhoneBar({ progress, theme, onTheme, logbookHref, backHref, onBack, title, extra, children }: Props) {
+export function PhoneBar({ progress, theme, onTheme, logbookHref, backHref, title, extra, children }: Props) {
   const text = strings.phone
   return (
     <>
       <SkipLink />
       <header className="phone-top">
         <div className="phone-bar">
-          {onBack ? (
-            <button type="button" className="bar-icon phone-back" aria-label={text.back} onClick={onBack}>
-              <Icon name="down" />
-            </button>
-          ) : (
-            <a className="bar-icon phone-back" href={backHref} aria-label={backHref === '#/' ? text.home : text.back}>
-              <Icon name="down" />
-            </a>
-          )}
+          <a className="bar-icon phone-back" href={backHref} aria-label={backHref === '#/' ? text.home : text.back}>
+            <Icon name="down" />
+          </a>
           {title}
           {extra}
           <div className="home-hud hud">

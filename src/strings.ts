@@ -10,6 +10,14 @@ export const strings = {
   },
   starter: {
     chapter: 'Starter chapter',
+    // Phone and tablet: what a first-time player reads before setup asks anything.
+    intro: {
+      band: 'Before level 1',
+      title: 'Get set up',
+      note: 'Two quick things before your first ticket. It’s all practice: no real account or password.',
+      steps: ['Choose your terminal', 'Practise signing in to GitHub'],
+      start: 'Start setup',
+    },
     terminal: 'Which terminal?',
     githubStep: 'GitHub sign-in',
     story: 'Mia asks you to get set up so you can push the bakery site when it’s ready.',
@@ -19,6 +27,19 @@ export const strings = {
     welcome: 'The bakery project is open.',
     shellLabel: 'Choose your terminal',
     shellHelp: 'Pick the one on your computer',
+    phoneAsk: 'Which one is on your computer?',
+    then: 'Then: GitHub sign-in',
+    noPassword: 'No real password needed',
+    count: (n: number) => `${n} of 2`,
+    skipShort: 'Skip',
+    change: 'Change',
+    phoneWelcome: 'Tap a command below, then Run. The answer shows here.',
+    cues: [
+      'Tap the command below, press Run, then read the answer in the terminal.',
+      'It says you’re signed out. Run this next. On your computer it opens your browser.',
+      'Read the pretend browser sign-in in the terminal, then run this to confirm.',
+    ],
+    shellShort: { gitbash: 'Git Bash', powershell: 'PowerShell', zsh: 'Mac' },
     shellOptions: {
       gitbash: { name: 'Git Bash', detail: 'Windows · Comes with Git for Windows' },
       powershell: { name: 'PowerShell', detail: 'Windows · Built in' },
@@ -35,7 +56,7 @@ export const strings = {
     doneTitle: 'GitHub sign-in confirmed',
     doneBody: 'You’ll check it again in level 8.',
     run: 'Run',
-    continue: 'Continue to GitHub',
+    continue: 'Next: practise sign-in',
     back: 'Back',
     skip: 'Skip for now',
     skipSetup: 'Skip setup',
@@ -346,7 +367,7 @@ export const strings = {
   phone: {
     home: 'Back to home',
     back: 'Back',
-    keyboard: 'Keyboard',
+    keyboard: 'Show the keyboard',
     words: 'Back to words',
     wordsLabel: 'Next word',
     message: '"message"',
@@ -358,8 +379,6 @@ export const strings = {
     goals: (done: number, total: number) => `${done} of ${total}`,
     openNote: (done: number, total: number) => `Mia’s note and goals, ${done} of ${total} done`,
     setup: 'Setup',
-    stepOf: (at: number) => `Step ${at} of 3`,
-    tryIt: 'Tap to try it',
   },
   levelList: {
     title: 'Levels',
