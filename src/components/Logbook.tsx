@@ -30,13 +30,11 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState('')
   const done = passedCount(progress)
-  const stars = levels.reduce((sum, level) => sum + (record(progress, level.id).passed ? record(progress, level.id).stars : 0), 0)
   const empty = !levels.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
     { label: text.xp, value: strings.home.count(progress.xp), tone: 'is-xp' },
-    { label: text.stars, value: strings.home.count(stars) },
     { label: text.streak, value: strings.home.count(progress.streak), tone: 'is-streak' },
-    { label: text.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
+    { label: strings.home.path.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
   ]
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -147,12 +145,12 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
                       </span>
                     </span>
                     <span className="lb-status">
+                      {/* A small sticker beside the tag. The tag is a fixed width, so the sticker sits in the same place on every row that has one. */}
+                      {saved.passed && <span className="lb-stars"><Stars count={saved.stars} /></span>}
                       <span className="lb-tag">
                         {saved.passed && <Icon name="tick" />}
                         {status}
                       </span>
-                      {saved.passed && <Stars count={saved.stars} />}
-                      {state === 'unfinished' && saved.goalsTotal > 0 && <span className="lb-goals">{strings.home.path.goals(saved.goalsMet, saved.goalsTotal)}</span>}
                     </span>
                     <Icon name="down" className="lb-chevron" />
                   </button>
@@ -209,7 +207,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
         </div>
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
-          <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset}>
+          <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset} className="card is-ask">
             <h2>{text.resetTitle}</h2>
             <p>{text.resetAsk}</p>
             <div className="card-actions lb-confirm">

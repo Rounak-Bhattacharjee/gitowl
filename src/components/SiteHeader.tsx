@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Progress, Theme } from '../progress'
+import { isNarrow } from '../hooks/useBackClose'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Menu } from './Menu'
 import { SkipLink } from './SkipLink'
 
 export const FAQ_ROUTE = '#/learn/faq'
@@ -53,37 +55,44 @@ export function HelpLink() {
   )
 }
 
-/** Not a design value: how far a scroll has to travel before the header reacts, so a twitch does nothing. */
+/** Not design values: how far a scroll has to travel before the header reacts, so a twitch does nothing. A finger needs more before it returns. */
 const SCROLL_SLACK = 8
+const TOUCH_RETURN = 32
 
 /** Away while reading down the page, back after a small scroll up, and always there at the top. */
 function useScrolledAway() {
   const [away, setAway] = useState(false)
+  const [atTop, setAtTop] = useState(true)
   useEffect(() => {
     let last = window.scrollY
     const onScroll = () => {
-      const now = window.scrollY
-      const top = now < (document.querySelector<HTMLElement>('.head-dock')?.offsetHeight ?? 0)
-      if (!top && Math.abs(now - last) < SCROLL_SLACK) return
+      // Clamped, so the bounce past either end of the page is not read as a change of direction.
+      const end = document.documentElement.scrollHeight - window.innerHeight
+      const now = Math.min(Math.max(window.scrollY, 0), end)
+      const height = document.querySelector<HTMLElement>('.head-dock')?.offsetHeight ?? 0
+      // A finger flings the page: have the bar back before its own space comes into view.
+      const top = now < height * (isNarrow() ? 2 : 1)
+      setAtTop(top)
+      const needed = now < last && isNarrow() ? TOUCH_RETURN : SCROLL_SLACK
+      if (!top && Math.abs(now - last) < needed) return
       setAway(!top && now > last)
       last = now
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  return away
+  return { away, atTop }
 }
 
 /** The one bar every page wears: logo home, the same links, theme, XP and streak, Stuck?. */
 export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref = '#/logbook' }: Props) {
   const text = strings.home
-  const away = useScrolledAway()
+  const { away, atTop } = useScrolledAway()
   const home = page === 'home'
   const links = (
     <ul>
-      <li>
-        <a href="#path">{text.navLevels}</a>
-      </li>
+      {/* The homepage scrolls to its levels; every other page offers the way home instead. */}
+      <li>{home ? <a href="#path">{text.navLevels}</a> : <a href="#/">{text.navHome}</a>}</li>
       {home && (
         <li>
           <a href="#how">{text.navHow}</a>
@@ -98,7 +107,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
     </ul>
   )
   return (
-    <div className="home-wrap head-dock" data-away={away || undefined}>
+    <div className="home-wrap head-dock" data-away={away || undefined} data-top={atTop || undefined}>
       <SkipLink />
       <header className="home-bar">
         <a className="home-logo" href="#/" aria-label={text.homeLabel} aria-current={home ? 'page' : undefined}>
@@ -115,6 +124,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
               {action.label}
             </button>
           )}
+          <Menu progress={progress} theme={theme} onTheme={onTheme} logbookHref={logbookHref} home={home} page={page === 'learn' || page === 'logbook' ? page : undefined} />
         </div>
         {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
         <nav className="home-subnav" aria-label={text.nav}>

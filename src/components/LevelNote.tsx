@@ -10,17 +10,21 @@ type Props = {
   level: Level
   title: string
   attempt?: number
+  /** Which goals are met right now, in the level's order. Only while playing. */
+  met?: readonly boolean[]
   /** Best stars, when the level was already passed on arrival: the card says so instead of counting attempts. */
   passedStars?: number
   onClose: () => void
+  /** Opened again mid-level, only to read: the button just closes. */
+  reading?: boolean
 }
 
-export function LevelNote({ level, title, attempt, passedStars, onClose }: Props) {
+export function LevelNote({ level, title, attempt, met, passedStars, onClose, reading }: Props) {
   const text = strings.note
   const passed = passedStars !== undefined
   const groups = [
-    { heading: text.goals, rows: level.goals.filter((goal) => !goal.keep) },
-    { heading: text.keep, rows: level.goals.filter((goal) => goal.keep) },
+    { heading: text.goals, rows: level.goals.map((goal, index) => ({ ...goal, done: !!met?.[index] })).filter((goal) => !goal.keep) },
+    { heading: text.keep, rows: level.goals.map((goal, index) => ({ ...goal, done: !!met?.[index] })).filter((goal) => goal.keep) },
   ]
   return (
     <Dialog label={text.label(level.id)} closeLabel={text.close} onClose={onClose} className="card level-note">
@@ -45,7 +49,8 @@ export function LevelNote({ level, title, attempt, passedStars, onClose }: Props
           <p>{level.note}</p>
         </div>
       </div>
-      {level.concept && <ConceptCard id={level.concept} />}
+      {/* Open when the level starts, since this is where the idea is first used; folded when read again mid-level. */}
+      {level.concept && <ConceptCard id={level.concept} open={!reading} />}
       {level.learn && (
         <p className="learn">
           {text.learn} <b>{level.learn}</b>
@@ -58,11 +63,12 @@ export function LevelNote({ level, title, attempt, passedStars, onClose }: Props
               <h3>{heading}</h3>
               <ul>
                 {rows.map((goal, at) => (
-                  <li key={goal.text}>
+                  <li key={goal.text} className={met && goal.done ? 'is-met' : undefined}>
                     <span className="note-mark" aria-hidden="true">
-                      {at + 1}
+                      {met && goal.done ? <Icon name="tick" /> : at + 1}
                     </span>
                     {goal.text}
+                    {met && <span className="sr-only">{goal.done ? strings.mission.done : strings.mission.notDone}</span>}
                   </li>
                 ))}
               </ul>
@@ -71,8 +77,8 @@ export function LevelNote({ level, title, attempt, passedStars, onClose }: Props
       )}
       <div className="card-foot">
         <button type="button" className="button primary wide" data-autofocus onClick={onClose}>
-          {!passed && attempt && <Icon name="reset" />}
-          {passed ? text.playAgain : attempt ? text.startAgain : text.start}
+          {!reading && !passed && attempt && <Icon name="reset" />}
+          {reading ? strings.phone.backToLevel : passed ? text.playAgain : attempt ? text.startAgain : text.start}
         </button>
       </div>
     </Dialog>

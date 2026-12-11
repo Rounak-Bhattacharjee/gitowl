@@ -15,23 +15,25 @@ describe('homepage hero', () => {
     expect(html).toContain('Start level 1')
   })
 
-  it('shows where you left off once a level is started', () => {
+  it('shows where you left off, with the goal count and the next open goal', () => {
     let progress = passLevel(startLevel(fresh(), 1, 1), 1, 0)
-    progress = setGoals(startLevel(progress, 2, 3), 2, [1], 3)
+    progress = setGoals(startLevel(progress, 2, 5), 2, [1], 5)
     const html = render(progress)
     expect(html).toContain('Where you left off · Level 2')
     expect(html).not.toContain('Sample incident')
     expect(html).toContain('Continue level 2')
-    expect(html).toContain('1 of 3 goals')
-    expect(html.match(/class="is-met"/g)).toHaveLength(1)
-    // The second goal was met, not the first.
-    expect(html).toMatch(/<li>[^]*?<\/li><li class="is-met">/)
+    expect(html).toContain('1 of 5 goals')
+    // One goal at a time: the first one still open, not a list.
+    expect(html).toContain('Make a folder called notes')
+    expect(html).not.toContain('Move ideas.txt into notes')
   })
 
-  it('ticks the first N goals for older saves that kept only a count', () => {
-    let progress = startLevel(passLevel(startLevel(fresh(), 1, 1), 1, 0), 2, 3)
+  it('moves on to the third goal for older saves that kept only a count of two', () => {
+    let progress = startLevel(passLevel(startLevel(fresh(), 1, 1), 1, 0), 2, 5)
     progress = { ...progress, levels: { ...progress.levels, 2: { ...progress.levels[2], goalsMet: 2, metGoals: [] } } }
-    expect(render(progress).match(/class="is-met"/g)).toHaveLength(2)
+    const html = render(progress)
+    expect(html).toContain('2 of 5 goals')
+    expect(html).toContain('Add an empty notes/todo.md')
   })
 
   it('goes back to the sample when every level is passed', () => {

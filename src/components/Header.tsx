@@ -1,5 +1,6 @@
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Menu } from './Menu'
 import { BarStats, HelpLink } from './SiteHeader'
 import { SkipLink } from './SkipLink'
 
@@ -32,9 +33,9 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
         <nav className="home-nav" aria-label={strings.home.nav}>
           <ul>
             <li>
-              <a href="#path" aria-label={strings.home.navLevels} title={strings.home.navLevels}>
-                <Icon name="levels" className="nav-icon" />
-                <span className="nav-text">{strings.home.navLevels}</span>
+              <a href="#/" aria-label={strings.home.navHome} title={strings.home.navHome}>
+                <Icon name="home" className="nav-icon" />
+                <span className="nav-text">{strings.home.navHome}</span>
               </a>
             </li>
             {/* Words on a wide screen, icons when the bar is narrow. */}
@@ -55,6 +56,7 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
         <div className="home-hud hud">
           <BarStats progress={{ xp, streak }} theme={theme} onTheme={onTheme} />
           <HelpLink />
+          <Menu progress={{ xp, streak }} theme={theme} onTheme={onTheme} logbookHref={logbookHref} />
         </div>
       </header>
     </>

@@ -14,9 +14,11 @@ export type Session = {
   /** What was typed before the first Up press. */
   draft: string
   input: string
+  /** Commands in a row that printed an error. A command that works starts the count again. */
+  misses: number
 }
 
-export const createSession = (shell: ShellState): Session => ({ shell, scrollback: [], history: [], draft: '', input: '' })
+export const createSession = (shell: ShellState): Session => ({ shell, scrollback: [], history: [], draft: '', input: '', misses: 0 })
 
 export const setInput = (session: Session, input: string): Session => ({ ...session, input })
 
@@ -31,11 +33,13 @@ const fresh = (session: Session): Session => ({ ...session, input: '', draft: ''
 
 /** Enter. Pass `gitCommands` as `extra` to make git available. */
 export function enter(session: Session, extra?: ReadonlyMap<string, Command>): Session {
-  const line = session.input
+  // A tapped word leaves a space behind it.
+  const line = session.input.trimEnd()
   const result = execute(session.shell, line, extra)
   const history = line.trim() ? [...session.history, line] : session.history
   const scrollback = result.clear ? [] : [...session.scrollback, ...promptLines(session, line), ...result.output]
-  return { ...fresh(session), shell: result.state, history, scrollback }
+  const misses = !line.trim() ? session.misses : result.failed ? session.misses + 1 : 0
+  return { ...fresh(session), shell: result.state, history, scrollback, misses }
 }
 
 export function historyUp(session: Session): Session {

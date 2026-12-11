@@ -107,13 +107,14 @@ describe('visual panel', () => {
   const find = (node: TreeNode, name: string): TreeNode | undefined =>
     node.name === name ? node : node.children.map((child) => find(child, name)).find(Boolean)
 
-  it('maps folders without giving away where the brief is', () => {
+  it('maps folders, closed until the player opens them', () => {
     const tree = folder(createStage(level(1), 'gitbash'))
     expect(tree.name).toBe('~')
     expect(tree.here).toBe(true)
     expect(tree.children.map((child) => child.name)).toEqual(['Desktop', 'Downloads', 'projects'])
     expect(find(tree, 'projects')!.open).toBe(false)
-    expect(find(tree, 'juniper-bakery')).toBeUndefined()
+    expect(find(tree, 'juniper-bakery')!.open).toBe(false)
+    expect(find(tree, 'juniper-bakery')!.children.length).toBeGreaterThan(0)
   })
 
   it('moves "you are here" on cd and opens only the folders on the way', () => {
@@ -232,5 +233,32 @@ describe('picture inside a repository', () => {
     expect(viewFor('zone:staging', true)).toBe('repo')
     expect(viewFor('branch:main', true)).toBe('graph')
     expect(viewFor('/Users/you/projects', false)).toBe('folder')
+  })
+})
+
+describe('the yellow lines', () => {
+  const typed = (stage: Stage, line: string, nudges: boolean) => run(setSession(stage, setInput(stage.session, line)), nudges)
+  const said = (stage: Stage) => JSON.stringify(stage.session.scrollback)
+
+  it('suggests the command that was probably meant, right away, and only when asked for', () => {
+    const start = createStage(level(2), 'gitbash')
+    expect(said(typed(start, 'make notes', true))).toContain('Try mkdir')
+    expect(said(typed(start, 'mkdr notes', true))).toContain('Try mkdir')
+    expect(said(typed(start, 'make notes', false))).not.toContain('Try mkdir')
+  })
+
+  it('says what to do next after two other errors in a row', () => {
+    let stage = createStage(level(2), 'gitbash')
+    stage = typed(typed(stage, 'cat nothing.txt', true), 'cat other.txt', true)
+    expect(said(stage)).toContain('Stuck?')
+    expect(stage.session.misses).toBe(2)
+  })
+
+  it('counts again from zero after a command that works', () => {
+    let stage = createStage(level(2), 'gitbash')
+    stage = typed(typed(stage, 'cat nothing.txt', true), 'ls', true)
+    expect(stage.session.misses).toBe(0)
+    stage = typed(stage, 'cat nothing.txt', true)
+    expect(said(stage)).not.toContain('Stuck?')
   })
 })

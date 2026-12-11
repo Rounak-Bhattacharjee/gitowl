@@ -1,12 +1,15 @@
-import type { PillRow } from '../stage'
+import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
-type Props = { title: string; brief: string; pills: readonly PillRow[]; onNote: () => void; level: number; onLevels: (opener: HTMLElement) => void }
+type Props = { title: string; brief: string; stage: Stage; onNote: () => void }
 
-/** The level's title with Mia's note beside it, her one-line story, and what counts as done. */
-export function Mission({ title, brief, pills, onNote, level, onLevels }: Props) {
+/** The level's title with Mia's note beside it, her one-line story, and the goal in front of you: one at a time, as on a phone. */
+export function Mission({ title, brief, stage, onNote }: Props) {
   const text = strings.mission
+  const { tasks, keeps } = splitGoals(stage)
+  const done = tasks.filter((goal) => goal.met).length
+  const current = tasks.find((goal) => !goal.met)
   return (
     <section className="mission" aria-labelledby="mission-title">
       <div className="mission-copy">
@@ -16,33 +19,33 @@ export function Mission({ title, brief, pills, onNote, level, onLevels }: Props)
             <Icon name="note" />
             {text.noteButton}
           </button>
-          {/* Phones only: the bottom bar has no room for the level steps. */}
-          <button type="button" className="note-button level-open hit" aria-haspopup="dialog" aria-label={strings.levelList.open(level)} onClick={(event) => onLevels(event.currentTarget)}>
-            {strings.levelList.button(level)}
-            <Icon name="down" />
-          </button>
         </div>
-        {/* The story: who and what happened. What to do lives in Done when. */}
+        {/* The story: who and what happened. What to do lives in Goals. */}
         <p className="brief">{brief}</p>
       </div>
       <div className="done-when-row">
+        {/* Seen: goals done of all. Heard: the heading, then the same count from #goals-count. */}
         <h2 id="goals-label" className="done-label">
-          {text.doneWhen}
+          <span className="sr-only">{text.doneWhen}</span>
+          <span aria-hidden="true">{text.count(done, tasks.length)}</span>
         </h2>
         <ul className="goals" aria-labelledby="goals-label" aria-describedby="goals-count">
-          {pills.map((pill, index) => (
-            <li key={pill.label} className={['goal', pill.met && 'is-met', pill.keep && !pill.met && 'is-broken'].filter(Boolean).join(' ')}>
-              {/* A keep rule holds a lock; a task shows its number until it is ticked. */}
+          <li className={current ? 'goal' : 'goal is-met'}>
+            <span className="goal-mark" aria-hidden="true">{!current && <Icon name="tick" />}</span>
+            {current ? current.text : strings.phone.allMet}
+          </li>
+          {keeps.map((goal) => (
+            <li key={goal.text} className={goal.met ? 'goal' : 'goal is-broken'}>
               <span className="goal-mark" aria-hidden="true">
-                {pill.keep ? <Icon name={pill.met ? 'lock' : 'x'} /> : pill.met ? <Icon name="tick" /> : index + 1}
+                <Icon name={goal.met ? 'lock' : 'x'} />
               </span>
-              {pill.label}
-              <span className="sr-only">{pill.keep ? (pill.met ? text.kept : text.broken) : pill.met ? text.done : text.notDone}</span>
+              {goal.text}
+              <span className="sr-only">{goal.met ? text.kept : text.broken}</span>
             </li>
           ))}
         </ul>
         <span id="goals-count" className="sr-only">
-          {text.goals(pills.filter((pill) => pill.met).length, pills.length)}
+          {text.goals(done, tasks.length)}
         </span>
       </div>
     </section>

@@ -8,9 +8,12 @@ import { Icon } from './Icon'
 export function ResumeCard({ level, progress, done }: { level: Level; progress: Progress; done: number }) {
   const text = strings.home.resume
   const saved = record(progress, level.id)
-  const total = saved.goalsTotal || level.pills.length
+  const tasks = level.goals.flatMap((goal, index) => (goal.keep ? [] : [{ text: goal.text, index }]))
+  const total = tasks.length
   // Older saves keep only a count, so they show the first N as met.
   const isMet = (index: number) => (saved.metGoals.length || !saved.goalsMet ? saved.metGoals.includes(index) : index < saved.goalsMet)
+  // One goal at a time, as in the level: the next one still open.
+  const next = tasks.find((task) => !isMet(task.index))
   return (
     <figure className="ticket resume" aria-label={text.label}>
       <div className="ticket-band">
@@ -21,18 +24,13 @@ export function ResumeCard({ level, progress, done }: { level: Level; progress: 
         <p className="ticket-title">{shortTitle(level.title)}</p>
         <p className="ticket-report">{level.report}</p>
         <ol className="resume-goals">
-          {level.pills.map((pill, index) => (
-            <li key={pill.label} className={isMet(index) ? 'is-met' : undefined}>
-              <span className="resume-mark" aria-hidden="true">
-                {isMet(index) ? <Icon name="tick" /> : index + 1}
-              </span>
-              {pill.label}
-              <span className="sr-only">{isMet(index) ? strings.mission.done : strings.mission.notDone}</span>
-            </li>
-          ))}
+          <li className={next ? undefined : 'is-met'}>
+            <span className="resume-mark" aria-hidden="true">{!next && <Icon name="tick" />}</span>
+            {next ? next.text : strings.phone.allMet}
+          </li>
         </ol>
         <p className="resume-foot">
-          <span>{text.goals(saved.goalsMet, total)}</span>
+          <span>{text.goals(tasks.filter((task) => isMet(task.index)).length, total)}</span>
           <span aria-hidden="true">·</span>
           <span>{text.done(done)}</span>
           {progress.streak > 0 && (

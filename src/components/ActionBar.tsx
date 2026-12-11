@@ -81,7 +81,7 @@ export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoa
       </button>
       <div className="bar-meter">
         {steps}
-        {/* Full screen hides Done when, so the goal count shows here instead of the levels. */}
+        {/* Full screen hides Goals, so the goal count shows here instead of the levels. */}
         <div className="meter" role="img" aria-label={text.meter(done, tasks.length)}>
           {tasks.map((pill, index) => (
             <i key={pill.label} className={index < done ? 'is-on' : undefined} />

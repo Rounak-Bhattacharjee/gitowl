@@ -1,3 +1,4 @@
+import { HintPanel } from './components/HintPanel'
 import { LevelNote } from './components/LevelNote'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -6,6 +7,7 @@ import { Header } from './components/Header'
 import { LevelList } from './components/LevelList'
 import { Mission } from './components/Mission'
 import { levels } from './levels'
+import { createStage } from './stage'
 import { emptyRecord } from './progress'
 
 const noop = () => {}
@@ -77,15 +79,18 @@ describe('level note', () => {
 
 describe('mission band', () => {
   const band = renderToStaticMarkup(
-    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} level={1} onLevels={noop} />,
+    <Mission title="Save point" brief="The client sees the site tomorrow." stage={createStage(levels[2], 'gitbash')} onNote={noop} />,
   )
   it('puts Mia’s note in the title row and the story under it', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
     expect(band).toContain('<p class="brief">The client sees the site tomorrow.</p>')
   })
-  it('labels the goals Done when', () => {
-    expect(band).toContain('>Done when</h2>')
-    expect(band).toContain('Goals, 1 of 2 done')
+  it('names the goals Goals for screen readers and shows the count in front of the badges', () => {
+    expect(band).toContain('<span class="sr-only">Goals</span>')
+    expect(band).toContain('>0 of 2</span>')
+    expect(band).toContain('Goals, 0 of 2 done')
+    expect(band).toContain(levels[2].goals[0].text)
+    expect(band).not.toContain(levels[2].goals[1].text)
   })
 })
 
@@ -126,5 +131,31 @@ describe('level header and level list', () => {
   it('offers the FAQ from its "?" and no issue link', () => {
     expect(header('light')).toContain('href="#/learn/faq"')
     expect(header('light')).not.toContain('issues/new')
+  })
+})
+
+describe('the hint sheet and the goal sheet', () => {
+  const hints = [{ text: 'First, look.' }, { text: 'Then act.' }, { text: 'Do this.', commands: ['pwd'] }]
+  const sheet = (done: boolean) => renderToStaticMarkup(<HintPanel sheet done={done} hints={hints} shown={3} nudge="Saved. Press Check it." onNext={noop} onClose={noop} />)
+
+  it('shows only the nudge once every goal is met, with one way out', () => {
+    const html = sheet(true)
+    expect(html).toContain('Press Check it.')
+    expect(html).not.toContain('Previous')
+    expect(html).not.toContain('Next hint')
+    expect(html).toContain('Back to the level')
+  })
+
+  it('walks through the hints while goals are open', () => {
+    const html = sheet(false)
+    expect(html).toContain('Previous')
+    expect(html).toContain('Back to the level')
+    expect(html).toContain('<pre>pwd</pre>')
+  })
+
+  it('ticks the goals that are met in the note', () => {
+    const level = levels[1]
+    const html = renderToStaticMarkup(<LevelNote level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
+    expect(html.match(/class="is-met"/g)).toHaveLength(1)
   })
 })

@@ -5,7 +5,7 @@ import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
 
 describe('links off the homepage', () => {
-  it('lead "Levels" to the homepage list, not its top', () => {
+  it('offer Home in the headers, and keep "Levels" in the footer leading to the list', () => {
     const html = renderToStaticMarkup(
       <>
         <SiteHeader page="learn" progress={{ xp: 0, streak: 0 }} theme="light" onTheme={() => {}} />
@@ -13,8 +13,9 @@ describe('links off the homepage', () => {
         <SiteFooter />
       </>,
     )
-    // Site header twice (bar and phone row), level header once, footer once.
-    expect(html.match(/href="#path"/g)).toHaveLength(4)
+    // Only the footer still points at the list.
+    expect(html.match(/href="#path"/g)).toHaveLength(1)
+    expect(html).toContain('>Home</a>')
     expect(html).not.toContain('href="#how"')
   })
 

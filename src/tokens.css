@@ -31,7 +31,7 @@
   --r-panel: 14px; --r-ctl: 10px; --r-chip: 8px;
   --edge: 2px;           /* hard bottom edge on panels; buttons use 3px */
   --target-min: 44px; --btn-h: 48px;
-  --gutter: 32px; --gutter-phone: 12px;
+  --gutter: 32px; --gutter-phone: 12px; --gutter-edge: 20px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
 
   /* motion: transform and opacity only, once per action, nothing while typing */
@@ -47,6 +47,7 @@
   /* more type */
   /* Type scale (owner, 2026-12-09): four reading sizes, 13 / 15 / 18 / 24. The old names stay as aliases so no rule changes meaning.
      Code is the one mono size (--fs-term); pixel headlines (32, 40, 72, 96) are display type for headings and big numbers only. */
+  --fs-band: 15px; /* the small line in the head of a note or ticket */
   --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
   --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;   /* sans uses 400 / 600 / 700 only; 500 is for mono */
@@ -82,7 +83,7 @@
   --art-6: #FDEDE4; --art-6-ink: #E8622C;
   --art-7: #E5F4EC; --art-7-ink: #23955F;
   --art-8: #EFEAFB; --art-8-ink: #6E4FC9;
-  --art-dark-ink: #201B15;
+  --art-dark-ink: #201B15; --px-line-mix: 0%;
   --ticket-band: #F2B705; --on-ticket-band: #3D2C00;
   /* value cards under the hero: stronger tints than the level art */
   --value-1: #FFE38A; --value-2: #BCD3FF; --value-3: #A6E5C0;
@@ -92,6 +93,8 @@
   --section-gap: 128px; --section-gap-phone: 80px;   /* room between homepage sections */
   --pixel-icon-m: 36px;  /* 12-cell pictures at 3x in the card boxes: whole pixels */
   --px-shine: #FFFFFF;   /* the white shine cells in pixel pictures, both themes */
+  --sticker-shadow-quiet: var(--sticker-shadow);  /* the small controls inside a card (close cross, menu buttons); dark dims it so it does not merge with the card's own cream shadow */
+  --end-bg: var(--bar-bg);  /* the closing band and footer; dark makes it deeper than the page */
   --end-term-shadow: #FFFFFF;  /* the closing terminal's sticker shadow on the dark band (owner 2026-12-05) */
   --fs-end: 72px;        /* the closing headline */
   --end-btn-h: 80px; --end-btn-h-phone: 64px;        /* the full-width closing button */
@@ -116,32 +119,44 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #161618; --surface: #1F1F23; --surface-2: #27272C;
-  --border: #36363D; --border-strong: #4A4A52;
-  --text: #EFEEF1; --text-soft: #B4B3BB; --text-faint: #8A8992;
-  --act: #C8327B; --act-edge: #8A1652; --act-tint: #3F1A2C; --act-text: #F7A0C0;
-  --ok: #2BA36A; --ok-edge: #176A43; --ok-tint: #15301F; --ok-text: #86DDAE; --ok-strong: #1B7A4D;
-  --tip-tint: #352B10; --tip-line: #6E5A1E; --tip-text: #F3D27C;
+  /* Dark, the light theme turned down (owner 2026-12-12): warm charcoal to match the cream paper, cream text, the berry accent does the popping. Outline and offset shadow share one tone, as in light. */
+  --bg: #0F0D0C; --surface: #1D1A17; --surface-2: #2A2622;
+  --border: #38332D; --border-strong: #4F483F;
+  --text: #EDE7DD; --text-soft: #BDB5A9; --text-faint: #968E82;
+  --act: #C8327B; --act-edge: #8A1652; --act-tint: #3F1B2E; --act-text: #FF9CC6;
+  --ok: #2BA36A; --ok-edge: #176A43; --ok-tint: #14301F; --ok-text: #86DDAE; --ok-strong: #1B7A4D;
+  --tip-tint: #33290F; --tip-line: #6E5A1E; --tip-text: #F3D27C;
   --no-tint: #3A1A20; --no-line: #6E2C38; --no-text: #F5A6B1;
-  --info-tint: #1D2747; --info-text: #AFC3FF;
-  --stage-tint: #28171D; --stage-dot: #502A39;
-  --term: #0F0E13; --term-bar: #17161C; --term-line: #29272F;
+  --info-tint: #1F2748; --info-text: #AFC3FF;
+  --stage-tint: #2A1A1E; --stage-dot: #4C2C3A;
+  --term: #080706; --term-bar: #110F0D; --term-line: #221F1B;
   --focus-ring: #F2CD6B;
-  --panel-edge: #000000; --term-edge: #4A4A52;  /* terminals keep an edge on the dark page */
-  --bar-bg: #26262B; --bar-line: #4A4A52; --bar-hover: #303036;
-  --sticker-line: #74747E; --sticker-shadow: #000000;
-  --art-1: #352B10; --art-1-ink: #F2CD6B;
-  --art-2: #1D2747; --art-2-ink: #AFC3FF;
-  --art-3: #15301F; --art-3-ink: #86DDAE;
-  --art-4: #3A1629; --art-4-ink: #F08BC2;
-  --art-5: #132D38; --art-5-ink: #79D4EA;
-  --art-6: #3A2015; --art-6-ink: #F5A67E;
-  --art-7: #15301F; --art-7-ink: #86DDAE;
-  --art-8: #261E40; --art-8-ink: #C9A6F2;
-  --art-dark-ink: #0B0A0E;  /* pixel outlines stay dark: bright fill inside a dark line, like the light theme */
-  --value-1: #4A3B10; --value-2: #1F2E55; --value-3: #173B29;
+  --panel-edge: #000000; --term-edge: #A39A8B;  /* terminals keep an edge on the dark page */
+  --bar-bg: #38332D; --bar-line: #4F4941; --bar-hover: #453F38;  /* header and closing band lift off the page */
+  --sticker-line: #A39A8B; --sticker-shadow: #3F3932;  /* the outline leads (5.5:1 on the page); the offset shadow is a warm tone-on-tone that supports it, so it never reads as a bright plinth */
+  --shadow-card: 0 24px 60px #000000B3; --veil: #070605CC;
+  --end-bg: #070605; --sticker-shadow-quiet: #332E28;
+  --tip-hover: #FFFFFF14;  /* hover wash on hint buttons: light on dark, the black one vanished */
+  --art-1: #33290F; --art-1-ink: #FFD84D;
+  --art-2: #1F2748; --art-2-ink: #BCCDFF;
+  --art-3: #14301F; --art-3-ink: #9AF0C0;
+  --art-4: #3F1B2E; --art-4-ink: #FF9CD0;
+  --art-5: #14303A; --art-5-ink: #8EE3F7;
+  --art-6: #3A2015; --art-6-ink: #FFB48C;
+  --art-7: #14301F; --art-7-ink: #9AF0C0;
+  --art-8: #2A2043; --art-8-ink: #D6B8FF;
+  --art-dark-ink: #0B0A0E; --px-line-mix: 62%;  /* pixel outlines stay darker than the fill but take 62% of its colour, so thin icons stay visible on dark tiles */
+  --file-css: #7BA0F5; --file-html: #F08BC2; --file-md: #E0B13A;  /* file-type colours lifted for the dark surface */
+  --value-1: #4D3D10; --value-2: #232F57; --value-3: #1A3D2B;
   color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
+}
+/* Phone and tablet (owner 2026-12-11): 40 / 28 / 20 / 16 / 13, page edge 20 (tablet 24), sections 64. Small UI text and card titles sit on that scale too (no 15 or 18). */
+@media (max-width: 64rem) {
+  :root { --tab-h: var(--target-min); --fs-ui: 16px; --fs-h3: 20px; --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 64px; --section-gap-phone: 64px; }
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  :root { --gutter-edge: 24px; --fs-display: 56px; }
 }

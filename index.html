@@ -2,10 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Learn git and GitHub by fixing real problems in a simulated terminal." />
     <link rel="icon" type="image/svg+xml" href="/logomark.svg" />
     <title>GitOwl</title>
+    <script>
+      // Set the saved theme, or the system one, before the first paint so dark visits never flash light. App.tsx keeps it in step afterwards.
+      try {
+        var saved = JSON.parse(localStorage.getItem('gitowl.progress') || 'null');
+        var theme = saved && (saved.theme === 'light' || saved.theme === 'dark') ? saved.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
