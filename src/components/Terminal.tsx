@@ -69,8 +69,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     const last = line[line.length - 1]
     return line.length > 1 && session.history.includes(Array.isArray(last) ? last[1] : last)
   }
-  // Where the last command's answer starts and ends, so setup, phones and tablets can point at it.
-  const from = whole || phone ? lines.map(asked).lastIndexOf(true) : -1
+  // Where the last command's answer starts and ends, so every screen can point at it.
+  const from = lines.map(asked).lastIndexOf(true)
   const to = lines.length - (prompt.length - 1)
   if (phone && lineText(waiting).trim() !== symbol) lines.push([['path', where]])
 
@@ -263,7 +263,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         </pre>
       </div>
       {hint}
-      {phone && gloss && (
+      {gloss && (
         <p className="gloss">
           <b>{gloss.name}</b> {gloss.does}
         </p>
@@ -299,11 +299,9 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
             <Icon name="keyboard" />
           </button>
         )}
-        {phone || runLabel ? (
-          <button className={phone && !session.input ? 'term-run is-idle' : 'term-run'} type="button" onPointerDown={phone ? keep : undefined} onClick={(event) => (event.stopPropagation(), submit())}>
-            {runLabel ?? strings.starter.run}
-          </button>
-        ) : <kbd aria-hidden="true">{text.enter}</kbd>}
+        <button className={phone && !session.input ? 'term-run is-idle' : 'term-run'} type="button" onPointerDown={phone ? keep : undefined} onClick={(event) => (event.stopPropagation(), submit(), !phone && input.current?.focus())}>
+          {runLabel ?? strings.starter.run}
+        </button>
       </div>
       {!phone && !hint && chips.length > 0 && (
         <div className="chips" role="toolbar" aria-label={text.chipsLabel}>

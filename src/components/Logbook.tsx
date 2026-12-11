@@ -145,12 +145,12 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
                       </span>
                     </span>
                     <span className="lb-status">
+                      {/* A small sticker beside the tag. The tag is a fixed width, so the sticker sits in the same place on every row that has one. */}
+                      {saved.passed && <span className="lb-stars"><Stars count={saved.stars} /></span>}
                       <span className="lb-tag">
                         {saved.passed && <Icon name="tick" />}
                         {status}
                       </span>
-                      {saved.passed && <Stars count={saved.stars} />}
-                      {state === 'unfinished' && saved.goalsTotal > 0 && <span className="lb-goals">{strings.home.path.goals(saved.goalsMet, saved.goalsTotal)}</span>}
                     </span>
                     <Icon name="down" className="lb-chevron" />
                   </button>

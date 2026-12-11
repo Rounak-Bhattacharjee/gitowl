@@ -138,6 +138,39 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
     <a className="button primary" href={settings ? exitHref : githubHref} onClick={() => onShell(shell)}>{settings ? text.done : text.continue}</a>
   )
 
+  // Mia's first-visit note: what setup is and that it is only practice. A sheet on every screen size.
+  const introCard = intro && (
+    <Dialog label={text.intro.title} closeLabel={strings.note.close} onClose={() => setIntro(false)} className="card level-note">
+      <p className="note-band">
+        <span>{text.intro.band}</span>
+        <span>{text.chapter}</span>
+      </p>
+      <div className="note-title">
+        <h2>{text.intro.title}</h2>
+      </div>
+      <div className="from">
+        <div className="bubble">
+          <small>{strings.note.from}</small>
+          <p>{text.intro.note}</p>
+        </div>
+      </div>
+      <div className="done-when">
+        <ul>
+          {text.intro.steps.map((line, at) => (
+            <li key={line}>
+              <span className="note-mark" aria-hidden="true">{at + 1}</span>
+              {line}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="card-foot">
+        <button type="button" className="button primary wide" data-autofocus onClick={() => setIntro(false)}>{text.intro.start}</button>
+        <a className="text-link setup-intro-skip" href={exitHref}>{text.skipSetup}</a>
+      </div>
+      </Dialog>
+  )
+
   if (narrow) {
     const phoneChoices = (
       <div className="setup-pick" role="radiogroup" aria-label={text.phoneAsk}>
@@ -207,43 +240,14 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
             {(!github || done) && <div className="setup-foot">{forward}</div>}
           </div>
         </main>
-        {intro && (
-          <Dialog label={text.intro.title} closeLabel={strings.note.close} onClose={() => setIntro(false)} className="card level-note">
-            <p className="note-band">
-              <span>{text.intro.band}</span>
-              <span>{text.chapter}</span>
-            </p>
-            <div className="note-title">
-              <h2>{text.intro.title}</h2>
-            </div>
-            <div className="from">
-              <div className="bubble">
-                <small>{strings.note.from}</small>
-                <p>{text.intro.note}</p>
-              </div>
-            </div>
-            <div className="done-when">
-              <ul>
-                {text.intro.steps.map((line, at) => (
-                  <li key={line}>
-                    <span className="note-mark" aria-hidden="true">{at + 1}</span>
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="card-foot">
-              <button type="button" className="button primary wide" data-autofocus onClick={() => setIntro(false)}>{text.intro.start}</button>
-              <a className="text-link setup-intro-skip" href={exitHref}>{text.skipSetup}</a>
-            </div>
-          </Dialog>
-        )}
+        {introCard}
       </div>
     )
   }
 
   return (
     <div className="app is-setup">
+      {introCard}
       <Header id={level} xp={xp} streak={streak} theme={theme} onTheme={onTheme} logbookHref="#/logbook" />
       <section className="mission" aria-labelledby="setup-title">
         <div className="mission-copy">

@@ -263,7 +263,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const level = stage.level
   const title = level.title.replace(/^Level \d+: /, '')
   const pills = pillRows(stage)
-  const tasks = pills.filter((pill) => !pill.keep)
+  // Goals, not chips: one chip can cover several goals, and every count the player sees is a goal count.
+  const tasks = level.goals.filter((goal) => !goal.keep)
   const openGoal = level.goals.find((goal, at) => !goal.keep && !stage.goals[at])?.text
   const view = repoView(stage.session.shell)
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
@@ -271,7 +272,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const hintShowing = hintOpen && stage.hintsShown > 0
 
   // What the level leaves behind for the homepage and the Logbook: started, goals met, hints, failed checks, passes.
-  const metGoals = pills.flatMap((pill, at) => (!pill.keep && pill.met ? [at] : []))
+  const metGoals = level.goals.flatMap((goal, at) => (!goal.keep && stage.goals[at] ? [at] : []))
   const metKey = metGoals.join()
   useEffect(() => {
     setProgress((old) => startLevel(old, level.id, tasks.length))
@@ -314,7 +315,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   }
 
   const enter = () => {
-    const next = run(stage, phone)
+    const next = run(stage, true)
     // Stepping into or out of a repository changes what there is to see.
     if (repoView(next.session.shell).kind !== view.kind) setPicked(undefined)
     setStage(next)
@@ -395,7 +396,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       <button type="button" className="tool hit" aria-label={fullLabel} title={fullLabel} onClick={() => setFull(!full)}>
         <Icon name={full ? 'shrink' : 'grow'} />
       </button>
-      <button type="button" className="tool hit" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={restart}>
+      <button type="button" className="tool hit" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (stage.session.history.length ? setCard('reset') : restart())}>
         <Icon name="reset" />
       </button>
     </div>
@@ -441,7 +442,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       ) : (
         <>
           <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
-          <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} />
+          <Mission title={title} brief={level.report} stage={stage} onNote={() => setCard('note')} />
         </>
       )}
       <main className={`work show-${pane}`}>

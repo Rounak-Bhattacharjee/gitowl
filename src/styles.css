@@ -44,7 +44,18 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* The story, tagged with who says it. What to do lives in Done when. */
 .brief { max-inline-size: var(--measure); margin-block-start: var(--s-3); font: var(--type-lead); color: var(--text-soft); text-wrap: pretty; }
 .done-when-row { display: grid; gap: var(--s-2); }
-.done-label { font: var(--type-label); color: var(--text-soft); }
+.done-label { font: var(--type-label); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+/* Desktop: the title and Mia's note on the left, the goal count and chips on the right, ending where the Repo panel ends. The story runs the full width under them. */
+@media (min-width: 64.01rem) {
+  .mission { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-5); row-gap: var(--s-2); padding-inline-end: calc(var(--page-edge) + var(--sticker)); }
+  .mission-copy { display: contents; }
+  .mission-head { grid-column: 1; grid-row: 1; }
+  .mission .brief { grid-column: 1 / -1; grid-row: 2; margin-block-start: 0; max-inline-size: none; }
+  .done-when-row { grid-column: 2; grid-row: 1; grid-template-columns: auto auto; align-items: center; gap: var(--s-3); }
+  /* Goals are read, not pressed, so here they are chips, not 44px targets. */
+  .mission .goals { gap: var(--s-2); justify-content: flex-end; }
+  .mission .goal { min-block-size: var(--chip-h); gap: var(--s-2); padding-block: var(--s-1); padding-inline: var(--s-2) var(--s-3); max-inline-size: 36rem; text-wrap: pretty; }
+}
 /* Mia's note can be pressed, so it is a small sticker */
 .note-button { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); block-size: var(--s-6); padding-inline: var(--s-3); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tip-tint); box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); color: var(--text); font-size: var(--fs-small); font-weight: var(--fw-strong); white-space: nowrap; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .note-button:active { translate: var(--line-2) var(--line-2); box-shadow: 0 0 0 var(--sticker-shadow); }
@@ -106,6 +117,10 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tone-unstaged { color: var(--t-red); }
 .tone-tip { color: var(--term-soft); }
 .tone-nudge { color: var(--tip-solid); }
+/* One plain line about the command on the prompt, and a rule beside the latest answer. */
+.gloss { flex: none; padding: 0 var(--s-5) var(--s-2); color: var(--term-soft); font: var(--type-ui); text-wrap: pretty; }
+.gloss b { color: var(--term-text); font-family: var(--font-mono); font-weight: var(--fw-regular); }
+.term-latest { display: block; margin-inline-start: calc(var(--s-2) * -1); padding-inline-start: var(--s-2); border-inline-start: var(--line-2) solid var(--tip-solid); }
 
 /* hint, inside the terminal: it takes the room it needs and scrolls only to leave three lines of output in view */
 .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 3 + var(--s-4)); }
@@ -706,6 +721,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .card-body p, .card-body li { text-wrap: pretty; }
 /* Mia's note scrolls under its own Start button, so the way in is never cut off. */
 .card-foot { position: sticky; inset-block-end: calc(var(--s-5) * -1); margin-block-end: calc(var(--s-5) * -1); padding-block: var(--s-3) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
+/* The way out sits centred under the main button, on every screen size. */
+.setup-intro-skip { display: grid; place-items: center; min-block-size: var(--target-min); }
 
 /* stage clear: a ticket over the dimmed level (owner 2026-12-10). The dialog is the whole screen, so the punch
    holes can sit on the ticket's edge and a tall ticket scrolls with the page. Motion plays once; its durations are 0 under reduced motion. */
@@ -1114,7 +1131,11 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-tag .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
 .lb-lv.is-done .lb-tag { background: var(--ok-strong); color: var(--on-ok); }
 .lb-lv.is-unfinished .lb-tag { background: var(--tip-solid); color: var(--on-tip); }
-.lb-goals { color: var(--text-soft); white-space: nowrap; font: var(--type-caption); }
+.lb-tag { justify-content: center; min-inline-size: calc(var(--s-8) * 1.5); }
+.lb-stars { display: inline-flex; align-items: center; min-block-size: var(--tag-h); padding-inline: var(--s-3); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface-2); box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); }
+/* Earned stars keep their dark outline; the rest are a clear grey outline. */
+.lb-stars .star { stroke: var(--text-soft); }
+.lb-stars .star.is-on { stroke: var(--sticker-line); }
 .lb-chevron { inline-size: var(--icon); block-size: var(--icon); transition: rotate var(--d-quick) var(--ease-out); }
 .lb-lv.is-open .lb-chevron { rotate: 180deg; }
 
@@ -1590,7 +1611,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app .prompt { flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-block-size: var(--prompt-h); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4); border-block-start: var(--line) solid var(--term-line); }
   .app .prompt > b { flex: none; }
   .app .term-input { flex: 1; min-inline-size: 0; min-block-size: var(--target-min); font-size: var(--fs-input); }
-  .gloss { flex: none; padding: var(--s-1) var(--s-3) 0; color: var(--term-soft); font: var(--type-ui); text-wrap: pretty; }
+  .gloss { flex: none; padding: var(--s-1) var(--s-4) 0; color: var(--term-soft); font: var(--type-ui); text-wrap: pretty; }
   .gloss b { color: var(--term-text); font-family: var(--font-mono); font-weight: var(--fw-regular); }
   .line-del { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); color: var(--term-soft); }
   .line-del .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
@@ -1661,7 +1682,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app:has(.words.is-typing) :is(.setup-head, .setup-task, .setup-foot) { display: none; }
   .app:has(.words.is-typing) .phone-setup .term { flex-basis: 0; }
   .setup-skip { display: grid; place-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); margin-inline-start: auto; color: inherit; font: var(--type-ui); }
-  .setup-intro-skip { display: grid; place-items: center; min-block-size: var(--target-min); }
 }
 /* setup on a short, wide screen: steps on one side, terminal on the other */
 @media (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {

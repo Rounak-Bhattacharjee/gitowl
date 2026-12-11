@@ -432,6 +432,8 @@ export const strings = {
   mission: {
     noteButton: 'Mia’s note',
     doneWhen: 'Goals',
+    /** Shown in front of the goal badges on desktop: goals done, not rules to keep. */
+    count: (done: number, total: number) => `${done} of ${total}`,
     goals: (done: number, total: number) => `Goals, ${done} of ${total} done`,
     done: ', done',
     notDone: ', not done',

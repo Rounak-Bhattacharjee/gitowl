@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { LevelList } from './components/LevelList'
 import { Mission } from './components/Mission'
 import { levels } from './levels'
+import { createStage } from './stage'
 import { emptyRecord } from './progress'
 
 const noop = () => {}
@@ -78,15 +79,18 @@ describe('level note', () => {
 
 describe('mission band', () => {
   const band = renderToStaticMarkup(
-    <Mission title="Save point" brief="The client sees the site tomorrow." pills={[{ label: 'Bakery repo', met: true, keep: false }, { label: 'First version', met: false, keep: false }]} onNote={noop} />,
+    <Mission title="Save point" brief="The client sees the site tomorrow." stage={createStage(levels[2], 'gitbash')} onNote={noop} />,
   )
   it('puts Mia’s note in the title row and the story under it', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
     expect(band).toContain('<p class="brief">The client sees the site tomorrow.</p>')
   })
-  it('labels the goals Goals', () => {
-    expect(band).toContain('>Goals</h2>')
-    expect(band).toContain('Goals, 1 of 2 done')
+  it('names the goals Goals for screen readers and shows the count in front of the badges', () => {
+    expect(band).toContain('<span class="sr-only">Goals</span>')
+    expect(band).toContain('>0 of 2</span>')
+    expect(band).toContain('Goals, 0 of 2 done')
+    expect(band).toContain(levels[2].goals[0].text)
+    expect(band).not.toContain(levels[2].goals[1].text)
   })
 })
 
