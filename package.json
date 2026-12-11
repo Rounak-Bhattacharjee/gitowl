@@ -2,6 +2,14 @@
   "name": "gitowl",
   "private": true,
   "version": "0.0.0",
+  "description": "Learn git and GitHub by fixing real problems in a simulated terminal.",
+  "license": "MIT",
+  "author": "Rounak Bhattacharjee",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rounak-Bhattacharjee/gitowl.git"
+  },
+  "keywords": ["git", "github", "learn-git", "terminal", "game", "react", "vite"],
   "type": "module",
   "scripts": {
     "dev": "vite",

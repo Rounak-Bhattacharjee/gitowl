@@ -1,0 +1,69 @@
+# GitOwl
+
+Learn git and GitHub by fixing real problems in a simulated terminal.
+
+GitOwl is a small browser game. Each of its eight levels is an incident at a two-person studio: a mess to untangle, not a command to memorise. You type real commands, see what git did in a picture beside the terminal, and finish each level with the same steps for your own laptop.
+
+It is made for designers, design engineers and product people who use AI coding tools and understand git's ideas, but freeze when it is time to use a terminal.
+
+<!-- Add the live link and two or three screenshots (light and dark) here after the first deploy. -->
+
+## The eight levels
+
+| Level | What you do |
+| --- | --- |
+| 1. Where am I? | Find your way around with `pwd`, `ls` and `cd` |
+| 2. Tidy up | Make, move and delete files by typing |
+| 3. Save point | `git init`, `add` and `commit` |
+| 4. Not that one | Commit only two of three changed files |
+| 5. Side quest | Make a branch and commit there, leaving `main` alone |
+| 6. Wrong branch | Move commits made on `main` by mistake onto a new branch |
+| 7. Ship it | Merge a feature into `main` |
+| 8. Launch day | Push a branch to a remote |
+
+There is also a short optional setup chapter before level 1: pick your terminal (Git Bash, PowerShell or Mac Terminal) and practise signing in to GitHub with made-up prompts.
+
+## How it works
+
+- **A simulated terminal.** Commands are parsed as text and run against a small in-memory file system and git model. Nothing touches your real files, your real git or GitHub. No real account, password or token is ever asked for.
+- **Levels check the result, not the command.** A level passes when the repository ends up in the right state, however you got there.
+- **Your progress stays in your browser.** There are no accounts and no backend. Progress, theme and terminal choice are saved in `localStorage`, and the Logbook can export and import a progress file.
+- **Light and dark.** The game follows your system theme until you pick one.
+- **Made to be used on a phone.** Layouts are checked from 375 px up, with keyboard support and reduced-motion support.
+
+## Run it locally
+
+You need a current version of [Node.js](https://nodejs.org/).
+
+```sh
+npm install
+npm run dev
+```
+
+Other commands:
+
+```sh
+npm test         # run the test suite
+npm run build    # type-check and build to dist/
+npm run preview  # serve the built site
+```
+
+## Built with
+
+Vite, React and TypeScript, with tests in Vitest. It is a static site with hash routes, so any static host works.
+
+Where things are:
+
+- `src/engine/` is the simulated shell, file system and git (`src/engine/git/`), with tests next to the code.
+- `src/levels/` holds the eight levels: story, starting state, goal, pass check and hints.
+- `src/components/` is the interface.
+- `src/tokens.css` is the single source for colours, type, spacing and motion in both themes. `src/styles.css` uses only those tokens.
+- `src/strings.ts` holds the interface text.
+
+## Credits
+
+Fonts are used under their own open licences, included in `public/licenses/`: Bricolage Grotesque, Jersey 10 and JetBrains Mono.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Rounak Bhattacharjee
