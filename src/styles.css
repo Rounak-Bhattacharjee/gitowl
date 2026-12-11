@@ -935,7 +935,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   min-inline-size: var(--target-min);
   padding-inline: var(--s-2);
   border-radius: var(--r-chip);
-  font-weight: var(--fw-bold);
+  font: var(--type-ui);
 }
 @media (hover: hover) { .term-run:hover { background: var(--term-bar); } }
 /* setup screens: the level layout, with a choice or the sign-in steps where the picture goes */
@@ -1195,6 +1195,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* the toggle has no top or bottom padding, so the picture runs the full card height as on the homepage cards */
   .lb-main { grid-area: main; padding-block: var(--s-3) 0; }
   .lb-status { grid-area: status; justify-self: start; padding-block-end: var(--s-3); }
+  /* On phone the stars are plain, no sticker; the raised badge is for desktop. */
+  .lb-stars { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-block-size: 0; }
+  .lb-stars .star { stroke: var(--text-faint); }
+  .lb-stars .star.is-on { stroke: var(--sticker-line); }
   .lb-chevron { grid-area: chev; }
   .lb-panel { padding: var(--s-4); gap: var(--s-4); }
   .lb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
