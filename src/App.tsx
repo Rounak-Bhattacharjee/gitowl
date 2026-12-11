@@ -11,13 +11,14 @@ import { LevelNote } from './components/LevelNote'
 import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
+import { PhoneBar } from './components/PhoneBar'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
 import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import { useAppHeight } from './hooks/useAppHeight'
-import { useBackClose } from './hooks/useBackClose'
+import { useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
@@ -114,7 +115,7 @@ export function App() {
     if (returning) {
       // On a phone the link lives in the menu, so focus goes to the menu button.
       const link = document.getElementById('level-logbook')
-      const target = link?.getClientRects().length ? link : document.querySelector<HTMLElement>('.level-bar .menu-button')
+      const target = link?.getClientRects().length ? link : document.querySelector<HTMLElement>('.level-bar .menu-button, .phone-bar .menu-button')
       target?.focus({ preventScroll: true })
     }
     if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
@@ -256,6 +257,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const title = level.title.replace(/^Level \d+: /, '')
   const pills = pillRows(stage)
   const tasks = pills.filter((pill) => !pill.keep)
+  const openGoal = level.goals.find((goal, at) => !goal.keep && !stage.goals[at])?.text
   const view = repoView(stage.session.shell)
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
   const isLast = index === levels.length - 1
@@ -321,16 +323,17 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     setPane('terminal')
   }
 
+  const phone = useNarrow()
   const picture = pane === 'picture'
   const closePicture = useBackClose(picture, () => setPane('terminal'))
   const swipePicture = useSwipeDown(closePicture)
   // Focus follows the sheet in, and back to the row that opened it.
   const pictureClose = useRef<HTMLButtonElement>(null)
-  const peekButton = useRef<HTMLButtonElement>(null)
+  const pictureOpen = useRef<HTMLButtonElement>(null)
   const wasPicture = useRef(false)
   useEffect(() => {
     if (picture) pictureClose.current?.focus({ preventScroll: true })
-    else if (wasPicture.current) peekButton.current?.focus({ preventScroll: true })
+    else if (wasPicture.current) pictureOpen.current?.focus({ preventScroll: true })
     wasPicture.current = picture
     document.querySelector('.panes > .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.('(max-width: 40rem)').matches)
   }, [picture])
@@ -393,21 +396,50 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
 
   return (
     <div className={full ? 'app is-full' : 'app'}>
-      <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
-      <Mission
-        title={title}
-        brief={level.report}
-        pills={pills}
-        onNote={() => setCard('note')}
-        level={level.id}
-        onLevels={openLevels}
-        onHint={() => (hintShowing ? closeHint() : openHint(false))}
-        onCheck={() => {
-          // Put the keyboard away so the result can be read.
-          ;(document.activeElement as HTMLElement | null)?.blur()
-          checkIt()
-        }}
-      />
+      {phone ? (
+        <PhoneBar
+          progress={progress}
+          theme={theme}
+          onTheme={onTheme}
+          logbookHref={`#/logbook/${level.id}`}
+          backHref="#/"
+          title={
+            <h1 className="phone-title">
+              <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(level.id)}`} onClick={(event) => openLevels(event.currentTarget)}>
+                <span>{title}</span>
+                <Icon name="down" />
+              </button>
+            </h1>
+          }
+          extra={
+            <button type="button" className="phone-goals" aria-haspopup="dialog" aria-label={strings.phone.openNote(metGoals.length, tasks.length)} onClick={() => setCard('note')}>
+              <span aria-hidden="true">
+                {tasks.map((task, at) => (
+                  <i key={task.label} className={at < metGoals.length ? 'is-on' : undefined} />
+                ))}
+              </span>
+              {strings.phone.goals(metGoals.length, tasks.length)}
+            </button>
+          }
+        >
+          {/* The one thing to do now, always on screen. */}
+          <p className="phone-next" role="status">
+            {openGoal ? (
+              <>
+                <b>{strings.phone.next}</b>
+                {openGoal}
+              </>
+            ) : (
+              strings.phone.allMet
+            )}
+          </p>
+        </PhoneBar>
+      ) : (
+        <>
+          <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
+          <Mission title={title} brief={level.report} pills={pills} onNote={() => setCard('note')} />
+        </>
+      )}
       <main className={`work show-${pane}`}>
         <div className="panes">
           <Terminal
@@ -424,6 +456,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
             focusKey={focusKey}
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
+            phone={phone}
           />
           <div className="picture">
             {/* Phone: the picture is a sheet over the terminal, with its own head. */}
@@ -446,16 +479,6 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
             />
           </div>
         </div>
-        <div className="peek">
-          <button ref={peekButton} type="button" className="peek-open" aria-expanded={picture} aria-label={`${strings.peek.label}: ${peek}. ${strings.peek.open}`} onClick={() => setPane('picture')}>
-            <span>
-              <b>{strings.peek.label}</b>
-              <small>{peek}</small>
-            </span>
-            <Icon name="down" />
-          </button>
-          {tools}
-        </div>
       </main>
       <ActionBar
         steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
@@ -463,13 +486,16 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         hintsShown={stage.hintsShown}
         hintOpen={hintShowing}
         checked={stage.checked}
-        openGoal={level.goals.find((goal, at) => !goal.keep && !stage.goals[at])?.text}
+        openGoal={openGoal}
         onHint={() => (hintShowing ? closeHint() : openHint(false))}
         onCheck={checkIt}
         onKeepGoing={keepGoing}
         onShowHint={() => openHint(true)}
         onReset={restart}
         onContinue={() => setCard('clear')}
+        onPicture={phone ? () => setPane('picture') : undefined}
+        pictureLabel={`${strings.peek.label}: ${peek}. ${strings.peek.open}`}
+        pictureButton={pictureOpen}
       />
       {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} passedStars={passedStars} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}

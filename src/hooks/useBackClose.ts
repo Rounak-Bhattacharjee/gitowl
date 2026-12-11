@@ -1,7 +1,16 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react'
 
 /** Phone and tablet only: desktop keeps its Back button for pages. */
 export const isNarrow = () => !!window.matchMedia?.('(max-width: 64rem)').matches
+
+/** isNarrow that follows rotation and resizing. */
+export function useNarrow() {
+  return useSyncExternalStore((change) => {
+    const query = window.matchMedia?.('(max-width: 64rem)')
+    query?.addEventListener('change', change)
+    return () => query?.removeEventListener('change', change)
+  }, isNarrow, () => false)
+}
 
 /** The phone's Back button or swipe closes an open sheet before it leaves the page. Returns the way to close it. */
 export function useBackClose(open: boolean, onClose: () => void): () => void {

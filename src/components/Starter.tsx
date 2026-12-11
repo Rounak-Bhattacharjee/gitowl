@@ -8,12 +8,13 @@ import type { ShellId } from '../engine/types'
 import { where } from '../levels/setup'
 import { IN_SITE, SITE } from '../levels/story'
 import type { Theme } from '../progress'
-import { isNarrow } from '../hooks/useBackClose'
+import { useBackClose, useNarrow } from '../hooks/useBackClose'
 import { strings } from '../strings'
 import { Header } from './Header'
 import { Icon } from './Icon'
+import { PhoneBar } from './PhoneBar'
 import { Tabs } from './Tabs'
-import { Terminal } from './Terminal'
+import { Row, Terminal } from './Terminal'
 
 const text = strings.starter
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
@@ -51,8 +52,11 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   const [said, setSaid] = useState('')
   const [checked, setChecked] = useState(false)
   const [done, setDone] = useState(false)
-  // A phone shows one panel at a time; the choices and steps come first.
   const [pane, setPane] = useState<Pane>('picture')
+  // Phone and tablet: the first screen only chooses; the terminal opens from its preview.
+  const [trying, setTrying] = useState(false)
+  const closeTry = useBackClose(trying, () => setTrying(false))
+  const narrow = useNarrow()
   const heading = useRef<HTMLHeadingElement>(null)
   const signedIn = session.shell.git.signedIn.has('github.com')
   const step = done ? 3 : signedIn ? 2 : checked ? 1 : 0
@@ -60,6 +64,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
 
   useEffect(() => {
     setPane('picture')
+    setTrying(false)
     heading.current?.focus({ preventScroll: true })
   }, [github])
 
@@ -92,8 +97,105 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
     setSession(next)
   }
 
-  const narrow = isNarrow()
-  const terminal = <Terminal key="terminal" session={session} said={said} chips={narrow && github && step < 3 ? [AUTH_COMMANDS[step as 0 | 1 | 2]] : []} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} />
+  // The words to tap: the step in hand, or a few safe looks around.
+  const chips = !narrow ? [] : github && step < 3 ? [AUTH_COMMANDS[step as 0 | 1 | 2]] : ['pwd', 'ls', 'git status']
+  const terminal = <Terminal key="terminal" session={session} said={said} chips={chips} where={where(session.shell)} runLabel={text.run} onSession={setSession} onEnter={run} phone={narrow} />
+
+  const choices = (
+    <fieldset className="shell-options">
+      <legend className="sr-only">{text.shellLabel}</legend>
+      <h2 id="setup-panel">{text.shellHelp}</h2>
+      <div className="setup-list">
+        {SHELLS.map((id) => (
+          <label className="shell-option" key={id}>
+            <input type="radio" name="starter-shell" checked={id === shell} onChange={() => choose(id)} />
+            <span><b>{text.shellOptions[id].name}</b><small>{text.shellOptions[id].detail}</small></span>
+            <code aria-hidden="true">{strings.terminal.symbols[id]}</code>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+  const back = github && terminalHref ? <a className="button" href={terminalHref}>{text.back}</a> : null
+  const skip = !github && !settings ? <a className="button" href={exitHref}>{text.skipSetup}</a> : null
+  const forward = github ? (
+    <a className={done ? 'button primary' : 'button'} href={exitHref}>{done ? exitLabel : text.skip}</a>
+  ) : (
+    <a className="button primary" href={settings ? exitHref : githubHref} onClick={() => onShell(shell)}>{settings ? text.done : text.continue}</a>
+  )
+
+  if (narrow) {
+    const at = (github ? 2 : 1) as 1 | 2
+    const prompt = promptLines(session, '')
+    return (
+      <div className={trying || github ? 'app is-setup is-terminal' : 'app is-setup'}>
+        <PhoneBar
+          progress={{ xp, streak }}
+          theme={theme}
+          onTheme={onTheme}
+          logbookHref="#/logbook"
+          backHref={github && terminalHref ? terminalHref : exitHref}
+          onBack={trying ? closeTry : undefined}
+          title={<span className="phone-title">{strings.phone.setup}</span>}
+          extra={
+            settings ? undefined : (
+              <span className="pips">
+                <i className={at === 1 ? 'is-on' : undefined} />
+                <i className={at === 2 ? 'is-on' : undefined} />
+                <span className="sr-only">{`${at} of 2`}</span>
+              </span>
+            )
+          }
+        >
+          {github && (
+            <div className={done ? 'setup-step is-done' : 'setup-step'}>
+              <h1 ref={heading} tabIndex={-1} className="sr-only">{title}</h1>
+              {/* Read out after each command; shown once sign-in is confirmed. */}
+              <div role="status">
+                {done ? (
+                  <>
+                    <b>{text.doneTitle}</b>
+                    <p>{text.doneBody}</p>
+                  </>
+                ) : (
+                  <>
+                    <small>{strings.phone.stepOf(step + 1)}</small>
+                    <b>{text.authSteps[step as 0 | 1 | 2]}</b>
+                  </>
+                )}
+              </div>
+              {!done && <p>{text.browser}</p>}
+              {fromLevel && <p>{text.restartLevel}</p>}
+            </div>
+          )}
+        </PhoneBar>
+        <main className="phone-setup">
+          {github || trying ? (
+            terminal
+          ) : (
+            <>
+              <h1 ref={heading} tabIndex={-1}>{title}</h1>
+              {!settings && <p className="brief">{text.story}</p>}
+              <div className="setup-card">
+                {choices}
+                <button type="button" className="setup-try" onClick={() => setTrying(true)}>
+                  <span>{prompt.map((line, row) => <span key={row}><Row line={line} />{row < prompt.length - 1 && <br />}</span>)}</span>
+                  <small>{strings.phone.tryIt}</small>
+                </button>
+              </div>
+            </>
+          )}
+        </main>
+        {!trying && (
+          <footer className="bar setup-bar">
+            {back}
+            {skip}
+            {forward}
+          </footer>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="app is-setup">
@@ -120,8 +222,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
           />
         </div>
         <div id="pane-panel" className="panes">
-          {/* Phone and tablet read top to bottom: the choice or the steps, then the terminal. Wide screens keep it first. */}
-          {!narrow && terminal}
+          {terminal}
           <section key="panel" className="visual" aria-labelledby="setup-panel">
             <div className="view setup-view">
               {github ? (
@@ -149,28 +250,15 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
                   {fromLevel && <p className="setup-note">{text.restartLevel}</p>}
                 </>
               ) : (
-                <fieldset className="shell-options">
-                  <legend className="sr-only">{text.shellLabel}</legend>
-                  <h2 id="setup-panel">{text.shellHelp}</h2>
-                  <div className="setup-list">
-                    {SHELLS.map((id) => (
-                      <label className="shell-option" key={id}>
-                        <input type="radio" name="starter-shell" checked={id === shell} onChange={() => choose(id)} />
-                        <span><b>{text.shellOptions[id].name}</b><small>{text.shellOptions[id].detail}</small></span>
-                        <code aria-hidden="true">{strings.terminal.symbols[id]}</code>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                choices
               )}
             </div>
           </section>
-          {narrow && terminal}
         </div>
       </main>
       <footer className="bar setup-bar">
-        {github && terminalHref && <a className="button" href={terminalHref}>{text.back}</a>}
-        {!github && !settings && <a className="button" href={exitHref}>{text.skipSetup}</a>}
+        {back}
+        {skip}
         <div className="bar-meter">
           {!settings && (
             <nav className="level-steps" aria-label={text.chapter}>
@@ -189,11 +277,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
             </nav>
           )}
         </div>
-        {github ? (
-          <a className={done ? 'button primary' : 'button'} href={exitHref}>{done ? exitLabel : text.skip}</a>
-        ) : (
-          <a className="button primary" href={settings ? exitHref : githubHref} onClick={() => onShell(shell)}>{settings ? text.done : text.continue}</a>
-        )}
+        {forward}
       </footer>
     </div>
   )

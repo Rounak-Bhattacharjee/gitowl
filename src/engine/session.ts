@@ -31,7 +31,8 @@ const fresh = (session: Session): Session => ({ ...session, input: '', draft: ''
 
 /** Enter. Pass `gitCommands` as `extra` to make git available. */
 export function enter(session: Session, extra?: ReadonlyMap<string, Command>): Session {
-  const line = session.input
+  // A tapped word leaves a space behind it.
+  const line = session.input.trimEnd()
   const result = execute(session.shell, line, extra)
   const history = line.trim() ? [...session.history, line] : session.history
   const scrollback = result.clear ? [] : [...session.scrollback, ...promptLines(session, line), ...result.output]

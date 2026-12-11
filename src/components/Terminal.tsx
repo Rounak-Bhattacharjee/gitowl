@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
+import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
+import { Icon } from './Icon'
 
 export function Row({ line }: { line: Line }) {
   return line.map((segment, index) =>
@@ -33,9 +35,11 @@ type Props = {
   focusKey?: number
   onSession: (session: Session) => void
   onEnter: () => void
+  /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
+  phone?: boolean
 }
 
-export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter }: Props) {
+export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, phone }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -47,6 +51,10 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   const chipAt = Math.min(currentChip, Math.max(chips.length - 1, 0))
   const [choices, setChoices] = useState<string[]>([])
   const text = strings.terminal
+  // The on-screen keyboard is up: the words become one row of suggestions.
+  const [typing, setTyping] = useState(false)
+  // The keyboard was opened for a message, so it closes again after Run.
+  const forMessage = useRef(false)
   const prompt = promptLines(session, '')
   // Everything printed so far; the last prompt line is the one being typed on, so it sits beside the input.
   const lines = [...session.scrollback, ...prompt]
@@ -79,6 +87,46 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   const submit = () => {
     setChoices([])
     onEnter()
+    if (forMessage.current) {
+      forMessage.current = false
+      input.current?.blur()
+    }
+  }
+
+  const words = phone ? nextWords(session.shell, session.input, [...chips, 'clear']) : []
+
+  const tap = (word: (typeof words)[number]) => {
+    const next = addWord(session.input, word)
+    // A hardware keyboard user stays among the words when the tapped one goes away.
+    const onWord = !!document.activeElement?.classList.contains('word')
+    type(setInput(session, next.line), next.caret)
+    if (onWord && !word.type)
+      requestAnimationFrame(() => {
+        if (!frame.current?.contains(document.activeElement)) frame.current?.querySelector<HTMLElement>('.word')?.focus()
+      })
+    if (!word.type) return
+    forMessage.current = true
+    input.current?.focus()
+    // The field may already hold focus, so the caret is placed here too.
+    requestAnimationFrame(() => input.current?.setSelectionRange(next.caret, next.caret))
+  }
+
+  // Pressing these keeps the keyboard as it is.
+  const keep = (event: { preventDefault: () => void }) => event.preventDefault()
+
+  /** A past command can be tapped to put it back on the line, in place of the arrow keys. */
+  const row = (line: Line) => {
+    const last = line[line.length - 1]
+    const command = Array.isArray(last) ? last[1] : last
+    if (!phone || line.length < 2 || !session.history.includes(command)) return <Row line={line} />
+    return (
+      <>
+        <Row line={line.slice(0, -1)} />
+        <button type="button" className="again" aria-label={strings.phone.again(command)} onPointerDown={keep} onClick={() => type(setInput(session, command))}>
+          {command}
+        </button>
+      </>
+    )
   }
 
   const finish = (at: number) => {
@@ -86,14 +134,6 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     if (result.choices.length) setChoices(result.choices)
     else type(setInput(session, result.input), result.cursor)
   }
-
-  const keys = [
-    { label: strings.keys.tab, run: () => finish(input.current?.selectionStart ?? session.input.length) },
-    { label: '↑', name: strings.keys.up, run: () => type(historyUp(session)) },
-    { label: '↓', name: strings.keys.down, run: () => type(historyDown(session)) },
-    { label: strings.keys.stop, run: () => type(cancel(session)) },
-    { label: strings.keys.clear, run: () => onSession(clearScreen(session)) },
-  ]
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const field = event.currentTarget
@@ -177,21 +217,21 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         className="term-screen"
         // Clicking anywhere in the terminal types into it, unless the player is selecting text to copy.
         onClick={() => {
-          if (!window.getSelection()?.toString()) input.current?.focus()
+          if (!phone && !window.getSelection()?.toString()) input.current?.focus()
         }}
       >
         <pre aria-label={text.outputLabel}>
-          {lines.map((line, row) => (
-            <span key={row}>
-              <Row line={line} />
-              {row < lines.length - 1 && '\n'}
+          {lines.map((line, at) => (
+            <span key={at}>
+              {row(line)}
+              {at < lines.length - 1 && '\n'}
             </span>
           ))}
           {choices.length > 0 && <span className="term-choices">{'\n' + choices.join('  ')}</span>}
         </pre>
       </div>
       {hint}
-      <div className="prompt" onClick={() => input.current?.focus()}>
+      <div className="prompt" onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
         <b aria-hidden="true">
           <Row line={waiting} />
         </b>
@@ -202,6 +242,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           value={session.input}
           onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
           onKeyDown={onKeyDown}
+          onFocus={() => setTyping(!!window.matchMedia?.('(pointer: coarse)').matches)}
+          onBlur={() => setTyping(false)}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -209,13 +251,18 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           enterKeyHint="send"
           placeholder={text.placeholder}
         />
-        {runLabel ? (
-          <button className="term-run" type="button" onClick={submit}>
-            {runLabel}
+        {phone && session.input && (
+          <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing ? '' : dropWord(session.input)))}>
+            <Icon name="x" />
+          </button>
+        )}
+        {phone || runLabel ? (
+          <button className={phone && !session.input ? 'term-run is-idle' : 'term-run'} type="button" onPointerDown={phone ? keep : undefined} onClick={(event) => (event.stopPropagation(), submit())}>
+            {runLabel ?? strings.starter.run}
           </button>
         ) : <kbd aria-hidden="true">{text.enter}</kbd>}
       </div>
-      {!hint && chips.length > 0 && (
+      {!phone && !hint && chips.length > 0 && (
         <div className="chips" role="toolbar" aria-label={text.chipsLabel}>
           <span aria-hidden="true">{text.try}</span>
           {/* One row that scrolls sideways, so the terminal keeps its height however many commands a level has. */}
@@ -253,14 +300,23 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           </kbd>
         </div>
       )}
-      <div className="term-keys" role="group" aria-label={strings.keys.label}>
-        {keys.map((key) => (
-          // Keeping focus on the line keeps the keyboard up.
-          <button type="button" key={key.label} aria-label={key.name} onPointerDown={(event) => event.preventDefault()} onClick={key.run}>
-            {key.label}
+      {phone && (
+        <div className={typing ? 'words is-typing' : 'words'}>
+          <div className="word-list" role="group" aria-label={strings.phone.wordsLabel}>
+            {words.map((word) => {
+              const address = word.text.includes('://') ? text.addressChip(new URL(word.text).host) : undefined
+              return (
+                <button type="button" className="word" key={word.text} aria-label={address && `${address}: ${word.text}`} onPointerDown={keep} onClick={() => tap(word)}>
+                  {word.text === MESSAGE ? strings.phone.message : (address ?? word.text)}
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" className="word is-switch" onPointerDown={keep} onClick={() => (typing ? input.current?.blur() : input.current?.focus())}>
+            {typing ? strings.phone.words : strings.phone.keyboard}
           </button>
-        ))}
-      </div>
+        </div>
+      )}
       <p className="sr-only" aria-live="polite">
         {choices.length ? text.choices(choices) : said}
       </p>

@@ -30,13 +30,11 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState('')
   const done = passedCount(progress)
-  const stars = levels.reduce((sum, level) => sum + (record(progress, level.id).passed ? record(progress, level.id).stars : 0), 0)
   const empty = !levels.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
     { label: text.xp, value: strings.home.count(progress.xp), tone: 'is-xp' },
-    { label: text.stars, value: strings.home.count(stars) },
     { label: text.streak, value: strings.home.count(progress.streak), tone: 'is-streak' },
-    { label: text.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
+    { label: strings.home.path.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
   ]
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])

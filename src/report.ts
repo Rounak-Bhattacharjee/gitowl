@@ -53,7 +53,6 @@ export function buildReport(progress: Progress, { note, pushed, device }: Answer
     }
     return `${level.id}. ${shortTitle(level.title)} | ${details.join(' | ')}`
   })
-  const stars = levels.reduce((sum, level) => sum + (record(progress, level.id).passed ? record(progress, level.id).stars : 0), 0)
   const t = text.testers
   // Their words come before the numbers: they are what the reader acts on.
   const stalled = stalledAt(progress)
@@ -68,7 +67,6 @@ export function buildReport(progress: Progress, { note, pushed, device }: Answer
     t.reportTitle,
     ...said,
     `${text.xp}: ${count(progress.xp)}`,
-    `${text.stars}: ${stars}`,
     `${text.streak}: ${count(progress.streak)}`,
     `${text.setupLine}: ${progress.setupDone ? t.practiceDone : t.practiceSkipped}`,
     '',
