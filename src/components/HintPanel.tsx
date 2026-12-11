@@ -11,10 +11,12 @@ type Props = {
   showSetup?: boolean
   onNext: () => void
   onClose: () => void
+  /** Phone: opens the picture, where the hint's folder or area is lit. */
+  onPicture?: () => void
 }
 
 /** The newest hint (or an earlier one on request), inside the terminal, just above the command line. */
-export function HintPanel({ hints, shown, nudge, showSetup, onNext, onClose }: Props) {
+export function HintPanel({ hints, shown, nudge, showSetup, onNext, onClose, onPicture }: Props) {
   const text = strings.hints
   // An earlier hint the player went back to; otherwise the newest one.
   const [back, setBack] = useState<number>()
@@ -41,6 +43,7 @@ export function HintPanel({ hints, shown, nudge, showSetup, onNext, onClose }: P
       </div>
       <div className="tip-body" aria-live="polite">
         <p>{at === 1 && nudge ? nudge : hint.text}</p>
+        {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
         {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
         {at === hints.length && hint.commands && <pre>{hint.commands.join('\n')}</pre>}

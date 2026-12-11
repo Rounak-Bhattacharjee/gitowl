@@ -12,6 +12,7 @@ import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
 import { PhoneBar } from './components/PhoneBar'
+import { PhoneLevelFoot, PhoneLevelHead } from './components/PhoneLevel'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
 import { Terminal } from './components/Terminal'
@@ -27,6 +28,9 @@ import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView
 import { strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
+
+/** Where the picture is a sheet over the terminal: upright phones and short sideways screens. Matches styles.css. */
+const PICTURE_SHEET = '(max-width: 40rem), (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape)'
 
 /** "#/level/3" opens level 3; anything else is the homepage. */
 function levelFromHash(hash: string): number | undefined {
@@ -300,6 +304,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
+  // The list put an entry in history for the Back button; take it out with the list.
+  const restartFromList = () => {
+    restart()
+    if (history.state?.sheet) history.back()
+  }
+
   // From Stage clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
     restart()
@@ -335,7 +345,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     if (picture) pictureClose.current?.focus({ preventScroll: true })
     else if (wasPicture.current) pictureOpen.current?.focus({ preventScroll: true })
     wasPicture.current = picture
-    document.querySelector('.panes > .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.('(max-width: 40rem)').matches)
+    document.querySelector('.panes .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.(PICTURE_SHEET).matches)
   }, [picture])
   const peek = view.kind === 'repo' ? strings.peek.repo(view.working.filter((file) => file.kind !== 'clean').length, view.staged.length, view.head) : strings.peek.folder
 
@@ -373,8 +383,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || card || event.defaultPrevented) return
       if (stage.checked) keepGoing()
-      else if (hintShowing) closeHint()
       else if (picture) closePicture()
+      else if (hintShowing) closeHint()
       else if (full) setFull(false)
     }
     window.addEventListener('keydown', onKey)
@@ -406,34 +416,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           title={
             <h1 className="phone-title">
               <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(level.id)}`} onClick={(event) => openLevels(event.currentTarget)}>
-                <span>{title}</span>
+                <span>{strings.phone.level(level.id)}</span>
                 <Icon name="down" />
               </button>
             </h1>
           }
-          extra={
-            <button type="button" className="phone-goals" aria-haspopup="dialog" aria-label={strings.phone.openNote(metGoals.length, tasks.length)} onClick={() => setCard('note')}>
-              <span aria-hidden="true">
-                {tasks.map((task, at) => (
-                  <i key={task.label} className={at < metGoals.length ? 'is-on' : undefined} />
-                ))}
-              </span>
-              {strings.phone.goals(metGoals.length, tasks.length)}
-            </button>
-          }
-        >
-          {/* The one thing to do now, always on screen. */}
-          <p className="phone-next" role="status">
-            {openGoal ? (
-              <>
-                <b>{strings.phone.next}</b>
-                {openGoal}
-              </>
-            ) : (
-              strings.phone.allMet
-            )}
-          </p>
-        </PhoneBar>
+        />
       ) : (
         <>
           <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
@@ -442,6 +430,27 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       )}
       <main className={`work show-${pane}`}>
         <div className="panes">
+          {/* Phone and tablet: one framed card, as in setup. On desktop these boxes add nothing. */}
+          <div className={phone ? 'phone-setup' : 'frame-plain'}>
+          <div className={phone ? 'setup-frame' : 'frame-plain'}>
+          {phone && (
+            <PhoneLevelHead
+              id={level.id}
+              title={title}
+              chapter={strings.header.chapters[level.chapter]}
+              pills={pills}
+              texts={level.goals.map((goal) => goal.text)}
+              fresh={!stage.session.history.length}
+              hintsShown={stage.hintsShown}
+              hintOpen={hintShowing}
+              onNote={() => setCard('note')}
+              onHint={() => (hintShowing ? closeHint() : openHint(false))}
+              onReset={restart}
+              onPicture={() => setPane('picture')}
+              pictureLabel={`${strings.peek.label}: ${peek}. ${strings.peek.open}`}
+              pictureButton={pictureOpen}
+            />
+          )}
           <Terminal
             session={stage.session}
             said={stage.said}
@@ -450,7 +459,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
             tools={tools}
             hint={
               hintShowing ? (
-                <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} />
+                <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage) ? () => setPane('picture') : undefined} />
               ) : undefined
             }
             focusKey={focusKey}
@@ -458,6 +467,9 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
             onEnter={enter}
             phone={phone}
           />
+          {phone && <PhoneLevelFoot ready={pills.every((pill) => pill.met)} cleared={stage.checked === 'clear'} onCheck={checkIt} onContinue={() => setCard('clear')} />}
+          </div>
+          </div>
           <div className="picture">
             {/* Phone: the picture is a sheet over the terminal, with its own head. */}
             <div className="picture-head" {...swipePicture}>
@@ -480,25 +492,24 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           </div>
         </div>
       </main>
-      <ActionBar
-        steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
-        pills={pills}
-        hintsShown={stage.hintsShown}
-        hintOpen={hintShowing}
-        checked={stage.checked}
-        openGoal={openGoal}
-        onHint={() => (hintShowing ? closeHint() : openHint(false))}
-        onCheck={checkIt}
-        onKeepGoing={keepGoing}
-        onShowHint={() => openHint(true)}
-        onReset={restart}
-        onContinue={() => setCard('clear')}
-        onPicture={phone ? () => setPane('picture') : undefined}
-        pictureLabel={`${strings.peek.label}: ${peek}. ${strings.peek.open}`}
-        pictureButton={pictureOpen}
-      />
+      {!phone && (
+        <ActionBar
+          steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
+          pills={pills}
+          hintsShown={stage.hintsShown}
+          hintOpen={hintShowing}
+          checked={stage.checked}
+          openGoal={openGoal}
+          onHint={() => (hintShowing ? closeHint() : openHint(false))}
+          onCheck={checkIt}
+          onKeepGoing={keepGoing}
+          onShowHint={() => openHint(true)}
+          onReset={restart}
+          onContinue={() => setCard('clear')}
+        />
+      )}
       {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} passedStars={passedStars} onClose={closeCard} />}
-      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
+      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} onReset={phone ? restartFromList : undefined} />}
       {card === 'clear' && (
         <ClearCard
           id={level.id}

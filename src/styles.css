@@ -1396,7 +1396,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
 /* ============ phone and tablet (owner 2026-12-11; DESIGN.md 14). Desktop is untouched. ============ */
 .picture, .term-keys { display: contents; }
-.picture-head, .menu-button, .grab, .bar-reset, .bar-picture { display: none; }
+.picture-head, .menu-button, .grab, .goal-picture, .tip-picture { display: none; }
+.frame-plain { display: contents; }
 
 /* the menu sheet */
 /* no header: the pages are raised rows, each with the tint of its own level art */
@@ -1484,19 +1485,25 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* the label takes its own line so the goals get the full width */
   .done-when-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
   .work { margin-inline: var(--page-edge); position: relative; }
+  .bar { padding-inline: var(--page-edge) calc(var(--page-edge) + var(--sticker)); }
+}
+
+/* upright phones and short sideways screens: the picture is a sheet. Matches PICTURE_SHEET in App.tsx. */
+@media (max-width: 40rem), (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
   .panes { position: static; }
-  .work .picture { display: none; }
-  .work.show-picture .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
+  .work .picture, .app .work .picture { display: none; }
+  .work.show-picture .picture, .app .work.show-picture .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-inline-start: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
   .picture .visual { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
   .picture .view { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
   .picture-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-inline: var(--s-3) var(--s-1); font: var(--type-card); touch-action: none; }
   .picture-head .grab { display: block; flex-basis: 100%; }
-  .bar { padding-inline: var(--page-edge) calc(var(--page-edge) + var(--sticker)); }
+  .goal-picture, .tip-picture { display: inline-flex; }
 }
 
 /* tablet upright: the picture sits under the terminal, both in view */
 @media (min-width: 40.01rem) and (max-width: 64rem) and (orientation: portrait) {
-  .app:not(.is-full) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .app:not(.is-full) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .app:not(.is-setup) .words { min-block-size: calc(var(--target-min) + var(--s-5)); }
 }
 
 /* phone and tablet: sections closer together, cards that read as rows */
@@ -1561,12 +1568,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .phone-title .level-open { display: flex; align-items: center; gap: var(--s-2); max-inline-size: 100%; min-block-size: var(--target-min); color: inherit; font: inherit; }
   .phone-title .level-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .phone-title .icon { flex: none; inline-size: var(--icon-s); block-size: var(--icon-s); }
-  .phone-goals { flex: none; display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--target-min); padding-inline: var(--s-3); border: var(--line) solid var(--bar-line); border-radius: var(--r-ctl); color: var(--bar-text); font: var(--type-label); font-variant-numeric: tabular-nums; }
-  .phone-goals span { display: flex; align-items: center; gap: var(--s-1); }
-  .phone-goals i { inline-size: var(--dot); block-size: var(--dot); background: var(--bar-line); }
-  .phone-goals i.is-on { background: var(--tip-solid); }
-  .phone-next { display: flex; align-items: baseline; gap: var(--s-2); padding: var(--s-2) var(--s-4); background: var(--surface); border-block-end: var(--line-2) solid var(--sticker-line); font: var(--type-body); }
-  .phone-next b { flex: none; font: var(--type-pixel); }
 
   .app .work { flex: 1; min-block-size: 0; display: flex; flex-direction: column; position: relative; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--term); overflow: hidden; }
   .app .panes { flex: 1; min-block-size: 0; gap: 0; padding: 0; }
@@ -1593,7 +1594,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* typing: one row of suggestions, so the keyboard leaves room for the terminal */
   .words.is-typing { flex-wrap: nowrap; min-block-size: 0; padding-block: var(--s-1); }
   .words.is-typing .word-list { display: flex; flex: 1; min-inline-size: 0; gap: var(--s-2); overflow-x: auto; }
-  .app:has(.words.is-typing) .phone-next, .app:has(.words.is-typing) .bar { display: none; }
   .app .tip { max-block-size: 50%; overflow-y: auto; }
   .app .term:has(.tip) .words { min-block-size: 0; flex-wrap: nowrap; overflow-x: auto; }
   .app .term:has(.tip) .is-switch { position: sticky; inset-inline-end: 0; background: var(--term-bar); }
@@ -1605,8 +1605,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app .bar.is-correct { background: var(--ok-tint); }
   .app .bar-meter { display: none; }
   .app .bar .button { min-inline-size: 0; padding-inline: var(--s-3); white-space: nowrap; }
-  .app .bar .bar-reset { display: grid; place-items: center; flex: none; inline-size: var(--btn-h); padding: 0; }
-  .bar-reset .icon { inline-size: var(--icon); block-size: var(--icon); }
   .app .bar .check { flex: 1 0 auto; }
 
   /* setup: one framed card per step */
@@ -1667,12 +1665,60 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 }
 @media (max-width: 40rem) {
   .app .panes { display: flex; flex-direction: column; }
-  .app .bar .bar-picture { display: inline-flex; }
 }
 @media (max-width: 30rem) {
   .app .bar:not(.is-wrong, .is-correct, .setup-bar) { gap: var(--s-2); padding-inline: var(--s-3) calc(var(--s-3) + var(--sticker)); }
   .app .bar .button { padding-inline: var(--s-2); }
   .app .bar .hint-button .icon { display: none; }
-  .app .bar .bar-reset { inline-size: var(--target-min); }
-  .phone-goals span { display: none; }
+}
+
+/* levels, phone and tablet (owner 2026-12-11; mock: design/explorations/mobile-levels-mocks.html) */
+@media (max-width: 64rem) {
+  .tip-picture { justify-self: start; align-items: center; min-block-size: var(--target-min); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
+  .level-reset { display: flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; }
+  .level-reset .icon { inline-size: var(--icon); block-size: var(--icon); }
+}
+/* upright: Previous and Next hint share the title's row, so the hint is shorter */
+@media (min-width: 22.5rem) and (max-width: 64rem) and (orientation: portrait) {
+  .app .tip { grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: var(--s-2); }
+  .app .tip-badge { grid-row: 1; align-self: center; }
+  .app .tip-foot { position: static; grid-column: 3; grid-row: 1; flex-wrap: nowrap; padding: 0; }
+  .app .tip-side { grid-column: 4; }
+  .app .tip-body { grid-column: 1 / -1; }
+}
+/* the level card: head, goals, terminal, one button. It reuses setup's frame. */
+@media (max-width: 64rem) {
+  .app .panes .phone-setup { padding-block-end: max(var(--s-4), env(safe-area-inset-bottom)); }
+  /* the terminal keeps its room: long goal lists scroll, and a goal that isn't current takes one line */
+  .app:not(.is-setup) .phone-setup .term { flex: 1 0 calc(var(--target-min) * 6 + var(--s-5)); }
+  .app:not(.is-setup) .setup-frame { max-inline-size: none; }
+  .level-task .auth-steps li:not([aria-current]) { min-block-size: 0; padding-block: var(--s-1); flex-wrap: nowrap; }
+  .level-task .auth-steps li:not([aria-current]) b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* words: two rows at most, so they never push the terminal away */
+  .app:not(.is-setup) .phone-setup .words:not(.is-typing) { max-block-size: calc(var(--target-min) * 2 + var(--s-6)); padding-inline: var(--s-3); }
+  .app:not(.is-setup) .phone-setup .word { padding-inline: var(--s-3); }
+  .level-head > div { min-inline-size: 0; }
+  .level-head h2 { font: var(--type-card); }
+  .goal-count { min-block-size: var(--target-min); color: var(--text); font: var(--type-label); font-variant-numeric: tabular-nums; }
+  .level-task { border-block-end: 0; }
+  .setup-task .auth-steps li b { flex: 1; min-inline-size: 0; }
+  .goal-links { display: flex; flex-basis: 100%; gap: var(--s-5); padding-inline-start: calc(var(--mark) + var(--s-3)); }
+  .level-task > .goal-links { padding-inline-start: var(--s-4); }
+  .goal-link { align-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
+  .goal-link:not(.goal-picture) { display: inline-flex; }
+  .goal-broken { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); padding: var(--s-2) var(--s-4); background: var(--no-tint); color: var(--no-text); font: var(--type-ui); }
+  .level-foot { gap: var(--s-2); }
+  /* with a hint open, only the goal it is about stays */
+  .setup-frame:has(.tip) .level-task li:not([aria-current]) { display: none; }
+  .setup-frame:has(.tip) .level-task .setup-cue { display: none; }
+}
+/* short and sideways: the card's two columns, and the hint takes the words' room */
+@media (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
+  .app:not(.is-setup) .panes { display: flex; flex-direction: column; }
+  .app:not(.is-setup) .phone-setup .term { flex: 1 1 0; }
+  .app:not(.is-setup) .phone-setup .word { min-inline-size: var(--target-min); }
+  .app:not(.is-setup) .term:has(.tip) .words { display: none; }
+  .app:not(.is-setup) .term:has(.tip) .term-screen { min-block-size: var(--s-6); }
+  .app:not(.is-setup) .term .tip { flex: 0 1 auto; max-block-size: none; }
+  .app:not(.is-setup) .work.show-picture .picture { block-size: 100%; }
 }

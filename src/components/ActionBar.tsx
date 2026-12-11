@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { PillRow } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
@@ -18,14 +18,10 @@ type Props = {
   onShowHint: () => void
   onReset: () => void
   onContinue: () => void
-  /** Phone and tablet: reset and the picture sit in this bar. */
-  onPicture?: () => void
-  pictureLabel?: string
-  pictureButton?: Ref<HTMLButtonElement>
 }
 
 /** One bar for Hint and Check it. It turns red for "Not yet" and green for "Correct". */
-export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue, onPicture, pictureLabel, pictureButton }: Props) {
+export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue }: Props) {
   const text = strings.bar
   const main = useRef<HTMLButtonElement>(null)
   const tasks = pills.filter((pill) => !pill.keep)
@@ -83,16 +79,6 @@ export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoa
         <Icon name="bulb" />
         {text.hint} <span className="used">{text.used(hintsShown)}</span>
       </button>
-      {onPicture && (
-        <>
-          <button key="reset" type="button" className="button bar-reset" aria-label={strings.terminal.reset} onClick={onReset}>
-            <Icon name="reset" />
-          </button>
-          <button key="picture" ref={pictureButton} type="button" className="button bar-picture" aria-label={pictureLabel} onClick={onPicture}>
-            {strings.peek.label}
-          </button>
-        </>
-      )}
       <div className="bar-meter">
         {steps}
         {/* Full screen hides Done when, so the goal count shows here instead of the levels. */}

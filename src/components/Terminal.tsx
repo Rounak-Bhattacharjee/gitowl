@@ -38,7 +38,7 @@ type Props = {
   onEnter: () => void
   /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
   phone?: boolean
-  /** Setup: each chip is a whole command, and the last answer is marked. */
+  /** Setup: each chip is a whole command. */
   whole?: boolean
 }
 
@@ -68,8 +68,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     const last = line[line.length - 1]
     return line.length > 1 && session.history.includes(Array.isArray(last) ? last[1] : last)
   }
-  // Where the last command's answer starts and ends, so setup can point at it.
-  const from = whole ? lines.map(asked).lastIndexOf(true) : -1
+  // Where the last command's answer starts and ends, so setup, phones and tablets can point at it.
+  const from = whole || phone ? lines.map(asked).lastIndexOf(true) : -1
   const to = lines.length - (prompt.length - 1)
   if (phone && lineText(waiting).trim() !== symbol) lines.push([['path', where]])
 
@@ -77,8 +77,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
   useEffect(() => {
     const element = screen.current
     if (!element) return
-    // Setup shows a long answer from its first line, under the command that asked for it.
-    const answer = element.querySelector('.term-latest')
+    // A marked answer shows from its first line, under the command that asked for it. Tab choices sit at the end.
+    const answer = choices.length ? null : element.querySelector('.term-latest')
     element.scrollTop = answer
       ? element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - parseFloat(getComputedStyle(answer).lineHeight)
       : element.scrollHeight

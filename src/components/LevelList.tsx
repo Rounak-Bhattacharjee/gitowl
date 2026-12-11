@@ -42,13 +42,19 @@ export function LevelSteps({ levels, current, records, onPick, onOpen }: Props &
 }
 
 /** Every level by chapter: a plain list, one line each. */
-export function LevelList({ levels, current, records, onPick, onClose }: Props & { onPick: (index: number) => void; onClose: () => void }) {
+export function LevelList({ levels, current, records, onPick, onClose, onReset }: Props & { onPick: (index: number) => void; onClose: () => void; /** Phone and tablet: starting the level over lives here. */ onReset?: () => void }) {
   const text = strings.levelList
   const chapters = [...new Set(levels.map((level) => level.chapter))]
   const passedIn = (list: readonly Level[]) => list.filter((level) => records[level.id]?.passed).length
   return (
     <Dialog label={text.title} closeLabel={text.close} onClose={onClose} className="card level-list" back>
       <h2>{text.title}</h2>
+      {onReset && (
+        <button type="button" className="button quiet level-reset" onClick={onReset}>
+          <Icon name="reset" />
+          {strings.terminal.reset}
+        </button>
+      )}
       {chapters.map((chapter) => {
         const inChapter = levels.filter((level) => level.chapter === chapter)
         return (
