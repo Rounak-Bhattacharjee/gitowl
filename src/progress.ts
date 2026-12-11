@@ -32,6 +32,9 @@ export type LevelRecord = {
 
 export type Theme = 'light' | 'dark'
 
+/** The theme to show: the saved pick, else what the system prefers. */
+export const resolveTheme = (saved: Theme | null, systemDark: boolean): Theme => saved ?? (systemDark ? 'dark' : 'light')
+
 export type Progress = {
   version: number
   currentLevel: number
