@@ -1,3 +1,4 @@
+import { HintPanel } from './components/HintPanel'
 import { LevelNote } from './components/LevelNote'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -83,8 +84,8 @@ describe('mission band', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
     expect(band).toContain('<p class="brief">The client sees the site tomorrow.</p>')
   })
-  it('labels the goals Done when', () => {
-    expect(band).toContain('>Done when</h2>')
+  it('labels the goals Goals', () => {
+    expect(band).toContain('>Goals</h2>')
     expect(band).toContain('Goals, 1 of 2 done')
   })
 })
@@ -126,5 +127,31 @@ describe('level header and level list', () => {
   it('offers the FAQ from its "?" and no issue link', () => {
     expect(header('light')).toContain('href="#/learn/faq"')
     expect(header('light')).not.toContain('issues/new')
+  })
+})
+
+describe('the hint sheet and the goal sheet', () => {
+  const hints = [{ text: 'First, look.' }, { text: 'Then act.' }, { text: 'Do this.', commands: ['pwd'] }]
+  const sheet = (done: boolean) => renderToStaticMarkup(<HintPanel sheet done={done} hints={hints} shown={3} nudge="Saved. Press Check it." onNext={noop} onClose={noop} />)
+
+  it('shows only the nudge once every goal is met, with one way out', () => {
+    const html = sheet(true)
+    expect(html).toContain('Press Check it.')
+    expect(html).not.toContain('Previous')
+    expect(html).not.toContain('Next hint')
+    expect(html).toContain('Back to the level')
+  })
+
+  it('walks through the hints while goals are open', () => {
+    const html = sheet(false)
+    expect(html).toContain('Previous')
+    expect(html).toContain('Back to the level')
+    expect(html).toContain('<pre>pwd</pre>')
+  })
+
+  it('ticks the goals that are met in the note', () => {
+    const level = levels[1]
+    const html = renderToStaticMarkup(<LevelNote level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
+    expect(html.match(/class="is-met"/g)).toHaveLength(1)
   })
 })

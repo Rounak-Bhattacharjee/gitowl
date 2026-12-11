@@ -5,6 +5,7 @@ import { gitCommands } from './engine/git'
 import { inspect } from './engine/git/local'
 import { sameTree } from './engine/git/diff'
 import { ancestors, findRepo, newestFirst, short, subject, type Repo } from './engine/git/model'
+import { suggest } from './engine/suggest'
 import { createSession, enter, promptLines, type Session } from './engine/session'
 import { lineText, type ShellState } from './engine/shell'
 import type { ShellId } from './engine/types'
@@ -46,8 +47,14 @@ function commandName(line: string) {
 }
 
 /** Enter: runs the typed line, then re-checks the goals against the files and repositories. */
-export function run(stage: Stage): Stage {
-  const session = enter(stage.session, gitCommands)
+export function run(stage: Stage, nudges = false): Stage {
+  let session = enter(stage.session, gitCommands)
+  // Yellow lines in the terminal teach. A command that is not one gets the one it probably meant; two errors in a row, then every second one, get what to do next.
+  const failed = session.misses > stage.session.misses
+  const meant = nudges && failed ? suggest(stage.session.input) : undefined
+  const nudge = nudges && !meant && session.misses >= 2 && session.misses % 2 === 0 ? stage.level.nudge?.(session.shell) : undefined
+  const said = meant ? strings.simulator.tryThis(meant.command, meant.does) : nudge && `${strings.simulator.stuck} ${nudge}`
+  if (said) session = { ...session, scrollback: [...session.scrollback, [['nudge', said]]] }
   const echoed = promptLines(stage.session, stage.session.input).length
   const printed = session.scrollback.length ? session.scrollback.slice(stage.session.scrollback.length + echoed) : []
   return {
@@ -159,7 +166,7 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
 
 // ---- Visual panel ----
 
-/** A folder or file in the folder map. Only folders on the way to where you stand are open, so the map never gives away an answer. */
+/** A folder or file in the folder map. Folders on the way to where you stand start open; the others start closed and open on a tap, so looking inside is the player's choice. */
 export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[]; state?: FileState }
 /** How a file in a repository stands: not staged, in the next commit, or the same as the last one. */
 export type FileState = 'changed' | 'staged' | 'saved'
@@ -200,7 +207,7 @@ function folderTree(state: ShellState, stateOf: (path: string) => FileState | un
   const node = (path: string, name: string): TreeNode => {
     const dir = fs.get(path)?.kind === 'dir'
     const open = dir && isInside(cwd, path)
-    const children = open
+    const children = dir
       ? list(fs, path)
           .filter((child) => !child.startsWith('.'))
           .map((child) => node(joinPath(path, child), child))

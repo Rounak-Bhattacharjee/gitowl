@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { ClearCard } from './components/ClearCard'
+import { Dialog } from './components/Dialog'
 import { Header } from './components/Header'
 import { Home } from './components/Home'
 import { HintPanel } from './components/HintPanel'
@@ -243,8 +244,10 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
   // A level passed before this visit says so on its note. Passing it just now does not change the note.
   const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
-  // Every level opens with Mia's note.
-  const [card, setCard] = useState<'note' | 'clear' | 'levels' | undefined>('note')
+  // Every level opens with Mia's note: a card on desktop, the top of the level card on phone and tablet.
+  const [card, setCard] = useState<'note' | 'clear' | 'levels' | 'reset' | undefined>('note')
+  // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
+  const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
   // XP the last pass paid, for Stage clear.
   const [earned, setEarned] = useState(0)
@@ -304,12 +307,6 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
-  // The list put an entry in history for the Back button; take it out with the list.
-  const restartFromList = () => {
-    restart()
-    if (history.state?.sheet) history.back()
-  }
-
   // From Stage clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
     restart()
@@ -317,7 +314,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   }
 
   const enter = () => {
-    const next = run(stage)
+    const next = run(stage, phone)
     // Stepping into or out of a repository changes what there is to see.
     if (repoView(next.session.shell).kind !== view.kind) setPicked(undefined)
     setStage(next)
@@ -404,6 +401,25 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     </div>
   )
 
+  const hintPanel = (sheet: boolean) => (
+    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage) ? () => setPane('picture') : undefined} />
+  )
+
+  // Phone and tablet: the terminal's title strip holds what looks at it and what clears it.
+  const phoneTools = (
+    <div className="term-tools">
+      <button ref={pictureOpen} type="button" className="strip-button goal-picture" aria-label={`${strings.peek.label}: ${peek}. ${strings.peek.open}`} title={strings.peek.label} onClick={() => setPane('picture')}>
+        <Icon name="graph" />
+      </button>
+      <button type="button" className="strip-button" aria-label={fullLabel} title={fullLabel} aria-pressed={full} onClick={() => setFull(!full)}>
+        <Icon name={full ? 'shrink' : 'grow'} />
+      </button>
+      <button type="button" className="strip-button" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (stage.session.history.length ? setCard('reset') : restart())}>
+        <Icon name="reset" />
+      </button>
+    </div>
+  )
+
   return (
     <div className={full ? 'app is-full' : 'app'}>
       {phone ? (
@@ -432,42 +448,35 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         <div className="panes">
           {/* Phone and tablet: one framed card, as in setup. On desktop these boxes add nothing. */}
           <div className={phone ? 'phone-setup' : 'frame-plain'}>
-          <div className={phone ? 'setup-frame' : 'frame-plain'}>
-          {phone && (
-            <PhoneLevelHead
-              id={level.id}
-              title={title}
-              chapter={strings.header.chapters[level.chapter]}
-              pills={pills}
-              texts={level.goals.map((goal) => goal.text)}
-              fresh={!stage.session.history.length}
-              hintsShown={stage.hintsShown}
-              hintOpen={hintShowing}
-              onNote={() => setCard('note')}
-              onHint={() => (hintShowing ? closeHint() : openHint(false))}
-              onReset={restart}
-              onPicture={() => setPane('picture')}
-              pictureLabel={`${strings.peek.label}: ${peek}. ${strings.peek.open}`}
-              pictureButton={pictureOpen}
-            />
-          )}
+          <div className={phone ? 'setup-frame level-frame' : 'frame-plain'}>
+          {phone && <PhoneLevelHead level={level} title={title} stage={stage} onNote={() => (setReading(true), setCard('note'))} />}
           <Terminal
             session={stage.session}
             said={stage.said}
             chips={level.chips(shell)}
             where={showPath(shell, stage.session.shell.cwd)}
-            tools={tools}
-            hint={
-              hintShowing ? (
-                <HintPanel hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage) ? () => setPane('picture') : undefined} />
-              ) : undefined
-            }
+            tools={phone ? phoneTools : tools}
+            hint={!phone && hintShowing ? hintPanel(false) : undefined}
             focusKey={focusKey}
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
             phone={phone}
           />
-          {phone && <PhoneLevelFoot ready={pills.every((pill) => pill.met)} cleared={stage.checked === 'clear'} onCheck={checkIt} onContinue={() => setCard('clear')} />}
+          {phone && (
+            <PhoneLevelFoot
+              ready={pills.every((pill) => pill.met)}
+              checked={stage.checked}
+              openGoal={openGoal}
+              broken={pills.some((pill) => pill.keep && !pill.met)}
+              hintsShown={stage.hintsShown}
+              hintOpen={hintShowing}
+              onHint={() => (hintShowing ? closeHint() : openHint(false))}
+              onCheck={checkIt}
+              onKeepGoing={keepGoing}
+              onReset={restart}
+              onContinue={() => setCard('clear')}
+            />
+          )}
           </div>
           </div>
           <div className="picture">
@@ -508,8 +517,23 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           onContinue={() => setCard('clear')}
         />
       )}
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} passedStars={passedStars} onClose={closeCard} />}
-      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} onReset={phone ? restartFromList : undefined} />}
+      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} met={phone ? stage.goals : undefined} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
+      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
+      {phone && hintShowing && !picture && !card && (
+        <Dialog label={strings.hints.label} closeLabel={strings.hints.close} onClose={closeHint} className="card hint-card">
+          {hintPanel(true)}
+        </Dialog>
+      )}
+      {card === 'reset' && (
+        <Dialog label={strings.phone.resetTitle} closeLabel={strings.phone.resetNo} onClose={closeCard} className="card is-ask">
+          <h2>{strings.phone.resetTitle}</h2>
+          <p>{strings.phone.resetAsk}</p>
+          <div className="card-actions lb-confirm">
+            <button type="button" className="sticker-btn is-primary" data-autofocus onClick={closeCard}>{strings.phone.resetNo}</button>
+            <button type="button" className="sticker-btn" onClick={restart}>{strings.terminal.reset}</button>
+          </div>
+        </Dialog>
+      )}
       {card === 'clear' && (
         <ClearCard
           id={level.id}

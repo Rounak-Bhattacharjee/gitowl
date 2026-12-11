@@ -17,7 +17,7 @@ export function Mission({ title, brief, pills, onNote }: Props) {
             {text.noteButton}
           </button>
         </div>
-        {/* The story: who and what happened. What to do lives in Done when. */}
+        {/* The story: who and what happened. What to do lives in Goals. */}
         <p className="brief">{brief}</p>
       </div>
       <div className="done-when-row">

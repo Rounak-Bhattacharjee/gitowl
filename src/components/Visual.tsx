@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { FileChip, RepoView, TreeNode, View } from '../stage'
 import { strings } from '../strings'
 import { Graph } from './Graph'
@@ -20,25 +20,41 @@ const WithCommand = ({ parts: [before, command, after] }: { parts: readonly stri
 
 const fileTone = (path: string) => `ext-${path.slice(path.lastIndexOf('.') + 1)}`
 
-function Node({ node, root, focus, fresh }: { node: TreeNode; root?: string; focus?: string; fresh: ReadonlySet<string> }) {
+type Toggles = { shown: (node: TreeNode) => boolean; flip: (node: TreeNode) => void }
+
+function Node({ node, root, focus, fresh, toggles }: { node: TreeNode; root?: string; focus?: string; fresh: ReadonlySet<string>; toggles: Toggles }) {
   const classes = ['row', node.dir && 'is-dir', node.here && 'is-here', focus === node.path && 'is-focus', fresh.has(node.path) && 'is-fresh'].filter(Boolean).join(' ')
-  const hasGit = node.path === root && node.open
+  const open = node.dir && toggles.shown(node)
+  const hasGit = node.path === root && open
+  const inside = (
+    <>
+      <Icon name={node.dir ? 'folder' : 'file'} />
+      <span className="row-name">{node.dir && !open ? `${node.name}/` : node.name}</span>
+      <span className="tags">
+        {fresh.has(node.path) && <span className="tag tag-fresh">{text.fresh}</span>}
+        {node.here && <span className="tag tag-here">{text.here}</span>}
+        {node.state && <span className={`tag tag-${node.state}`}>{text.states[node.state]}</span>}
+      </span>
+      {focus === node.path && <span className="sr-only">{text.focused}</span>}
+    </>
+  )
   return (
     <li>
-      <span className={classes}>
-        <Icon name={node.dir ? 'folder' : 'file'} />
-        <span className="row-name">{node.dir && !node.open ? `${node.name}/` : node.name}</span>
-        <span className="tags">
-          {fresh.has(node.path) && <span className="tag tag-fresh">{text.fresh}</span>}
-          {node.here && <span className="tag tag-here">{text.here}</span>}
-          {node.state && <span className={`tag tag-${node.state}`}>{text.states[node.state]}</span>}
-        </span>
-        {focus === node.path && <span className="sr-only">{text.focused}</span>}
-      </span>
-      {(node.children.length > 0 || hasGit) && (
+      {/* A folder is a button: a tap shows or hides what is inside. Looking never changes anything. */}
+      {node.dir && node.children.length > 0 ? (
+        <button type="button" className={classes} aria-expanded={open} onClick={() => toggles.flip(node)}>
+          {inside}
+          <span className="row-chevron" aria-hidden="true">
+            <Icon name="down" />
+          </span>
+        </button>
+      ) : (
+        <span className={classes}>{inside}</span>
+      )}
+      {open && (node.children.length > 0 || hasGit) && (
         <ul>
           {node.children.map((child) => (
-            <Node key={child.path} node={child} root={root} focus={focus} fresh={fresh} />
+            <Node key={child.path} node={child} root={root} focus={focus} fresh={fresh} toggles={toggles} />
           ))}
           {hasGit && (
             <li>
@@ -57,11 +73,21 @@ function Node({ node, root, focus, fresh }: { node: TreeNode; root?: string; foc
   )
 }
 
+const hereIn = (node: TreeNode): string | undefined => (node.here ? node.path : node.children.map(hereIn).find(Boolean))
+
 function Folder({ view, focus, fresh }: { view: RepoView; focus?: string; fresh: ReadonlySet<string> }) {
+  // What the player opened or closed by hand. It lasts until the terminal moves, so a folder closed earlier never hides where you now stand.
+  const here = hereIn(view.tree)
+  const [hand, setHand] = useState<{ at?: string; open: Record<string, boolean> }>({ open: {} })
+  const open = hand.at === here ? hand.open : {}
+  const toggles: Toggles = {
+    shown: (node) => open[node.path] ?? node.open,
+    flip: (node) => setHand({ at: here, open: { ...open, [node.path]: !(open[node.path] ?? node.open) } }),
+  }
   return (
     <>
       <ul className="tree" role="list">
-        <Node node={view.tree} root={view.kind === 'repo' ? view.root : undefined} focus={focus} fresh={fresh} />
+        <Node node={view.tree} root={view.kind === 'repo' ? view.root : undefined} focus={focus} fresh={fresh} toggles={toggles} />
       </ul>
       {view.kind === 'repo' && (
         <p className="legend">

@@ -105,6 +105,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tone-ref, .tone-staged { color: var(--t-green); }
 .tone-unstaged { color: var(--t-red); }
 .tone-tip { color: var(--term-soft); }
+.tone-nudge { color: var(--tip-solid); }
 
 /* hint, inside the terminal: it takes the room it needs and scrolls only to leave three lines of output in view */
 .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 3 + var(--s-4)); }
@@ -169,6 +170,14 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tree { font: var(--fs-ui) var(--font-mono); }
 .tree ul { margin-inline-start: var(--s-3); padding-inline-start: var(--s-3); border-inline-start: var(--line) solid var(--border); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); min-block-size: var(--row-h); padding-inline: var(--s-2); border-radius: var(--r-chip); }
+button.row { inline-size: 100%; min-block-size: var(--target-min); font: inherit; text-align: start; color: inherit; }
+@media (hover: hover) and (pointer: fine) { button.row:hover { background: var(--surface-2); } }
+.row-chevron { display: grid; color: var(--text-soft); }
+/* every row ends in the same slot, so tags line up whether or not the row has a chevron */
+.row-name { flex: 1 1 0; }
+span.row::after { content: ''; flex: none; inline-size: var(--icon-s); }
+.row-chevron .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .row .icon { color: var(--text-soft); }
 .row.is-dir .icon { color: var(--info-text); }
 .row.is-here { background: var(--surface-2); }
@@ -180,8 +189,9 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tag-here, .tag-saved { background: var(--info-tint); color: var(--info-text); }
 .tag-changed { background: var(--no-tint); color: var(--no-text); }
 .tag-staged { background: var(--ok-tint); color: var(--ok-text); }
-.legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-block-start: auto; padding-block-start: var(--s-2); border-block-start: var(--line) solid var(--border); font: var(--type-caption); color: var(--text-soft); }
-.legend > span { display: flex; align-items: center; gap: var(--s-2); }
+.legend { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: var(--s-2) var(--s-3); margin-block-start: auto; padding-block-start: var(--s-3); border-block-start: var(--line) solid var(--border); font: var(--type-caption); color: var(--text-soft); }
+.legend > span { display: contents; }
+.legend .tag { justify-self: stretch; text-align: center; }
 
 .graph { display: flex; gap: var(--s-4); }
 .graph svg { flex: none; overflow: visible; }
@@ -279,6 +289,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .level-note .done-when ul { gap: var(--s-2); padding: 0; list-style: none; }
 .level-note .done-when li { display: flex; align-items: center; gap: var(--s-3); font: var(--type-ui); }
 .note-mark { display: grid; place-items: center; flex: none; inline-size: var(--mark); block-size: var(--mark); border: var(--line-2) solid var(--border-strong); border-radius: 50%; font: var(--type-label); }
+.level-note .is-met .note-mark { background: var(--ok-strong); border-color: var(--ok-strong); color: var(--on-ok); }
+.note-mark .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
 .level-note h2 { font-size: var(--fs-h2-phone); }
 .concept h3, .level-note .done-when h3 { font: var(--type-card); }
 .card-foot .button { font: var(--type-button); }
@@ -813,7 +825,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
     /* four across stays, with the phone's tighter card spacing so titles fit near 640 px */
     .lv-grid { gap: var(--s-4); }
     .lv-body { padding: var(--s-3) var(--s-3) var(--s-4); }
-    .lv-title { font-size: var(--fs-large); }
+    .lv-title { font-size: var(--fs-h3); }
     .sets-head { text-align: center; }
     .sets-list { grid-template-columns: minmax(0, 1fr); }
 
@@ -851,7 +863,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .home-h2 { font-size: var(--fs-h2-phone); }
   .home-lead { font-size: var(--fs-body); }
   .hero { padding-block-start: var(--s-6); }
-  .hero-lead { font-size: var(--fs-large); }
+  .hero-lead { font-size: var(--fs-lead); }
   .hero-copy { gap: var(--s-5); }
   .hero-actions .is-big { flex: 1 1 100%; }
   .ticket { flex-basis: 100%; max-inline-size: none; }
@@ -874,7 +886,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lv-tag { padding-inline: var(--s-1) var(--s-2); }
   .lv-body { padding: var(--s-3) var(--s-3) var(--s-4); }
   .sets { margin-block-start: var(--s-6); }
-  .lv-title { font-size: var(--fs-large); }
+  .lv-title { font-size: var(--fs-h3); }
   .set-card { grid-template-columns: minmax(0, 1fr) auto; }
   .set-body { grid-column: 1 / -1; }
 
@@ -886,7 +898,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .how-acc summary:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
   .how-acc summary > .icon { margin-inline-start: auto; transition: rotate var(--d-quick) var(--ease-out); }
   .how-acc[open] summary > .icon { rotate: 180deg; }
-  .how-acc .card-text b { font-size: var(--fs-large); }
+  .how-acc .card-text b { font-size: var(--fs-h3); }
   .how-acc-body { border-block-start: var(--line-2) solid var(--sticker-line); }
   .how-caption { font-size: var(--fs-body); }
 
@@ -1497,12 +1509,13 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .picture .view { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
   .picture-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-inline: var(--s-3) var(--s-1); font: var(--type-card); touch-action: none; }
   .picture-head .grab { display: block; flex-basis: 100%; }
-  .goal-picture, .tip-picture { display: inline-flex; }
+  .goal-picture { display: grid; }
+  .tip-picture { display: inline-flex; }
 }
 
 /* tablet upright: the picture sits under the terminal, both in view */
 @media (min-width: 40.01rem) and (max-width: 64rem) and (orientation: portrait) {
-  .app:not(.is-full) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .app:not(.is-full) .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .app:not(.is-setup) .words { min-block-size: calc(var(--target-min) + var(--s-5)); }
 }
 
@@ -1532,7 +1545,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .extra-page, .extra-page.lb-page { padding-block-start: var(--s-7); gap: var(--s-6); }
   .lb-head { gap: var(--s-4); }
   .lb-head h1 { font-size: var(--fs-display); line-height: var(--leading-display); }
-  .lb-head .home-lead { color: var(--text); font-size: var(--fs-large); }
+  .lb-head .home-lead { color: var(--text); font-size: var(--fs-lead); }
   .lb-levels { margin-block-start: 0; }
   .lb-levels ol { gap: var(--s-5); }
 }
@@ -1577,6 +1590,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app .prompt { flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-block-size: var(--prompt-h); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4); border-block-start: var(--line) solid var(--term-line); }
   .app .prompt > b { flex: none; }
   .app .term-input { flex: 1; min-inline-size: 0; min-block-size: var(--target-min); font-size: var(--fs-input); }
+  .gloss { flex: none; padding: var(--s-1) var(--s-3) 0; color: var(--term-soft); font: var(--type-ui); text-wrap: pretty; }
+  .gloss b { color: var(--term-text); font-family: var(--font-mono); font-weight: var(--fw-regular); }
   .line-del { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); color: var(--term-soft); }
   .line-del .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
   .app .term-run { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-5)); margin: 0; padding-inline: var(--s-4); border: var(--line) solid var(--term-soft); border-radius: var(--r-chip); background: transparent; color: var(--term-text); font: var(--type-ui); }
@@ -1589,14 +1604,13 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .word { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-3)); padding-inline: var(--s-4); border-radius: var(--r-chip); background: var(--term-line); color: var(--term-text); font: var(--type-code-sm); font-size: var(--fs-term); touch-action: manipulation; user-select: none; }
   .word:active { translate: 0 var(--line-2); }
   /* the keyboard: a quiet icon at the end of the words, not a word to tap */
-  .word.is-switch { display: grid; place-items: center; min-inline-size: var(--target-min); margin-inline-start: auto; padding: 0; background: transparent; color: var(--term-soft); }
-  .word.is-switch .icon { inline-size: var(--icon); block-size: var(--icon); }
+  .keys-switch { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); color: var(--term-soft); }
+  .keys-switch .icon { inline-size: var(--icon); block-size: var(--icon); }
   /* typing: one row of suggestions, so the keyboard leaves room for the terminal */
   .words.is-typing { flex-wrap: nowrap; min-block-size: 0; padding-block: var(--s-1); }
   .words.is-typing .word-list { display: flex; flex: 1; min-inline-size: 0; gap: var(--s-2); overflow-x: auto; }
   .app .tip { max-block-size: 50%; overflow-y: auto; }
   .app .term:has(.tip) .words { min-block-size: 0; flex-wrap: nowrap; overflow-x: auto; }
-  .app .term:has(.tip) .is-switch { position: sticky; inset-inline-end: 0; background: var(--term-bar); }
 
   /* Hint, reset, picture, Check it */
   .app .bar { flex: none; flex-wrap: nowrap; gap: var(--s-3); min-block-size: 0; padding: var(--s-3) calc(var(--s-4) + var(--sticker)) max(var(--s-4), env(safe-area-inset-bottom)) var(--s-4); background: var(--bg); box-shadow: 0 calc(var(--line-2) * -1) 0 var(--sticker-line); }
@@ -1675,8 +1689,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* levels, phone and tablet (owner 2026-12-11; mock: design/explorations/mobile-levels-mocks.html) */
 @media (max-width: 64rem) {
   .tip-picture { justify-self: start; align-items: center; min-block-size: var(--target-min); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
-  .level-reset { display: flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; }
-  .level-reset .icon { inline-size: var(--icon); block-size: var(--icon); }
 }
 /* upright: Previous and Next hint share the title's row, so the hint is shorter */
 @media (min-width: 22.5rem) and (max-width: 64rem) and (orientation: portrait) {
@@ -1686,39 +1698,78 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app .tip-side { grid-column: 4; }
   .app .tip-body { grid-column: 1 / -1; }
 }
-/* the level card: head, goals, terminal, one button. It reuses setup's frame. */
+/* the level card: head, mission, terminal, Hint and Check it. It reuses setup's frame, light like setup. */
 @media (max-width: 64rem) {
+  .app:not(.is-setup) .work, .app:not(.is-setup) .panes { background: var(--bg); }
   .app .panes .phone-setup { padding-block-end: max(var(--s-4), env(safe-area-inset-bottom)); }
-  /* the terminal keeps its room: long goal lists scroll, and a goal that isn't current takes one line */
-  .app:not(.is-setup) .phone-setup .term { flex: 1 0 calc(var(--target-min) * 6 + var(--s-5)); }
   .app:not(.is-setup) .setup-frame { max-inline-size: none; }
-  .level-task .auth-steps li:not([aria-current]) { min-block-size: 0; padding-block: var(--s-1); flex-wrap: nowrap; }
-  .level-task .auth-steps li:not([aria-current]) b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the mission scrolls before the terminal gives up its room */
+  .app:not(.is-setup) .phone-setup .term { flex: 1 0 auto; }
+  .app:not(.is-setup) .phone-setup .term-screen { flex: 1 1 0; min-block-size: var(--s-9); }
+  .app:not(.is-setup) .panes .phone-setup { padding-block-start: var(--s-3); }
+  .level-frame .setup-head { padding-block: var(--s-2); }
+  /* while there is something to read above or below, the words take one row that scrolls */
+  .app:not(.is-setup) .level-frame:has(.level-foot.is-wrong) .words { flex-wrap: nowrap; min-block-size: 0; overflow-x: auto; }
+  .level-frame:has(.level-foot.is-wrong) .word-list { display: contents; }
+  .app:not(.is-setup) .phone-setup .term-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-block-size: var(--target-min); padding: 0 var(--s-2) 0 var(--s-3); border-block-start: var(--line-2) solid var(--sticker-line); }
+  .app:not(.is-setup) .phone-setup .term-path { display: none; }
+  .app:not(.is-setup) .phone-setup .term-tools { display: flex; gap: var(--s-2); margin-inline-start: auto; }
+  .strip-button { place-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); border-radius: var(--r-chip); color: var(--term-text); }
+  .strip-button:not(.goal-picture) { display: grid; }
+  .strip-button .icon { inline-size: var(--icon); block-size: var(--icon); }
   /* words: two rows at most, so they never push the terminal away */
   .app:not(.is-setup) .phone-setup .words:not(.is-typing) { max-block-size: calc(var(--target-min) * 2 + var(--s-6)); padding-inline: var(--s-3); }
   .app:not(.is-setup) .phone-setup .word { padding-inline: var(--s-3); }
+
+  /* cream like the page, not white */
+  .app:not(.is-setup) .level-frame, .app:not(.is-setup) .level-frame .level-head, .app .setup-foot.level-foot:not(.is-wrong, .is-correct) { background: var(--bg); }
   .level-head > div { min-inline-size: 0; }
   .level-head h2 { font: var(--type-card); }
-  .goal-count { min-block-size: var(--target-min); color: var(--text); font: var(--type-label); font-variant-numeric: tabular-nums; }
-  .level-task { border-block-end: 0; }
-  .setup-task .auth-steps li b { flex: 1; min-inline-size: 0; }
-  .goal-links { display: flex; flex-basis: 100%; gap: var(--s-5); padding-inline-start: calc(var(--mark) + var(--s-3)); }
-  .level-task > .goal-links { padding-inline-start: var(--s-4); }
-  .goal-link { align-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
-  .goal-link:not(.goal-picture) { display: inline-flex; }
-  .goal-broken { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); padding: var(--s-2) var(--s-4); background: var(--no-tint); color: var(--no-text); font: var(--type-ui); }
-  .level-foot { gap: var(--s-2); }
-  /* with a hint open, only the goal it is about stays */
-  .setup-frame:has(.tip) .level-task li:not([aria-current]) { display: none; }
-  .setup-frame:has(.tip) .level-task .setup-cue { display: none; }
+  .mission-open { flex: none; min-block-size: var(--target-min); margin-inline-start: auto; padding-inline: var(--s-2); color: var(--text-soft); font: var(--type-ui); font-variant-numeric: tabular-nums; text-decoration: underline; text-underline-offset: var(--s-1); }
+  .app .level-task .tip-badge { display: none; }
+  .app .level-task .tip h3 { grid-column: 1 / 3; }
+  .setup-task.level-task, .level-task { flex: 0 1 auto; min-block-size: 0; display: flex; flex-direction: column; gap: var(--s-2); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-2) var(--s-4) var(--s-3); }
+  .level-task > * { flex: none; }
+  .tree { font: var(--type-code); }
+  .level-goals { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+  .level-goals li { display: flex; align-items: flex-start; gap: var(--s-2); font: var(--type-body); text-wrap: pretty; }
+  .level-note .done-when li { font: var(--type-body); text-wrap: pretty; }
+  .goal-box { flex: none; display: grid; place-items: center; inline-size: var(--mark-phone); block-size: var(--mark-phone); margin-block-start: var(--line-2); border: var(--line-2) solid var(--border-strong); border-radius: var(--r-small); }
+  .goal-box .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+  .is-met .goal-box { background: var(--ok-strong); border-color: var(--ok-strong); color: var(--on-ok); }
+  .level-goals .is-keep .goal-box { border-color: transparent; color: var(--text-soft); }
+  .level-goals .is-broken { color: var(--no-text); }
+  /* the hint sits where the mission was, edge to edge */
+  .hint-sheet { display: grid; gap: var(--s-3); }
+  .hint-sheet h2 { font: var(--type-card); }
+  .hint-sheet p { font: var(--type-lead); text-wrap: pretty; }
+  .hint-sheet code { padding: 0 var(--s-1); border-radius: var(--r-small); background: var(--tip-tint); color: var(--tip-text); font: var(--type-code); overflow-wrap: anywhere; }
+  .hint-sheet pre { margin-block-start: var(--s-2); padding: var(--s-3); border-radius: var(--r-ctl); background: var(--tip-tint); color: var(--tip-text); font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hint-nav { display: flex; gap: var(--s-3); padding-block-start: var(--s-2); }
+  .hint-nav .button { flex: 1; min-block-size: calc(var(--target-min) + var(--s-2)); }
+  .app .level-task .tip { flex: none; margin: 0; max-block-size: none; overflow: visible; border: 0; border-radius: 0; }
+
+  .app .setup-foot.level-foot { display: flex; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-3) calc(var(--s-3) + var(--sticker)) var(--s-3) var(--s-3); }
+  .level-foot .button { min-inline-size: 0; padding-inline: var(--s-3); white-space: nowrap; }
+  .level-foot .check, .level-foot .correct, .level-foot .wrong { flex: 1 0 auto; }
+  .level-foot p { flex-basis: 100%; font: var(--type-body); }
+  .level-foot.is-wrong { background: var(--no-tint); }
+  .level-foot.is-correct { background: var(--ok-tint); }
+}
+/* full screen: only the terminal, and Check it once there is something to check */
+@media (max-width: 64rem) {
+  .app.is-full .phone-top, .app.is-full .level-head, .app.is-full .level-task, .app.is-full .level-foot:not(.is-ready, .is-wrong, .is-correct), .app.is-full .picture:not(:is(.show-picture .picture)) { display: none; }
+  .app.is-full .panes { display: flex; flex-direction: column; }
+  .app.is-full .panes .phone-setup { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .app.is-full .setup-frame { display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+  .app.is-full .phone-setup .term { border: 0; }
 }
 /* short and sideways: the card's two columns, and the hint takes the words' room */
 @media (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
   .app:not(.is-setup) .panes { display: flex; flex-direction: column; }
   .app:not(.is-setup) .phone-setup .term { flex: 1 1 0; }
+  .app:not(.is-setup) .phone-setup .term-screen { min-block-size: var(--s-6); }
+  .app:not(.is-setup) .level-frame .words { flex-wrap: nowrap; min-block-size: 0; overflow-x: auto; }
   .app:not(.is-setup) .phone-setup .word { min-inline-size: var(--target-min); }
-  .app:not(.is-setup) .term:has(.tip) .words { display: none; }
-  .app:not(.is-setup) .term:has(.tip) .term-screen { min-block-size: var(--s-6); }
-  .app:not(.is-setup) .term .tip { flex: 0 1 auto; max-block-size: none; }
   .app:not(.is-setup) .work.show-picture .picture { block-size: 100%; }
 }

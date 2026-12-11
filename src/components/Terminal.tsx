@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
 import { lineText } from '../engine/shell'
+import { explain } from '../engine/suggest'
 import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
@@ -113,6 +114,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     }
   }
 
+  // The command on the line, explained in a few words. Gone once it runs.
+  const gloss = explain(session.input)
   const words = !phone ? [] : whole ? chips.map((word) => ({ text: word, type: false })) : nextWords(session.shell, session.input, [...chips, 'clear'])
 
   const tap = (word: (typeof words)[number]) => {
@@ -260,6 +263,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         </pre>
       </div>
       {hint}
+      {phone && gloss && (
+        <p className="gloss">
+          <b>{gloss.name}</b> {gloss.does}
+        </p>
+      )}
       <div className="prompt" onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
         <b aria-hidden="true">
           {phone ? symbol : <Row line={waiting} />}
@@ -284,6 +292,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         {phone && session.input && (
           <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing || whole ? '' : dropWord(session.input)))}>
             <Icon name="x" />
+          </button>
+        )}
+        {phone && (
+          <button type="button" className="keys-switch" aria-label={typing ? strings.phone.words : strings.phone.keyboard} aria-pressed={typing} onPointerDown={keep} onClick={() => (typing ? input.current?.blur() : input.current?.focus())}>
+            <Icon name="keyboard" />
           </button>
         )}
         {phone || runLabel ? (
@@ -342,9 +355,6 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
               )
             })}
           </div>
-          <button type="button" className="word is-switch" aria-label={typing ? strings.phone.words : strings.phone.keyboard} aria-pressed={typing} onPointerDown={keep} onClick={() => (typing ? input.current?.blur() : input.current?.focus())}>
-            <Icon name="keyboard" />
-          </button>
         </div>
       )}
       <p className="sr-only" aria-live="polite">

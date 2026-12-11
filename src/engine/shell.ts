@@ -8,7 +8,8 @@ import { profiles, type ShellProfile } from './profiles'
 import type { Line, ShellId } from './types'
 
 export type ShellState = { shell: ShellId; fs: FileSystem; cwd: string; previousCwd?: string; git: GitWorld }
-export type Execution = { state: ShellState; output: Line[]; clear?: boolean }
+/** `failed`: the command printed an error, as opposed to doing its job. */
+export type Execution = { state: ShellState; output: Line[]; clear?: boolean; failed?: boolean }
 
 export const createShell = (shell: ShellId, fs: FileSystem, cwd = HOME, git: GitWorld = createWorld()): ShellState => ({ shell, fs, cwd, git })
 
@@ -42,7 +43,7 @@ function meant(name: string, args: readonly string[]): string | undefined {
 /** Runs one typed line. `extra` adds commands that live outside the file system, such as git. */
 export function execute(state: ShellState, input: string, extra: ReadonlyMap<string, Command> = new Map()): Execution {
   const profile = profiles[state.shell]
-  const print = (...messages: string[]): Execution => ({ state, output: errorLines(messages) })
+  const print = (...messages: string[]): Execution => ({ state, output: errorLines(messages), failed: true })
 
   const parsed = parse(input, profile.escape)
   if (!parsed.ok) {
@@ -69,7 +70,7 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
   if (!command) {
     if (profile.id === 'powershell' && name === 'touch') return print(profile.notFound(typedName), touchHint(args))
     const tip = meant(name, args)
-    if (tip) return { state, output: [[profile.notFound(typedName)], ...tipLines([tip])] }
+    if (tip) return { state, output: [[profile.notFound(typedName)], ...tipLines([tip])], failed: true }
     return print(profile.notFound(typedName), strings.simulator.scope)
   }
 
@@ -99,5 +100,5 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
 
   const cwd = result.cwd ?? state.cwd
   const previousCwd = result.cwd ? state.cwd : state.previousCwd
-  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(result.tips ?? [])] }
+  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(result.tips ?? [])], failed: errors.length > 0 }
 }
