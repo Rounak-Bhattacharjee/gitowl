@@ -91,9 +91,8 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
   const home = page === 'home'
   const links = (
     <ul>
-      <li>
-        <a href="#path">{text.navLevels}</a>
-      </li>
+      {/* The homepage scrolls to its levels; every other page offers the way home instead. */}
+      <li>{home ? <a href="#path">{text.navLevels}</a> : <a href="#/">{text.navHome}</a>}</li>
       {home && (
         <li>
           <a href="#how">{text.navHow}</a>
@@ -125,7 +124,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
               {action.label}
             </button>
           )}
-          <Menu progress={progress} theme={theme} onTheme={onTheme} logbookHref={logbookHref} page={page === 'learn' || page === 'logbook' ? page : undefined} />
+          <Menu progress={progress} theme={theme} onTheme={onTheme} logbookHref={logbookHref} home={home} page={page === 'learn' || page === 'logbook' ? page : undefined} />
         </div>
         {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
         <nav className="home-subnav" aria-label={text.nav}>

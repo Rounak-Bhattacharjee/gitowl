@@ -45,6 +45,7 @@ const PATHS = {
   book: { box: '0 0 16 16', body: <path d="M4.5 2.5H13v11H4.5a1.5 1.5 0 0 1 0-3H13M3 12V4a1.5 1.5 0 0 1 1.5-1.5M6 6h4" /> },
   // The phone menu button: three square-ended pixel bars, the last one short.
   menu: { box: '0 0 16 16', body: <path className="fill" d="M1 2h14v2H1zM1 7h14v2H1zM1 12h9v2H1z" /> },
+  home: { box: '0 0 16 16', body: <path d="M2 7.5L8 2.5l6 5M3.5 6.5v7h9v-7" /> },
   levels: { box: '0 0 16 16', body: <path d="M2 4h1M6 4h8M2 8h1M6 8h8M2 12h1M6 12h8" /> },
   learn: { box: '0 0 16 16', body: <path d="M1.5 6L8 3l6.5 3L8 9zM4.5 7.5V11c2 1.6 5 1.6 7 0V7.5M14.5 6v4" /> },
   repo: { box: '0 0 16 16', body: <path d="M2 2h12v3.5H2zM2 6.5h12V10H2zM2 11h12v3H2z" /> },

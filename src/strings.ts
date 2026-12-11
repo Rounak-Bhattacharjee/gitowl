@@ -218,6 +218,7 @@ export const strings = {
     tabTitle: (page: string) => `${page} · GitOwl`,
     homeLabel: 'GitOwl home',
     nav: 'Main',
+    navHome: 'Home',
     navLevels: 'Levels',
     navHow: 'How it works',
     play: 'Play',

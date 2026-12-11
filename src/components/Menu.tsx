@@ -11,10 +11,12 @@ type Props = {
   logbookHref: string
   /** The page on screen, marked in the list. */
   page?: 'learn' | 'logbook'
+  /** The homepage lists its own sections; every other page offers the way home. */
+  home?: boolean
 }
 
 /** Phone and tablet: one button, and the same sheet on every page. No header: the pages as raised rows, then XP, streak, theme and close on one line. */
-export function Menu({ progress, theme, onTheme, logbookHref, page }: Props) {
+export function Menu({ progress, theme, onTheme, logbookHref, page, home = false }: Props) {
   const [open, setOpen] = useState(false)
   const text = strings.menu
   const button = useRef<HTMLButtonElement>(null)
@@ -24,8 +26,12 @@ export function Menu({ progress, theme, onTheme, logbookHref, page }: Props) {
     requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
   }
   const links = [
-    { href: '#path', label: strings.home.navLevels },
-    { href: '#how', label: strings.home.navHow },
+    ...(home
+      ? [
+          { href: '#path', label: strings.home.navLevels },
+          { href: '#how', label: strings.home.navHow },
+        ]
+      : [{ href: '#/', label: strings.home.navHome }]),
     { href: '#/learn', label: strings.learn.title, here: page === 'learn' },
     { href: logbookHref, label: strings.logbook.title, here: page === 'logbook' },
     { href: '#/learn/faq', label: strings.learn.faq.heading },
