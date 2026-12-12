@@ -1,0 +1,127 @@
+import { expect, test } from '@playwright/test'
+import { LEVEL_1, openLevel, PHONE, run, saved, seed } from './helpers'
+
+test('level 1 end to end: a wrong answer, a hint, then the pass', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Not yet' })).toContainText('Wrong tries cost nothing')
+  await page.getByRole('button', { name: 'Back to terminal' }).click()
+
+  await page.getByRole('button', { name: /^Hint/ }).click()
+  await expect(page.getByText(/Step into the lit folder/)).toBeVisible()
+
+  await run(page, LEVEL_1)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  const card = page.getByRole('dialog', { name: 'Stage clear' })
+  await expect(card).toContainText('2 of 3 stars')
+  await expect(card).toContainText('+75 XP')
+
+  const progress = await saved(page)
+  expect(progress.levels[1]).toMatchObject({ passed: true, stars: 2, hintsUsed: 1, failedChecks: 1 })
+  expect(progress.xp).toBe(75)
+})
+
+test('reload in the middle of a level keeps the record; on a computer Mia’s note opens only the first time', async ({ page }) => {
+  await seed(page)
+  await page.goto('/#/level/1')
+  await expect(page.getByRole('dialog', { name: /Level 1, a note from Mia/ })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: /^Hint/ }).click()
+  await run(page, 'cd projects')
+  await page.reload()
+
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect((await saved(page)).levels[1]).toMatchObject({ started: true, passed: false, hintsUsed: 1 })
+  // The terminal is a new attempt; the note is one tap away.
+  await expect(page.getByRole('button', { name: 'Mia’s note' })).toBeVisible()
+  await page.getByRole('button', { name: 'Mia’s note' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Attempt 2')
+})
+
+test('the theme follows the system until a choice is saved, then keeps the choice', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await seed(page, null)
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect((await saved(page))?.theme ?? null).toBeNull()
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect((await saved(page)).theme).toBe('dark')
+})
+
+test('broken saved data starts fresh instead of crashing', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  for (const bad of ['{not json', '[]', 'null', '{"version":2,"xp":5}', '{"version":1,"levels":{"1":"x","9":{"passed":true}},"theme":"blue","xp":"many"}']) {
+    await seed(page, bad)
+    for (const hash of ['', '#/level/3', '#/logbook', '#/learn']) {
+      // Seed, leave the app, then load the route fresh: the app must not get to rewrite the bad data first.
+      await seed(page, bad)
+      await page.goto('about:blank')
+      await page.goto('/' + hash)
+      await expect(page.locator('h1').first()).toBeVisible()
+    }
+  }
+  expect(errors).toEqual([])
+})
+
+test('keyboard and links: one Tab stop for the level steps, and the install link opens a new tab', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+  await page.getByRole('button', { name: /^Hint/ }).focus()
+  const seen: string[] = []
+  for (let press = 0; press < 5; press++) {
+    await page.keyboard.press('Tab')
+    seen.push((await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '')) ?? '')
+    if (seen.at(-1)?.includes('Check it')) break
+  }
+  expect(seen.at(-1)).toContain('Check it')
+  expect(seen.length).toBeLessThanOrEqual(4)
+
+  await page.goto('/#/learn')
+  await page.getByRole('tab', { name: /Set up your computer/ }).click()
+  const link = page.getByRole('link', { name: /official/i }).first()
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(link).toHaveAttribute('rel', /noreferrer/)
+})
+
+test.describe('on a phone, 375 px wide', () => {
+  test.use(PHONE)
+
+  test('no page scrolls sideways', async ({ page }) => {
+    await seed(page)
+    const hashes = ['', '#/learn', '#/logbook', '#/setup/terminal', '#/setup/github', ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `#/level/${id}`)]
+    for (const hash of hashes) {
+      await page.goto('/' + hash)
+      await page.reload()
+      const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
+      expect(scroll, `${hash || '/'} is ${scroll}px wide in a ${client}px window`).toBeLessThanOrEqual(client)
+    }
+  })
+
+  test('Check it shows once the last goal is met, and the picture sheet hands focus back', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    const open = page.locator('button.goal-picture')
+    await open.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Close the picture' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(open).toBeFocused()
+
+    await run(page, LEVEL_1)
+    await expect(page.getByRole('button', { name: 'Check it' })).toBeVisible()
+  })
+})
+
+

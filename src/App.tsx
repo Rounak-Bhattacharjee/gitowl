@@ -20,12 +20,12 @@ import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import { useAppHeight } from './hooks/useAppHeight'
-import { useBackClose, useNarrow } from './hooks/useBackClose'
+import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { attemptsBefore, failCheck, load, nextLevel, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
-import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
+import { attemptsBefore, failCheck, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { check, createStage, dismiss, hintFocus, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
@@ -252,8 +252,9 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
   // A level passed before this visit says so on its note. Passing it just now does not change the note.
   const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
-  // Every level opens with Mia's note: a card on desktop, the top of the level card on phone and tablet.
-  const [card, setCard] = useState<'note' | 'clear' | 'levels' | 'reset' | undefined>('note')
+  // Mia's note is a card on desktop and the top of the level card on phone and tablet.
+  // On a computer it opens only the first time a level is opened; a phone or tablet always starts with it.
+  const [card, setCard] = useState<'note' | 'clear' | 'levels' | 'reset' | undefined>(() => (opensNote(record(progress, levels[index].id), isNarrow()) ? 'note' : undefined))
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
@@ -326,6 +327,10 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     const next = run(stage, true)
     // Stepping into or out of a repository changes what there is to see.
     if (repoView(next.session.shell).kind !== view.kind) setPicked(undefined)
+    // On a phone the on-screen keyboard hides Check it. Meeting the last goal puts the keyboard away so it shows.
+    // Only the typing field on a touch screen: a hardware keyboard keeps its focus.
+    const field = document.activeElement
+    if (phone && justFinished(stage, next) && field?.matches('input.term-input') && window.matchMedia?.('(pointer: coarse)').matches) (field as HTMLElement).blur()
     setStage(next)
   }
 
@@ -348,10 +353,11 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const pictureOpen = useRef<HTMLButtonElement>(null)
   const wasPicture = useRef(false)
   useEffect(() => {
+    // The terminal stops being inert first: an inert button cannot take focus back.
+    document.querySelector('.panes .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.(PICTURE_SHEET).matches)
     if (picture) pictureClose.current?.focus({ preventScroll: true })
     else if (wasPicture.current) pictureOpen.current?.focus({ preventScroll: true })
     wasPicture.current = picture
-    document.querySelector('.panes .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.(PICTURE_SHEET).matches)
   }, [picture])
   const peek = view.kind === 'repo' ? strings.peek.repo(view.working.filter((file) => file.kind !== 'clean').length, view.staged.length, view.head) : strings.peek.folder
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setInput } from './engine/session'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, viewFor, type Stage, type TreeNode } from './stage'
+import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -260,5 +260,18 @@ describe('the yellow lines', () => {
     expect(stage.session.misses).toBe(0)
     stage = typed(stage, 'cat nothing.txt', true)
     expect(said(stage)).not.toContain('Stuck?')
+  })
+})
+
+describe('the move that meets the last goal', () => {
+  it('is only the command that takes the level from open to every goal met', () => {
+    const start = createStage(level(1), 'gitbash')
+    expect(justFinished(start, start)).toBe(false)
+    const walking = type(start, 'cd projects')
+    expect(justFinished(start, walking)).toBe(false)
+    const done = type(walking, 'cd juniper-bakery', 'cd docs')
+    expect(justFinished(walking, done)).toBe(true)
+    // Another command after it is not "just finished" again.
+    expect(justFinished(done, type(done, 'pwd'))).toBe(false)
   })
 })

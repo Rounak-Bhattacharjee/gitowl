@@ -99,6 +99,9 @@ export const pillRows = (stage: Stage): PillRow[] =>
     keep: pill.goals.every((index) => stage.level.goals[index].keep),
   }))
 
+/** True for the command that takes a level from "goals open" to "every goal met". */
+export const justFinished = (before: Stage, after: Stage): boolean => !pillRows(before).every((pill) => pill.met) && pillRows(after).every((pill) => pill.met)
+
 /** Puts away the Check it result. */
 export const dismiss = (stage: Stage): Stage => ({ ...stage, checked: undefined })
 

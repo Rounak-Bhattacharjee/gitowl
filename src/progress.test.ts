@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor, attemptsBefore, setAttempts, emptyRecord } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
 
 describe('reading saved progress', () => {
   it('starts fresh when nothing is saved', () => {
@@ -187,5 +187,33 @@ describe('attempts', () => {
   it('keeps the highest attempt number through a reload', () => {
     const twice = setAttempts(setAttempts(fresh(), 1, 2), 1, 1)
     expect(parse(JSON.stringify(twice)).levels[1].attempts).toBe(2)
+  })
+})
+
+describe('limits on imported numbers', () => {
+  const file = (extra: object) => JSON.stringify({ version: 1, ...extra })
+
+  it('caps XP at what 8 levels can pay, so a made-up file cannot show a huge number', () => {
+    expect(tryParse(file({ xp: 999_999_999 }))?.xp).toBe(800)
+    expect(tryParse(file({ xp: 450 }))?.xp).toBe(450)
+  })
+
+  it('caps the streak at 100 years of days', () => {
+    expect(tryParse(file({ streak: 99_999_999 }))?.streak).toBe(36_500)
+    expect(tryParse(file({ streak: 12 }))?.streak).toBe(12)
+  })
+})
+
+describe('when Mia’s note opens by itself', () => {
+  it('on a computer only the first time a level is opened', () => {
+    expect(opensNote(emptyRecord(), false)).toBe(true)
+    expect(opensNote({ ...emptyRecord(), started: true }, false)).toBe(false)
+    expect(opensNote({ ...emptyRecord(), passed: true }, false)).toBe(false)
+  })
+
+  it('on a phone or tablet every time, as before', () => {
+    expect(opensNote(emptyRecord(), true)).toBe(true)
+    expect(opensNote({ ...emptyRecord(), started: true }, true)).toBe(true)
+    expect(opensNote({ ...emptyRecord(), passed: true }, true)).toBe(true)
   })
 })

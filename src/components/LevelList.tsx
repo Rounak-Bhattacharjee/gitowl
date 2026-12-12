@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 import type { Level } from '../levels'
 import type { LevelRecord } from '../progress'
 import { strings } from '../strings'
@@ -13,6 +14,19 @@ const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1
 
 type Props = { levels: readonly Level[]; current: number; records: Records }
 
+/** The eight steps are one stop on the Tab key; the arrow keys, Home and End move among them. */
+function moveAmong(event: KeyboardEvent<HTMLButtonElement>) {
+  // Alt+Left is the browser's Back; leave every shortcut to the browser.
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+  const steps = [...(event.currentTarget.closest('ol')?.querySelectorAll<HTMLButtonElement>('button.step') ?? [])]
+  const at = steps.indexOf(event.currentTarget)
+  const to = event.key === 'Home' ? 0 : event.key === 'End' ? steps.length - 1 : event.key in keys ? at + keys[event.key] : -1
+  if (to < 0 || to >= steps.length) return
+  event.preventDefault()
+  steps[to].focus()
+}
+
 /** The eight levels in the bottom bar. A wide bar shows every step; a narrow one shows "3 of 8". Both open the list. */
 export function LevelSteps({ levels, current, records, onPick, onOpen }: Props & { onPick: (index: number) => void; onOpen: (opener: HTMLElement) => void }) {
   const text = strings.levelList
@@ -25,7 +39,7 @@ export function LevelSteps({ levels, current, records, onPick, onOpen }: Props &
           const label = `${strings.levelPicker.option(level.id, level.title)}, ${strings.levelPicker.status(passed, saved?.stars ?? 0, !!saved?.started)}`
           return (
             <li key={level.id}>
-              <button type="button" className={['step hit', passed && 'is-done'].filter(Boolean).join(' ')} aria-current={index === current ? 'step' : undefined}
+              <button type="button" className={['step hit', passed && 'is-done'].filter(Boolean).join(' ')} aria-current={index === current ? 'step' : undefined} tabIndex={index === current ? 0 : -1} onKeyDown={moveAmong}
                 aria-label={label} data-tip={name(level)} onClick={(event) => (index === current ? onOpen(event.currentTarget) : onPick(index))}>
                 {passed ? <Icon name="tick" /> : level.id}
               </button>

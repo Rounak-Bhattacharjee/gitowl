@@ -1,0 +1,30 @@
+import { expect, type Page } from '@playwright/test'
+
+export const KEY = 'gitowl.progress'
+export const PHONE = { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true }
+
+/** Saves progress in the browser before the page under test loads. Pass nothing to start with empty storage. */
+export async function seed(page: Page, saved: object | string | null = { version: 1, setupDone: true, levels: {} }) {
+  await page.goto('/')
+  await page.evaluate(([key, value]) => (value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value)), [KEY, saved === null ? null : typeof saved === 'string' ? saved : JSON.stringify(saved)] as const)
+}
+
+export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
+
+/** Opens a level and puts Mia's note away if it opened by itself. */
+export async function openLevel(page: Page, id: number) {
+  await page.goto(`/#/level/${id}`)
+  await page.reload()
+  const start = page.getByRole('dialog').getByRole('button', { name: 'Start' })
+  if (await start.isVisible().catch(() => false)) await start.click()
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible()
+}
+
+export async function run(page: Page, command: string) {
+  const input = page.getByRole('textbox', { name: 'Command' })
+  await input.fill(command)
+  await input.press('Enter')
+}
+
+/** The commands that solve level 1 in Git Bash. */
+export const LEVEL_1 = 'cd projects/juniper-bakery/docs'

@@ -7,6 +7,9 @@ const VERSION = 1
 /** An export is well under 5 KB; a much bigger file is not ours. */
 const MAX_FILE = 100_000
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
+/** What 8 levels can pay at 100 XP each (see xpFor), and 100 years of days. A bigger number in a file is made up. Raise it with the level count. */
+const MAX_XP = 800
+const MAX_STREAK = 36_500
 
 /** What one level left behind. The Logbook shows this later. */
 export type LevelRecord = {
@@ -113,10 +116,10 @@ export function tryParse(raw: string | null): Progress | null {
   return {
     version: VERSION,
     currentLevel: Math.min(8, Math.max(1, count(data.currentLevel))),
-    streak: count(data.streak),
+    streak: count(data.streak, MAX_STREAK),
     lastActiveDate: isDate(data.lastActiveDate) ? data.lastActiveDate : null,
     setupDone: data.setupDone === true,
-    xp: count(data.xp),
+    xp: count(data.xp, MAX_XP),
     theme: data.theme === 'light' || data.theme === 'dark' ? data.theme : null,
     shell: SHELLS.includes(data.shell as ShellId) ? (data.shell as ShellId) : null,
     levels,
@@ -147,6 +150,9 @@ function safeStorage(): Storage | undefined {
     return undefined
   }
 }
+
+/** Mia's note opens by itself the first time a level is opened on a computer, and every time on a phone or tablet. */
+export const opensNote = (saved: LevelRecord, narrow: boolean) => narrow || !(saved.started || saved.passed)
 
 export const record = (progress: Progress, id: number): LevelRecord => progress.levels[id] ?? emptyRecord()
 
