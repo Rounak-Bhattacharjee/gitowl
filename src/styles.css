@@ -1174,6 +1174,20 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
 .lb-confirm .sticker-btn { flex: 1 1 auto; }
+/* Privacy and terms (owner 2026-12-12): headed blocks split by borders, the heading beside its words on a wide screen. Reuses the Logbook page, head and safe card. */
+.pv-list { display: grid; margin-block-start: var(--s-7); }
+.pv-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; gap: var(--s-3) var(--s-7); padding-block: var(--s-6); border-block-start: var(--line-2) solid var(--sticker-line); }
+.pv-block:last-child { border-block-end: var(--line-2) solid var(--sticker-line); }
+.pv-h2 { min-inline-size: 0; overflow-wrap: anywhere; letter-spacing: var(--track-title); text-wrap: balance; font: var(--type-title); }
+.pv-copy { display: grid; gap: var(--s-3); min-inline-size: 0; max-inline-size: var(--hero-copy); color: var(--text); text-wrap: pretty; overflow-wrap: anywhere; font: var(--type-body); }
+.pv-copy ul { display: grid; gap: var(--s-2); padding-inline-start: var(--s-5); list-style: disc; }
+.pv-links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
+.lb-page .pv-list + .lb-safe { margin-block-start: var(--s-7); }
+.pv-terms { margin-block-start: var(--s-7); padding-block-end: var(--section-gap); }
+@media (max-width: 40rem) {
+  .pv-block { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); padding-block: var(--s-5); }
+  .pv-terms { padding-block-end: var(--section-gap-phone); }
+}
 .lb-message { grid-column: 1 / -1; color: var(--text-soft); }
 .lb-message:empty { display: none; }
 /* the safe block keeps its message line even when empty, so Export or Import never changes its height */
@@ -1451,6 +1465,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .menu-sheet li:nth-child(3) .menu-link { background: var(--art-4); }
 .menu-sheet li:nth-child(4) .menu-link { background: var(--art-3); }
 .menu-sheet li:nth-child(5) .menu-link { background: var(--art-5); }
+.menu-sheet li:nth-child(6) .menu-link { background: var(--art-1); }
 /* the page you are on: a filled square, so colour is not the only sign */
 .menu-link[aria-current]::after { content: ""; inline-size: var(--s-3); block-size: var(--s-3); background: var(--act); }
 .menu-link:active, .menu-theme:active, .menu-sheet .card-close:active { translate: var(--sticker) var(--sticker); box-shadow: none; }

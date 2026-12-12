@@ -10,7 +10,7 @@ type Props = {
   onTheme: () => void
   logbookHref: string
   /** The page on screen, marked in the list. */
-  page?: 'learn' | 'logbook'
+  page?: 'learn' | 'logbook' | 'privacy'
   /** The homepage lists its own sections; every other page offers the way home. */
   home?: boolean
 }
@@ -35,6 +35,7 @@ export function Menu({ progress, theme, onTheme, logbookHref, page, home = false
     { href: '#/learn', label: strings.learn.title, here: page === 'learn' },
     { href: logbookHref, label: strings.logbook.title, here: page === 'logbook' },
     { href: '#/learn/faq', label: strings.learn.faq.heading },
+    { href: '#/privacy', label: strings.privacy.title, here: page === 'privacy' },
   ]
   // Replacing the sheet's history entry keeps Back going to the page you came from.
   const go = (event: MouseEvent, href: string) => {

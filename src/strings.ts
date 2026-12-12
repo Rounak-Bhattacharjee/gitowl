@@ -143,7 +143,7 @@ export const strings = {
       progress: (done: number) => `${done} of 8 levels done`,
       exact: 'See the exact text',
       send: 'Send on GitHub',
-      next: 'You’ll press Submit on GitHub. It’s public under your username.',
+      next: 'This opens a public GitHub issue under your GitHub username, filled in with your results, browser, system, terminal and window size, and anything you wrote. Read it, then press Submit.',
       noAccount: 'No account?',
       copy: 'Copy it',
       noAccountAfter: 'and message it to me.',
@@ -327,7 +327,7 @@ export const strings = {
     },
     real: {
       heading: 'Then do it for real.',
-      lead: 'Each level ends with a Do it for real panel: the same steps for your machine and your own GitHub account. The goal is a commit and a push you make alone.',
+      lead: 'Each level ends with a Do it for real panel: the same steps for your machine and your own GitHub account. The goal is a commit and a push you make alone. Run them in a practice folder, at your own risk.',
       comment: '# in your own project folder',
       pushed: (branch: string) => `✓ ${branch} is on GitHub`,
       bar: 'Your machine',
@@ -340,6 +340,7 @@ export const strings = {
       project: 'Project',
       help: 'Help',
       source: 'Source on GitHub',
+      privacy: 'Privacy and terms',
       licences: 'Font licences',
       newTab: ', opens in a new tab',
     },
@@ -356,6 +357,74 @@ export const strings = {
   menu: {
     title: 'Menu',
     close: 'Close menu',
+  },
+  privacy: {
+    title: 'Privacy and terms',
+    newTab: ', opens in a new tab',
+    updated: 'Updated 12 December 2026',
+    lead: 'GitOwl doesn’t collect anything about you. It has no accounts, no tracking and no analytics, and the game sets no cookies. This page says what’s saved on your device, what isn’t, and the few rules that come with playing.',
+    onDevice: {
+      heading: 'What stays on your device',
+      intro: 'GitOwl saves one item in your browser, named gitowl.progress, so your place is still there when you come back. It holds:',
+      items: [
+        'which levels you started and passed, goals met, hints used, failed checks, stars and times',
+        'your XP, your streak and the date you last played',
+        'your theme and your terminal choice',
+        'whether you finished the practice sign-in',
+      ],
+      after: 'It’s under 5 KB and stays until you clear it. The commands you type, names and files are never saved. Only the game reads it, and GitOwl sends it nowhere. It’s the only storage the game needs to work, so there’s no cookie or consent banner.',
+    },
+    leaves: {
+      heading: 'What leaves your device',
+      body: 'Nothing, unless you send it yourself. Copy report, Export progress and Send on GitHub each make text or a file from the same record: totals and results per level. You decide where it goes. GitOwl sends none of them.',
+    },
+    feedback: {
+      heading: 'The feedback issue is public',
+      body: 'Send on GitHub opens a new issue on this project. Anyone can read it, and it’s posted under your GitHub username. It’s filled in for you with your results, browser, system, terminal and window size, and anything you wrote. Nothing is posted until you press Submit on GitHub, so read it first.',
+    },
+    host: {
+      heading: 'The site host',
+      body: 'GitOwl is a static site on Cloudflare Pages. Like any web host, it may keep technical details of each visit, such as your IP address and the page you asked for, to deliver and protect the site. GitOwl doesn’t read them. The game sets no cookies and loads no scripts or fonts from other sites.',
+    },
+    clear: {
+      heading: 'Clear my data',
+      body: 'Removes everything GitOwl saved in this browser: your progress, XP, streak, theme and terminal. It can’t be undone, so export from the Logbook first if you want a copy.',
+      button: 'Clear my data',
+      title: 'Clear all saved data?',
+      ask: 'This removes every level’s result, your XP, stars, streak, theme and terminal choice from this browser. It can’t be undone. Export from the Logbook first if you want a copy.',
+      yes: 'Clear my data',
+      no: 'Keep my data',
+      close: 'Close',
+      done: 'Cleared. GitOwl holds nothing in this browser now.',
+    },
+    practice: {
+      heading: 'The sign-in is practice',
+      body: 'The GitHub sign-in in GitOwl is a simulation, with a made-up account and a made-up code. GitOwl never asks for your real password, token or key. If a page ever does, it isn’t GitOwl.',
+    },
+    risk: {
+      heading: 'Real commands, at your own risk',
+      body: 'The Do it for real panels show commands for your own computer. Read what each one does and try it in a practice folder first. You run them at your own risk. GitOwl comes as it is, with no warranty. As far as the law allows, its author isn’t responsible for loss or damage from using it or from running those commands.',
+    },
+    who: {
+      heading: 'Who it is for',
+      body: 'GitOwl is made for adults and teenagers learning git. It has no accounts and collects no data about anyone, so it asks for no age.',
+    },
+    affiliation: {
+      heading: 'Not affiliated',
+      body: 'GitOwl is an independent project. It isn’t affiliated with or endorsed by Git, GitHub, GitLab, Microsoft or Apple. Git, GitHub, GitLab, PowerShell, Windows and macOS belong to their owners and are named only to say what the game teaches. Other software shares the name GitOwl. This game isn’t related to it.',
+    },
+    licence: {
+      heading: 'Licence and credits',
+      body: 'The code is MIT licensed. The logo, artwork, game text and levels are all rights reserved. The fonts Bricolage Grotesque, Jersey 10 and JetBrains Mono are used under the SIL Open Font Licence, and the game is built with React (MIT). GitOwl was built by one person with the help of an AI coding assistant.',
+      notices: 'Third-party notices',
+      source: 'Source and licence on GitHub',
+    },
+    contact: {
+      heading: 'Contact',
+      body: 'Questions or problems: open an issue on GitHub. For a security problem, use the private report described in the security policy. Don’t post it in a public issue.',
+      issues: 'Open an issue',
+      security: 'Security policy',
+    },
   },
   peek: {
     open: 'Show the picture',
@@ -559,7 +628,7 @@ export const strings = {
     hints: (count: number) => (count === 0 ? 'No hints' : `${count} ${count === 1 ? 'hint' : 'hints'} used`),
     realSummary: 'Do it for real',
     realSteps: (count: number) => `${count} steps on your laptop`,
-    realBody: 'Use a practice repository, not your real work.',
+    realBody: 'Use a practice repository, not your real work. You run these commands at your own risk.',
     next: 'Next level',
     replay: 'Play again',
     retry: 'Retry for 3 stars',
@@ -589,7 +658,7 @@ export const strings = {
     diffRevision: 'gitowl’s git diff shows your uncommitted changes only: use git diff, or git diff --staged.',
     authScope: (tool: string) => `gitowl simulates ${tool} auth status, ${tool} auth login and ${tool} auth logout only.`,
     authLogin: (tool: string) =>
-      `Real ${tool} asks these questions one at a time, then opens your browser to finish signing in. gitowl picked the usual answers and signed in a made-up account.`,
+      `Real ${tool} asks these questions one at a time, then opens your browser to finish signing in. gitowl picked the usual answers and signed in a made-up account. This is a simulation: no real sign-in happened and nothing was sent.`,
     authNoToken: (tool: string) => `gitowl never asks for a real token. Use ${tool} auth login, which signs in a made-up account.`,
   },
   concepts: {

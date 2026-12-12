@@ -100,7 +100,7 @@ test.describe('on a phone, 375 px wide', () => {
 
   test('no page scrolls sideways', async ({ page }) => {
     await seed(page)
-    const hashes = ['', '#/learn', '#/logbook', '#/setup/terminal', '#/setup/github', ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `#/level/${id}`)]
+    const hashes = ['', '#/learn', '#/logbook', '#/privacy', '#/setup/terminal', '#/setup/github', ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `#/level/${id}`)]
     for (const hash of hashes) {
       await page.goto('/' + hash)
       await page.reload()
