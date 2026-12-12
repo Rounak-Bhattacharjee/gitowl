@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { PillRow } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { HintCoin } from './HintCoin'
 
 type Props = {
   /** The level steps, between Hint and Check it. */
@@ -78,6 +79,7 @@ export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoa
       <button key="hint" type="button" className={hintOpen ? 'button hint-button is-on' : 'button hint-button'} aria-expanded={hintOpen} onClick={onHint}>
         <Icon name="bulb" />
         {text.hint} <span className="used">{text.used(hintsShown)}</span>
+        <HintCoin hints={hintsShown} />
       </button>
       <div className="bar-meter">
         {steps}

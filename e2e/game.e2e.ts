@@ -114,6 +114,7 @@ test.describe('on a phone, 375 px wide', () => {
     await openLevel(page, 1)
     const open = page.locator('button.goal-picture')
     await open.focus()
+    await expect(open).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Close the picture' })).toBeFocused()
     await page.keyboard.press('Escape')
