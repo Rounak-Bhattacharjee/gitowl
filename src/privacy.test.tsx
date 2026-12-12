@@ -16,7 +16,7 @@ describe('Privacy and terms page', () => {
     const html = page()
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     for (const heading of [text.onDevice, text.leaves, text.feedback, text.host, text.clear, text.practice, text.risk, text.who, text.affiliation, text.licence, text.contact].map((part) => part.heading)) {
-      expect(html).toContain(`>${heading}</h2>`)
+      expect(html).toMatch(new RegExp(`<h[12][^>]*>(<button[^>]*><span>)?${heading}(</span>.*?)?</(button|h2)>`))
     }
   })
 

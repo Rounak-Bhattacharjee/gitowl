@@ -360,6 +360,7 @@ export const strings = {
   },
   privacy: {
     title: 'Privacy and terms',
+    groups: { data: 'Your data', terms: 'The small print' },
     newTab: ', opens in a new tab',
     updated: 'Updated 12 December 2026',
     lead: 'GitOwl doesn’t collect anything about you. It has no accounts, no tracking and no analytics, and the game sets no cookies. This page says what’s saved on your device, what isn’t, and the few rules that come with playing.',
