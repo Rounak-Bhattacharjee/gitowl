@@ -1395,7 +1395,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* Level steps: in the bottom bar, and "3 of 8" beside the title on a phone. Full screen shows the goal count instead. */
 .level-steps, .level-steps ol { display: flex; align-items: center; gap: var(--s-2); }
 .step { display: grid; place-items: center; inline-size: var(--s-6); block-size: var(--s-6); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-chip); background: var(--surface); color: var(--text); font: var(--type-label); box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); }
-.step.hit::after { inset-inline: calc(var(--s-1) * -1); }
+/* Steps sit 12px apart so each 44px hit area touches its neighbour's but never overlaps it. */
+.level-steps ol { gap: var(--s-3); }
 .step .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
 .step.is-done { background: var(--ok-tint); color: var(--ok-text); }
 .step[aria-current] { background: var(--tip-solid); color: var(--on-tip); translate: 0 calc(var(--line-2) * -1); box-shadow: var(--line-2) var(--sticker) 0 var(--sticker-shadow); }
