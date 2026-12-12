@@ -5,7 +5,8 @@ Copyright (c) 2026 Rounak-Bhattacharjee (GitHub)
 1. CODE: MIT LICENSE
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of the source code in this repository (the "Software"), to deal in the Software
+of the source code in this repository, except the items reserved in section 2
+(the "Software"), to deal in the Software
 without restriction, including without limitation the rights to use, copy,
 modify, merge, publish, distribute, sublicense, and/or sell copies of the
 Software, and to permit persons to whom the Software is furnished to do so,
@@ -23,6 +24,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 2. NOT COVERED BY THE MIT LICENCE: ALL RIGHTS RESERVED
+
+This section takes precedence over section 1. The items below are excluded from the MIT
+grant even where they sit in source files.
 
 The following are (c) 2026 Rounak-Bhattacharjee, all rights reserved. You may play
 and share the game, but you may not copy, modify or redistribute these without

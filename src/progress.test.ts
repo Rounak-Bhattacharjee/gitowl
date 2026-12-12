@@ -223,8 +223,12 @@ describe('hostile import files', () => {
 
   it('refuses a huge file and does not choke on a very long list', () => {
     expect(tryParse('{"version":1,"levels":{},"x":"' + 'a'.repeat(200_000) + '"}')).toBeNull()
-    const long = JSON.stringify({ version: 1, levels: { 1: { metGoals: Array.from({ length: 50_000 }, (_, i) => i) } } }).slice(0, 99_000)
-    expect(() => tryParse(long)).not.toThrow()
+    // A valid file just under the size limit, with thousands of goal numbers in one level.
+    const long = JSON.stringify({ version: 1, levels: { 1: { metGoals: Array.from({ length: 14_000 }, (_, i) => i % 5000) } } })
+    expect(long.length).toBeLessThan(100_000)
+    const result = tryParse(long)
+    expect(result).not.toBeNull()
+    expect(result!.levels[1].metGoals.length).toBeLessThanOrEqual(20)
   })
 
   it('reads text that is not a string without throwing', () => {

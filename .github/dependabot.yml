@@ -1,4 +1,4 @@
-# Weekly checks for outdated npm packages and GitHub Actions. Security alerts are switched on in the repo settings.
+# Weekly checks for outdated npm packages. Security alerts are switched on in the repo settings.
 version: 2
 updates:
   - package-ecosystem: npm
