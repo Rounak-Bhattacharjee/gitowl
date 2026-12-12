@@ -334,7 +334,7 @@ export const strings = {
       termLabel: 'The same four steps on your own machine',
     },
     footer: {
-      note: 'GitOwl v1. Your progress stays in this browser.',
+      note: 'GitOwl v1. Your progress stays in this browser. Not affiliated with Git, GitHub, GitLab, Microsoft or Apple.',
       nav: 'More links',
       game: 'Game',
       project: 'Project',

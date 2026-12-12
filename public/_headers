@@ -1,0 +1,13 @@
+# Security headers for Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/).
+# The site is static and makes no outside requests, so the policy allows only its own files.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# File names under /assets carry a content hash, so they can be cached for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

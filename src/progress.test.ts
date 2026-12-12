@@ -204,6 +204,35 @@ describe('limits on imported numbers', () => {
   })
 })
 
+describe('hostile import files', () => {
+  it('ignores __proto__, constructor and prototype keys and leaves Object.prototype alone', () => {
+    const raw = '{"version":1,"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"levels":{"__proto__":{"passed":true},"constructor":{"passed":true},"1":{"passed":true}}}'
+    const result = tryParse(raw)
+    expect(result).not.toBeNull()
+    expect(Object.keys(result!.levels)).toEqual(['1'])
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect((result as unknown as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('turns wrong types into safe defaults', () => {
+    const raw = JSON.stringify({ version: 1, currentLevel: {}, streak: [], xp: null, theme: 5, shell: {}, lastActiveDate: 20261212, setupDone: 'true', levels: { 1: { metGoals: 'all', passed: 1, stars: '3', startedAt: 'now' }, 2: [], 3: null } })
+    const result = tryParse(raw)!
+    expect(result).toMatchObject({ currentLevel: 1, streak: 0, xp: 0, theme: null, shell: null, lastActiveDate: null, setupDone: false })
+    expect(result.levels[1]).toMatchObject({ passed: false, stars: 0, metGoals: [], startedAt: null })
+  })
+
+  it('refuses a huge file and does not choke on a very long list', () => {
+    expect(tryParse('{"version":1,"levels":{},"x":"' + 'a'.repeat(200_000) + '"}')).toBeNull()
+    const long = JSON.stringify({ version: 1, levels: { 1: { metGoals: Array.from({ length: 50_000 }, (_, i) => i) } } }).slice(0, 99_000)
+    expect(() => tryParse(long)).not.toThrow()
+  })
+
+  it('reads text that is not a string without throwing', () => {
+    expect(tryParse(undefined as unknown as string)).toBeNull()
+    expect(parse(42 as unknown as string)).toEqual(fresh())
+  })
+})
+
 describe('when Mia’s note opens by itself', () => {
   it('on a computer only the first time a level is opened', () => {
     expect(opensNote(emptyRecord(), false)).toBe(true)

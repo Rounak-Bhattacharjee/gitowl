@@ -1,0 +1,56 @@
+GitOwl third-party notices
+
+GitOwl's own code is MIT licensed (see LICENSE in the source repository). The packages and
+fonts below are shipped with the site and are used under their own licences.
+Build and test tools (Vite, TypeScript, Vitest, Playwright and their dependencies) are not part
+of the site and are not listed here.
+
+----------------------------------------------------------------------
+React 19.3.1, React DOM 19.3.1 and Scheduler 0.28.0
+https://github.com/facebook/react
+Licence: MIT
+
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+Fonts (SIL Open Font License 1.1). The font files are the unmodified files
+from the Fontsource packages. Each full licence text is in /licenses/.
+
+Bricolage Grotesque
+  Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+  Licence text: /licenses/bricolage-grotesque.txt
+
+Jersey 10
+  Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+  Licence text: /licenses/jersey-10.txt
+
+JetBrains Mono
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+  Licence text: /licenses/jetbrains-mono.txt
+
+----------------------------------------------------------------------
+Trademarks
+
+Git, GitHub, GitLab, PowerShell, Windows and macOS are trademarks of their owners. GitOwl is
+not affiliated with, endorsed by or sponsored by any of them. They are named only to say what
+the game teaches.
