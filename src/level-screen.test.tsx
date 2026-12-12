@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ClearCard } from './components/ClearCard'
 import { Header } from './components/Header'
-import { LevelList } from './components/LevelList'
+import { LevelList, LevelSteps } from './components/LevelList'
 import { Mission } from './components/Mission'
 import { levels } from './levels'
 import { createStage } from './stage'
@@ -157,5 +157,15 @@ describe('the hint sheet and the goal sheet', () => {
     const level = levels[1]
     const html = renderToStaticMarkup(<LevelNote level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
     expect(html.match(/class="is-met"/g)).toHaveLength(1)
+  })
+})
+
+describe('the level steps in the bottom bar', () => {
+  it('are one stop on the Tab key, not eight', () => {
+    const html = renderToStaticMarkup(<LevelSteps levels={levels} current={2} records={{}} onPick={() => {}} onOpen={() => {}} />)
+    const steps = html.match(/<button[^>]*class="step [^>]*>/g) ?? []
+    expect(steps).toHaveLength(8)
+    expect(steps.filter((tag) => tag.includes('tabindex="-1"'))).toHaveLength(7)
+    expect(steps.filter((tag) => tag.includes('aria-current="step"') && !tag.includes('tabindex="-1"'))).toHaveLength(1)
   })
 })

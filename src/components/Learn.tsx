@@ -145,7 +145,7 @@ function Setup({ os, setOs, done, toggle }: SetupProps) {
           <p>{system.steps}</p>
           {system.commands.length > 0 && <Commands lines={system.commands} what={install.title} />}
           {os === 'linux' && <><p>{text.setup.os.linux.fedora}</p><Commands lines={['sudo dnf install git']} what={install.title} /></>}
-          <a className="text-link" href={GIT_INSTALL[os]}>{text.setup.official(system.name)}</a>
+          <a className="text-link" href={GIT_INSTALL[os]} target="_blank" rel="noreferrer">{text.setup.official(system.name)}</a>
           {done_(0)}
         </li>
         <li className={done[1] ? 'is-done' : undefined}>

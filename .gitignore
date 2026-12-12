@@ -23,3 +23,7 @@ PRODUCT.md
 .agents/
 skills-lock.json
 tsconfig.tsbuildinfo
+
+# Browser test output
+playwright-report/
+test-results/
