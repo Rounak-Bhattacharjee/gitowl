@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
 
 describe('reading saved progress', () => {
+  it('removes a broken saved item once the game starts fresh from it', () => {
+    const kept = new Map<string, string>([[STORAGE_KEY, '{']])
+    const storage = { setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
+    save(parse(kept.get(STORAGE_KEY) ?? null), storage)
+    expect(kept.has(STORAGE_KEY)).toBe(false)
+  })
+
   it('starts fresh when nothing is saved', () => {
     expect(parse(null)).toEqual(fresh())
   })
@@ -43,18 +50,42 @@ describe('reading saved progress', () => {
       setItem: () => {
         throw new Error('full')
       },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
     }
     expect(load(broken)).toEqual(fresh())
     expect(() => save(fresh(), broken)).not.toThrow()
+    expect(() => save(passLevel(startLevel(fresh(), 1, 3), 1, 0), broken)).not.toThrow()
+    expect(clearSaved(broken)).toBe(false)
   })
 
   it('round-trips through storage', () => {
     const store = new Map<string, string>()
-    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) }
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) }
     const progress = passLevel(startLevel(fresh(), 1, 3), 1, 0)
     save(progress, storage)
     expect(store.has(STORAGE_KEY)).toBe(true)
     expect(load(storage)).toEqual(progress)
+  })
+
+  it('keeps nothing for a fresh start, and Clear my data takes the item out', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) }
+    save(fresh(), storage)
+    expect(store.size).toBe(0)
+    save(passLevel(startLevel(fresh(), 1, 3), 1, 0), storage)
+    expect(store.size).toBe(1)
+    expect(clearSaved(storage)).toBe(true)
+    expect(store.size).toBe(0)
+    save(passLevel(startLevel(fresh(), 1, 3), 1, 0), storage)
+    save(fresh(), storage)
+    expect(store.size).toBe(0)
+  })
+
+  it('a picked theme alone is worth keeping', () => {
+    expect(isFresh(fresh())).toBe(true)
+    expect(isFresh({ ...fresh(), theme: 'dark' })).toBe(false)
   })
 })
 
