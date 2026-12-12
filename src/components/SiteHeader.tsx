@@ -8,7 +8,7 @@ import { SkipLink } from './SkipLink'
 
 export const FAQ_ROUTE = '#/learn/faq'
 
-export type SitePage = 'home' | 'learn' | 'logbook' | 'setup' | 'level'
+export type SitePage = 'home' | 'learn' | 'logbook' | 'privacy' | 'setup' | 'level'
 
 type Props = {
   page: SitePage
@@ -124,7 +124,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
               {action.label}
             </button>
           )}
-          <Menu progress={progress} theme={theme} onTheme={onTheme} logbookHref={logbookHref} home={home} page={page === 'learn' || page === 'logbook' ? page : undefined} />
+          <Menu progress={progress} theme={theme} onTheme={onTheme} logbookHref={logbookHref} home={home} page={page === 'learn' || page === 'logbook' || page === 'privacy' ? page : undefined} />
         </div>
         {/* Phones hide the inline links above and show them here, on a row of their own under the bar. */}
         <nav className="home-subnav" aria-label={text.nav}>

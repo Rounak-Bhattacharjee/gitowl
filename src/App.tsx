@@ -12,6 +12,7 @@ import { LevelNote } from './components/LevelNote'
 import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
+import { Privacy, PRIVACY_ROUTE } from './components/Privacy'
 import { PhoneBar } from './components/PhoneBar'
 import { PhoneLevelFoot, PhoneLevelHead } from './components/PhoneLevel'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
@@ -58,14 +59,15 @@ export function App() {
   const logbookHash = /^#\/logbook(?:\/(\d+))?$/.exec(route)
   const logbook = !!logbookHash
   const learn = route === '#/learn' || route === FAQ_ROUTE
+  const privacy = route === PRIVACY_ROUTE
   const levelRoute = logbookHash?.[1] ? `#/level/${logbookHash[1]}` : route
   const playIndex = levelFromHash(levelRoute)
-  const liveLevel = useRef(playIndex === undefined || logbook ? undefined : playIndex)
+  const liveLevel = useRef(playIndex === undefined || logbook || privacy ? undefined : playIndex)
   const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
   // Each screen names its browser tab; the homepage is just the product.
-  const page = logbook ? strings.logbook.title : learn ? strings.learn.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
+  const page = logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
   useEffect(() => {
     document.title = page ? strings.home.tabTitle(page) : 'GitOwl'
   }, [page])
@@ -131,8 +133,8 @@ export function App() {
       const target = link?.getClientRects().length ? link : document.querySelector<HTMLElement>('.level-bar .menu-button, .phone-bar .menu-button')
       target?.focus({ preventScroll: true })
     }
-    if ((logbook || learn || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
-    if (!logbook && !learn) liveLevel.current = playIndex
+    if ((logbook || learn || privacy || setupStep) && lastRoute.current !== route && !lastRoute.current.startsWith('#/setup/')) window.scrollTo(0, 0)
+    if (!logbook && !learn && !privacy) liveLevel.current = playIndex
     if (landing.current !== undefined) {
       const section = landing.current ? document.getElementById(landing.current) : null
       if (section) {
@@ -142,7 +144,7 @@ export function App() {
       landing.current = undefined
     }
     lastRoute.current = route
-  }, [route, logbook, learn, playIndex, setupStep])
+  }, [route, logbook, learn, privacy, playIndex, setupStep])
 
   const toggleTheme = () => setProgress((old) => ({ ...old, theme: theme === 'dark' ? 'light' : 'dark' }))
   const open = (id: number) => {
@@ -157,12 +159,12 @@ export function App() {
 
   const playLevel = nextLevel(progress, levels.map((level) => level.id)) ?? 1
   // On What the what! and the Logbook, Play and the Logbook link lead back to the level still running behind them.
-  const behind = (logbook || learn) && liveLevel.current !== undefined ? levels[liveLevel.current].id : undefined
+  const behind = (logbook || learn || privacy) && liveLevel.current !== undefined ? levels[liveLevel.current].id : undefined
   const barLevel = behind ?? playLevel
   const logbookHref = logbook ? route : behind ? `#/logbook/${behind}` : '#/logbook'
   const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(barLevel), onClick: () => openStart(barLevel) }
 
-  if (!logbook && !learn && !setupStep && playIndex === undefined) {
+  if (!logbook && !learn && !privacy && !setupStep && playIndex === undefined) {
     return (
       <Home
         progress={progress}
@@ -177,8 +179,8 @@ export function App() {
     )
   }
   // The Logbook and What the what! keep the level you came from alive behind them, so its work is still there.
-  const away = logbook || learn
-  const shown = learn ? liveLevel.current : logbook && liveLevel.current !== playIndex ? undefined : playIndex
+  const away = logbook || learn || privacy
+  const shown = learn || privacy ? liveLevel.current : logbook && liveLevel.current !== playIndex ? undefined : playIndex
   const fromLevel = suffix === '/8'
   const fromLogbook = suffix === '/logbook'
 
@@ -213,15 +215,17 @@ export function App() {
           <Play key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
         </div>
       )}
-      {(logbook || learn) && (
-        <SiteHeader page={logbook ? 'logbook' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
+      {away && (
+        <SiteHeader page={logbook ? 'logbook' : privacy ? 'privacy' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
       )}
-      {(logbook || learn) && (
+      {away && (
         // The Logbook's dark report band sits inside main, full bleed, as the homepage ending does.
         <main>
           <div className="home-wrap extra-page lb-page">
             {learn ? (
               <Learn shell={shell} />
+            ) : privacy ? (
+              <Privacy setProgress={setProgress} onCleared={() => { liveLevel.current = undefined }} />
             ) : (
               <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             )}
@@ -230,7 +234,7 @@ export function App() {
           {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel)} />}
         </main>
       )}
-      {(logbook || learn) && <SiteFooter logbookHref={logbookHref} />}
+      {away && <SiteFooter logbookHref={logbookHref} />}
     </>
   )
 }

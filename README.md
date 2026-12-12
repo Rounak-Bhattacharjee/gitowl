@@ -62,8 +62,20 @@ Where things are:
 
 ## Credits
 
-Fonts are used under their own open licences, included in `public/licenses/`: Bricolage Grotesque, Jersey 10 and JetBrains Mono.
+Fonts are used under their own open licences, included in `public/licenses/`: Bricolage Grotesque, Jersey 10 and JetBrains Mono. React is MIT. Full notices are in [`public/THIRD-PARTY-NOTICES.txt`](public/THIRD-PARTY-NOTICES.txt).
+
+## Not affiliated
+
+GitOwl is an independent learning game. It is not affiliated with, endorsed by or sponsored by Git, GitHub, GitLab, Microsoft (PowerShell, Windows) or Apple (macOS). Those names are trademarks of their owners and are used only to say what the game teaches. No claim is made over the name "GitOwl".
+
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a problem. The site makes no outside requests and sets no cookies. `public/_headers` holds the security headers for Cloudflare Pages.
+
+## Use at your own risk
+
+The terminal is a simulation. The "Do it for real" panels show real commands for your own machine. Run them in a practice folder, read what they do first, and only at your own risk. Nothing here is a warranty.
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Rounak Bhattacharjee
+Code is MIT. The logo, artwork, game text and level content are all rights reserved. See [LICENSE](LICENSE).

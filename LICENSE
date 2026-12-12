@@ -1,13 +1,16 @@
-MIT License
+GitOwl
 
-Copyright (c) 2026 Rounak Bhattacharjee
+Copyright (c) 2026 Rounak-Bhattacharjee (GitHub)
+
+1. CODE: MIT LICENSE
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+of the source code in this repository, except the items reserved in section 2
+(the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
@@ -19,3 +22,28 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+2. NOT COVERED BY THE MIT LICENCE: ALL RIGHTS RESERVED
+
+This section takes precedence over section 1. The items below are excluded from the MIT
+grant even where they sit in source files.
+
+The following are (c) 2026 Rounak-Bhattacharjee, all rights reserved. You may play
+and share the game, but you may not copy, modify or redistribute these without
+written permission:
+
+- the logo files (public/logo-dark.svg, public/logo-light.svg, public/logomark.svg)
+  and the owl and pixel artwork;
+- the written text of the game (src/strings.ts and the story, hints and notes in
+  src/levels/);
+- the level designs, incident stories and the "Mia" and "Juniper Bakery" characters.
+
+3. THIRD-PARTY FONTS AND PACKAGES
+
+These keep their own licences. See THIRD-PARTY-NOTICES.txt and public/licenses/.
+
+4. NAME
+
+No claim is made over the name "GitOwl". It is not a registered trademark. Git,
+GitHub, GitLab, PowerShell, Windows and macOS are trademarks of their owners;
+GitOwl is not affiliated with or endorsed by any of them.

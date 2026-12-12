@@ -3,8 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "description": "Learn git and GitHub by fixing real problems in a simulated terminal.",
-  "license": "MIT",
-  "author": "Rounak Bhattacharjee",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Rounak-Bhattacharjee",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Rounak-Bhattacharjee/gitowl.git"

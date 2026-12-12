@@ -357,7 +357,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
         </details>
         </section>
         <div className="card-actions lb-confirm">
-          <a className="sticker-btn is-primary" href={feedbackUrl(REPO_URL, report)} target="_blank" rel="noreferrer">
+          <a className="sticker-btn is-primary" href={feedbackUrl(REPO_URL, report)} target="_blank" rel="noopener noreferrer">
             {t.send}<span className="sr-only">{t.issueNote}</span>
             <Icon name="external" />
           </a>

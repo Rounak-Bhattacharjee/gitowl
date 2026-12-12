@@ -135,11 +135,26 @@ export function load(storage: Pick<Storage, 'getItem'> | undefined = safeStorage
   }
 }
 
-export function save(progress: Progress, storage: Pick<Storage, 'setItem'> | undefined = safeStorage()) {
+/** Nothing worth keeping: a first visit, or after Clear my data. */
+export const isFresh = (progress: Progress) => JSON.stringify(progress) === JSON.stringify(fresh())
+
+/** Saves the progress. A fresh start saves nothing and removes the item, so the browser holds no trace of the game until there is something to keep. */
+export function save(progress: Progress, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()) {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(progress))
+    if (isFresh(progress)) storage?.removeItem(STORAGE_KEY)
+    else storage?.setItem(STORAGE_KEY, JSON.stringify(progress))
   } catch {
     // Full or blocked storage: play goes on, progress just isn't kept.
+  }
+}
+
+/** Clear my data: takes the saved item out of this browser. Returns false when the browser refused. */
+export function clearSaved(storage: Pick<Storage, 'removeItem'> | undefined = safeStorage()): boolean {
+  try {
+    storage?.removeItem(STORAGE_KEY)
+    return true
+  } catch {
+    return false
   }
 }
 

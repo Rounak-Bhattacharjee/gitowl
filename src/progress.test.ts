@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
 
 describe('reading saved progress', () => {
+  it('removes a broken saved item once the game starts fresh from it', () => {
+    const kept = new Map<string, string>([[STORAGE_KEY, '{']])
+    const storage = { setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
+    save(parse(kept.get(STORAGE_KEY) ?? null), storage)
+    expect(kept.has(STORAGE_KEY)).toBe(false)
+  })
+
   it('starts fresh when nothing is saved', () => {
     expect(parse(null)).toEqual(fresh())
   })
@@ -43,18 +50,42 @@ describe('reading saved progress', () => {
       setItem: () => {
         throw new Error('full')
       },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
     }
     expect(load(broken)).toEqual(fresh())
     expect(() => save(fresh(), broken)).not.toThrow()
+    expect(() => save(passLevel(startLevel(fresh(), 1, 3), 1, 0), broken)).not.toThrow()
+    expect(clearSaved(broken)).toBe(false)
   })
 
   it('round-trips through storage', () => {
     const store = new Map<string, string>()
-    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) }
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) }
     const progress = passLevel(startLevel(fresh(), 1, 3), 1, 0)
     save(progress, storage)
     expect(store.has(STORAGE_KEY)).toBe(true)
     expect(load(storage)).toEqual(progress)
+  })
+
+  it('keeps nothing for a fresh start, and Clear my data takes the item out', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) }
+    save(fresh(), storage)
+    expect(store.size).toBe(0)
+    save(passLevel(startLevel(fresh(), 1, 3), 1, 0), storage)
+    expect(store.size).toBe(1)
+    expect(clearSaved(storage)).toBe(true)
+    expect(store.size).toBe(0)
+    save(passLevel(startLevel(fresh(), 1, 3), 1, 0), storage)
+    save(fresh(), storage)
+    expect(store.size).toBe(0)
+  })
+
+  it('a picked theme alone is worth keeping', () => {
+    expect(isFresh(fresh())).toBe(true)
+    expect(isFresh({ ...fresh(), theme: 'dark' })).toBe(false)
   })
 })
 
@@ -201,6 +232,39 @@ describe('limits on imported numbers', () => {
   it('caps the streak at 100 years of days', () => {
     expect(tryParse(file({ streak: 99_999_999 }))?.streak).toBe(36_500)
     expect(tryParse(file({ streak: 12 }))?.streak).toBe(12)
+  })
+})
+
+describe('hostile import files', () => {
+  it('ignores __proto__, constructor and prototype keys and leaves Object.prototype alone', () => {
+    const raw = '{"version":1,"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"levels":{"__proto__":{"passed":true},"constructor":{"passed":true},"1":{"passed":true}}}'
+    const result = tryParse(raw)
+    expect(result).not.toBeNull()
+    expect(Object.keys(result!.levels)).toEqual(['1'])
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect((result as unknown as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('turns wrong types into safe defaults', () => {
+    const raw = JSON.stringify({ version: 1, currentLevel: {}, streak: [], xp: null, theme: 5, shell: {}, lastActiveDate: 20261212, setupDone: 'true', levels: { 1: { metGoals: 'all', passed: 1, stars: '3', startedAt: 'now' }, 2: [], 3: null } })
+    const result = tryParse(raw)!
+    expect(result).toMatchObject({ currentLevel: 1, streak: 0, xp: 0, theme: null, shell: null, lastActiveDate: null, setupDone: false })
+    expect(result.levels[1]).toMatchObject({ passed: false, stars: 0, metGoals: [], startedAt: null })
+  })
+
+  it('refuses a huge file and does not choke on a very long list', () => {
+    expect(tryParse('{"version":1,"levels":{},"x":"' + 'a'.repeat(200_000) + '"}')).toBeNull()
+    // A valid file just under the size limit, with thousands of goal numbers in one level.
+    const long = JSON.stringify({ version: 1, levels: { 1: { metGoals: Array.from({ length: 14_000 }, (_, i) => i % 5000) } } })
+    expect(long.length).toBeLessThan(100_000)
+    const result = tryParse(long)
+    expect(result).not.toBeNull()
+    expect(result!.levels[1].metGoals.length).toBeLessThanOrEqual(20)
+  })
+
+  it('reads text that is not a string without throwing', () => {
+    expect(tryParse(undefined as unknown as string)).toBeNull()
+    expect(parse(42 as unknown as string)).toEqual(fresh())
   })
 })
 
