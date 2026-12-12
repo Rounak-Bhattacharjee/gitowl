@@ -3,6 +3,7 @@ import type { Level } from '../levels'
 import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { HintCoin } from './HintCoin'
 
 type HeadProps = {
   level: Level
@@ -110,6 +111,7 @@ export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, h
     <div className={ready ? 'setup-foot level-foot is-ready' : 'setup-foot level-foot'}>
       <button key="hint" type="button" className={hintOpen ? 'button hint-button is-on' : 'button hint-button'} aria-expanded={hintOpen} onClick={onHint}>
         {text.hint} <span className="used">{text.used(hintsShown)}</span>
+        <HintCoin hints={hintsShown} />
       </button>
       <button key="check" type="button" className={ready ? 'button primary check' : 'button quiet check'} onClick={onCheck}>
         {text.check}

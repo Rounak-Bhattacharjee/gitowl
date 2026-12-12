@@ -1830,3 +1830,24 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app:not(.is-setup) .phone-setup .word { min-inline-size: var(--target-min); }
   .app:not(.is-setup) .work.show-picture .picture { block-size: 100%; }
 }
+
+/* Moments from design/MOTION.md (owner 2026-12-13). Durations are tokens, 0 ms under reduced motion, so each one drops to its final state with no extra rules.
+   Transform and opacity only, once per action, never while typing. */
+/* Commit created: the node scales in with a little overshoot, and in the graph the line draws to it. */
+@keyframes node-pop { from { scale: 0; } }
+@keyframes line-draw { from { stroke-dashoffset: 1; } }
+.commit:not(.is-slot) i { animation: node-pop var(--d-move) var(--ease-pop) both; }
+.graph circle { transform-box: fill-box; transform-origin: center; animation: node-pop var(--d-move) var(--ease-pop) both; }
+.graph path { stroke-dasharray: 1; animation: line-draw var(--d-move) var(--ease-out) both; }
+/* Not yet: the terminal shakes once while the red bar shows the real reason. The bar appears on each failed check, so each one shakes. */
+@keyframes shake { 20%, 60% { translate: calc(var(--s-1) * -1.5) 0; } 40%, 80% { translate: calc(var(--s-1) * 1.5) 0; } }
+.app:has(.is-wrong) .term { animation: shake var(--d-base) var(--ease-out); }
+/* Correct: the button face flashes. A light layer fades out, so only opacity moves. */
+@keyframes win-flash { from { opacity: .7; } }
+.button.correct { position: relative; }
+.button.correct::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--surface); opacity: 0; pointer-events: none; animation: win-flash var(--d-move) var(--ease-out); }
+/* Hint used: a coin hops up out of the button, spins and drops away. */
+@keyframes coin-drop { 0% { opacity: 0; translate: 0 0; rotate: y 0turn; } 25% { opacity: 1; translate: 0 calc(var(--s-5) * -1); } 100% { opacity: 0; translate: 0 var(--s-4); rotate: y 1turn; } }
+.hint-button { position: relative; }
+.hint-coin { position: absolute; inset-block-start: 0; inset-inline-start: 50%; margin-inline-start: calc(var(--s-3) * -1); pointer-events: none; opacity: 0; animation: coin-drop var(--d-move) var(--ease-out); }
+.app .bar .hint-button .hint-coin .icon { display: block; inline-size: var(--s-5); block-size: var(--s-5); }

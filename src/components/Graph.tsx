@@ -25,7 +25,7 @@ export function Graph({ view, focus, label }: { view: Repo; focus?: string; labe
           const b = { x: x(to.row), y: y(to.col) }
           // A fork leaves its parent sideways, then runs straight up to the child.
           const d = a.x === b.x ? `M${a.x} ${a.y}V${b.y}` : `M${a.x} ${a.y}C${b.x} ${a.y} ${b.x} ${a.y} ${b.x} ${a.y - ROW / 2}V${b.y}`
-          return <path key={`${from.col}-${to.col}`} d={d} />
+          return <path key={`${from.col}-${to.col}`} d={d} pathLength={1} />
         })}
         {view.commits.map((commit) => (
           <circle key={commit.id} className={commit.col === headTip ? 'is-head' : undefined} cx={x(commit.row)} cy={y(commit.col)} r={DOT} />
