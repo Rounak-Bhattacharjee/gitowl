@@ -158,6 +158,12 @@ export function clearSaved(storage: Pick<Storage, 'removeItem'> | undefined = sa
   }
 }
 
+/** Another open tab changed or cleared the saved item. Returns the progress to show here, or undefined when the change isn't ours (key null means the whole storage was cleared). */
+export function fromOtherTab(event: { key: string | null; newValue: string | null }): Progress | undefined {
+  if (event.key !== null && event.key !== STORAGE_KEY) return undefined
+  return parse(event.key === null ? null : event.newValue)
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return typeof localStorage === 'undefined' ? undefined : localStorage

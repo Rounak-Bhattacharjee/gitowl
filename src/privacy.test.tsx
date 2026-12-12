@@ -47,6 +47,15 @@ describe('Privacy and terms page', () => {
     expect(JSON.stringify(text)).not.toMatch(/\bnever (stores|keeps) your IP\b/i)
   })
 
+  it('bolds each key phrase, which must exist in the text, and reads nothing as markup', () => {
+    const words = JSON.stringify(text)
+    for (const phrase of text.stress) expect(words).toContain(phrase)
+    const html = page()
+    expect(html).toContain('<strong>sets no cookies</strong>')
+    expect(html).toContain('<strong>all rights reserved</strong>')
+    expect(html).not.toContain('&lt;strong')
+  })
+
   it('is linked from the footer', () => {
     expect(renderToStaticMarkup(<SiteFooter />)).toContain('href="#/privacy"')
     expect(renderToStaticMarkup(<SiteFooter />)).toContain(strings.home.footer.privacy)

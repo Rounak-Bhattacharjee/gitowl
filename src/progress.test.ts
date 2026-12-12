@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
 
 describe('reading saved progress', () => {
   it('removes a broken saved item once the game starts fresh from it', () => {
@@ -67,6 +67,15 @@ describe('reading saved progress', () => {
     save(progress, storage)
     expect(store.has(STORAGE_KEY)).toBe(true)
     expect(load(storage)).toEqual(progress)
+  })
+
+  it('follows a change made in another tab, so a stale tab cannot bring cleared data back', () => {
+    const saved = passLevel(startLevel(fresh(), 1, 3), 1, 0)
+    expect(fromOtherTab({ key: STORAGE_KEY, newValue: null })).toEqual(fresh())
+    expect(fromOtherTab({ key: null, newValue: null })).toEqual(fresh())
+    expect(fromOtherTab({ key: STORAGE_KEY, newValue: JSON.stringify(saved) })).toEqual(saved)
+    expect(fromOtherTab({ key: STORAGE_KEY, newValue: '{' })).toEqual(fresh())
+    expect(fromOtherTab({ key: 'something.else', newValue: 'x' })).toBeUndefined()
   })
 
   it('keeps nothing for a fresh start, and Clear my data takes the item out', () => {
