@@ -23,6 +23,14 @@ function Block({ id, heading, tone, open, onToggle, children }: { id: string; he
   )
 }
 
+const escapeForPattern = (phrase: string) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const stressPattern = new RegExp(`(${text.stress.map(escapeForPattern).join('|')})`)
+
+/** Puts the key phrases of a sentence in bold. Plain text in, text nodes and <strong> out: nothing is ever read as markup. */
+function Marked({ children }: { children: string }) {
+  return <>{children.split(stressPattern).map((part, at) => (at % 2 ? <strong key={at}>{part}</strong> : part))}</>
+}
+
 function Outside({ href, label, note }: { href: string; label: string; note: string }) {
   return (
     <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
@@ -71,7 +79,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
           <h1 id="pv-title" className="home-h2" ref={heading} tabIndex={-1}>{text.title}</h1>
           <span className="set-tag">{text.updated}</span>
         </div>
-        <p className="home-lead">{text.lead}</p>
+        <p className="home-lead"><Marked>{text.lead}</Marked></p>
       </section>
 
       <p className="pv-group" id="pv-g-data">{text.groups.data}</p>
@@ -82,23 +90,23 @@ export function Privacy({ setProgress, onCleared }: Props) {
           <ul>
             {text.onDevice.items.map((item) => <li key={item}>{item}</li>)}
           </ul>
-          <p>{text.onDevice.after}</p>
+          <p><Marked>{text.onDevice.after}</Marked></p>
         </Block>
         <Block {...row("pv-leaves", 2)} heading={text.leaves.heading}>
-          <p>{text.leaves.body}</p>
+          <p><Marked>{text.leaves.body}</Marked></p>
         </Block>
         <Block {...row("pv-feedback", 3)} heading={text.feedback.heading}>
-          <p>{text.feedback.body}</p>
+          <p><Marked>{text.feedback.body}</Marked></p>
         </Block>
         <Block {...row("pv-host", 4)} heading={text.host.heading}>
-          <p>{text.host.body}</p>
+          <p><Marked>{text.host.body}</Marked></p>
         </Block>
       </ul>
 
       <section className="lb-safe" aria-labelledby="pv-clear">
         <div className="lb-safe-copy">
           <h2 id="pv-clear" className="lb-h2">{text.clear.heading}</h2>
-          <p>{text.clear.body}</p>
+          <p><Marked>{text.clear.body}</Marked></p>
         </div>
         <div className="lb-safe-actions">
           <button type="button" className="sticker-btn" ref={clearButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.clear.button}</button>
@@ -120,26 +128,26 @@ export function Privacy({ setProgress, onCleared }: Props) {
       <p className="pv-group pv-terms-label" id="pv-g-terms">{text.groups.terms}</p>
       <ul className="pv-list pv-terms" aria-labelledby="pv-g-terms">
         <Block {...row("pv-practice", 1)} heading={text.practice.heading}>
-          <p>{text.practice.body}</p>
+          <p><Marked>{text.practice.body}</Marked></p>
         </Block>
         <Block {...row("pv-risk", 2)} heading={text.risk.heading}>
-          <p>{text.risk.body}</p>
+          <p><Marked>{text.risk.body}</Marked></p>
         </Block>
         <Block {...row("pv-who", 3)} heading={text.who.heading}>
-          <p>{text.who.body}</p>
+          <p><Marked>{text.who.body}</Marked></p>
         </Block>
         <Block {...row("pv-affiliation", 4)} heading={text.affiliation.heading}>
-          <p>{text.affiliation.body}</p>
+          <p><Marked>{text.affiliation.body}</Marked></p>
         </Block>
         <Block {...row("pv-licence", 1)} heading={text.licence.heading}>
-          <p>{text.licence.body}</p>
+          <p><Marked>{text.licence.body}</Marked></p>
           <p className="pv-links">
             <Outside href="/THIRD-PARTY-NOTICES.txt" label={text.licence.notices} note={text.newTab} />
             <Outside href={`${REPO_URL}/blob/main/LICENSE`} label={text.licence.source} note={text.newTab} />
           </p>
         </Block>
         <Block {...row("pv-contact", 2)} heading={text.contact.heading}>
-          <p>{text.contact.body}</p>
+          <p><Marked>{text.contact.body}</Marked></p>
           <p className="pv-links">
             <Outside href={`${REPO_URL}/issues`} label={text.contact.issues} note={text.newTab} />
             <Outside href={`${REPO_URL}/security/policy`} label={text.contact.security} note={text.newTab} />

@@ -1056,7 +1056,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .faq-chevron { flex: none; inline-size: var(--icon); block-size: var(--icon); transition: rotate var(--d-quick) var(--ease-out); }
 .faq-item.is-open .faq-chevron { rotate: 180deg; }
 .faq-a { padding: var(--s-4) var(--s-5) var(--s-5); border-block-start: var(--line-2) solid var(--sticker-line); background: var(--surface); }
-.faq-a p { max-inline-size: var(--hero-copy); color: var(--text); text-wrap: pretty; font: var(--type-body); }
+.faq-a p { color: var(--text); text-wrap: pretty; font: var(--type-body); }
 .faq-a[hidden] { display: none; }
 @media (hover: hover) and (pointer: fine) { .faq-item:not(.is-open):hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); } }
 @media (max-width: 40rem) {
@@ -1182,7 +1182,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .pv-h2 { min-inline-size: 0; font: var(--type-card); }
 .pv-q { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: var(--s-5); overflow-wrap: anywhere; text-wrap: balance; }
 .pv-copy { display: grid; gap: var(--s-3); min-inline-size: 0; color: var(--text); font: var(--type-body); overflow-wrap: anywhere; text-wrap: pretty; }
-.pv-copy > * { max-inline-size: var(--hero-copy); }
+.pv-copy strong, .home-lead strong, .lb-safe-copy strong { color: var(--text); font-weight: var(--fw-bold); }
 .pv-copy ul { display: grid; gap: var(--s-2); padding-inline-start: var(--s-5); list-style: disc; }
 .pv-links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
 .lb-page .pv-list + .lb-safe { margin-block-start: var(--s-6); }
@@ -1467,7 +1467,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .menu-sheet li:nth-child(3) .menu-link { background: var(--art-4); }
 .menu-sheet li:nth-child(4) .menu-link { background: var(--art-3); }
 .menu-sheet li:nth-child(5) .menu-link { background: var(--art-5); }
-.menu-sheet li:nth-child(6) .menu-link { background: var(--art-1); }
+.menu-sheet li:nth-child(6) .menu-link { background: var(--art-8); }
 /* the page you are on: a filled square, so colour is not the only sign */
 .menu-link[aria-current]::after { content: ""; inline-size: var(--s-3); block-size: var(--s-3); background: var(--act); }
 .menu-link:active, .menu-theme:active, .menu-sheet .card-close:active { translate: var(--sticker) var(--sticker); box-shadow: none; }

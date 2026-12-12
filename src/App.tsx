@@ -25,7 +25,7 @@ import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { attemptsBefore, failCheck, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
@@ -66,6 +66,15 @@ export function App() {
   const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
+  // Another tab saved or cleared: follow it, so this tab's older copy never writes cleared data back.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      const next = fromOtherTab(event)
+      if (next) setProgress(next)
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
   // Each screen names its browser tab; the homepage is just the product.
   const page = logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
   useEffect(() => {
