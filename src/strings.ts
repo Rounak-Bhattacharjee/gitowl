@@ -645,9 +645,10 @@ export const strings = {
     showHint: 'Show hint',
     reset: 'Reset level',
     next: 'See your stars',
+    nextLevel: 'Next level',
   },
   result: {
-    heading: 'Stage clear',
+    heading: 'Level clear',
     level: (id: number, title: string) => `Level ${id} · ${title}`,
     stars: (count: number) => `${count} of 3 stars`,
     xp: (amount: number) => `+${amount} XP`,

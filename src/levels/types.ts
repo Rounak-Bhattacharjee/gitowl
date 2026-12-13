@@ -25,7 +25,7 @@ export type Level = {
   title: string
   /** The report shown before the level: two sentences, about 25 words at most. */
   report: string
-  /** One line on Stage clear: the real-world habit this level teaches. */
+  /** One line on Level clear: the real-world habit this level teaches. */
   takeaway: string
   /** Shown after the level is solved: what happened, why it worked, when it is unsafe. */
   debrief: string

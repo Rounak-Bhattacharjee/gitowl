@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { LEVEL_1, openLevel, PHONE, run, saved, seed } from './helpers'
 
 test('level 1 end to end: a wrong answer, a hint, then the pass', async ({ page }) => {
@@ -15,13 +15,59 @@ test('level 1 end to end: a wrong answer, a hint, then the pass', async ({ page 
   await run(page, LEVEL_1)
   await page.getByRole('button', { name: 'Check it' }).click()
   await page.getByRole('button', { name: 'See your stars' }).click()
-  const card = page.getByRole('dialog', { name: 'Stage clear' })
+  const card = page.getByRole('dialog', { name: 'Level clear' })
   await expect(card).toContainText('2 of 3 stars')
   await expect(card).toContainText('+75 XP')
 
   const progress = await saved(page)
   expect(progress.levels[1]).toMatchObject({ passed: true, stars: 2, hintsUsed: 1, failedChecks: 1 })
   expect(progress.xp).toBe(75)
+})
+
+async function clearLevel1(page: Page) {
+  await run(page, LEVEL_1)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
+}
+
+test('hints opened after the level is cleared cost no stars', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+  await run(page, LEVEL_1)
+  // Every goal is met but Check it is not pressed yet.
+  await page.getByRole('button', { name: /^Hint/ }).click()
+  await expect(page.getByRole('button', { name: /^Hint/ })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: /^Hint/ })).toContainText('0')
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toContainText('3 of 3 stars')
+  expect((await saved(page)).levels[1]).toMatchObject({ passed: true, stars: 3, hintsUsed: 0 })
+})
+
+test('after the clear card is closed the bar leads to the next level', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+  await clearLevel1(page)
+  await page.keyboard.press('Escape')
+  const next = page.getByRole('button', { name: 'Next level' })
+  await expect(next).toBeFocused()
+  await expect(page.getByRole('button', { name: 'See your stars' })).toBeVisible()
+  // The stars stay reachable.
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(next).toBeFocused()
+  await next.click()
+  await expect(page).toHaveURL(/#\/level\/2/)
+})
+
+test('Mia’s note ticks the goals that are met, on a computer too', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+  await run(page, LEVEL_1)
+  await page.getByRole('button', { name: 'Mia’s note' }).click()
+  await expect(page.getByRole('dialog').locator('li.is-met')).toHaveCount(1)
 })
 
 test('reload in the middle of a level keeps the record; on a computer Mia’s note opens only the first time', async ({ page }) => {
@@ -107,6 +153,18 @@ test.describe('on a phone, 375 px wide', () => {
       const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
       expect(scroll, `${hash || '/'} is ${scroll}px wide in a ${client}px window`).toBeLessThanOrEqual(client)
     }
+  })
+
+  test('after the clear card is closed the foot leads to the next level', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    await clearLevel1(page)
+    await page.keyboard.press('Escape')
+    const next = page.getByRole('button', { name: 'Next level' })
+    await expect(next).toBeFocused()
+    await expect(page.getByRole('button', { name: 'See your stars' })).toBeVisible()
+    await next.click()
+    await expect(page).toHaveURL(/#\/level\/2/)
   })
 
   test('Check it shows once the last goal is met, and the picture sheet hands focus back', async ({ page }) => {

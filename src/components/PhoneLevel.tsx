@@ -67,16 +67,21 @@ type FootProps = {
   onKeepGoing: () => void
   onReset: () => void
   onContinue: () => void
+  /** Goes on to the next level, or to the Logbook after the last. */
+  onNext: () => void
+  /** The clear card was opened and closed again: the way forward is the main button. */
+  after: boolean
+  last: boolean
 }
 
 /** Hint and Check it, always there. A wrong try says what is still open; a right one leads on. */
-export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, hintOpen, onHint, onCheck, onKeepGoing, onReset, onContinue }: FootProps) {
+export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, hintOpen, onHint, onCheck, onKeepGoing, onReset, onContinue, onNext, after, last }: FootProps) {
   const text = strings.bar
   const next = useRef<HTMLButtonElement>(null)
   // Keyboard players land on the way forward.
   useEffect(() => {
     if (checked) next.current?.focus()
-  }, [checked])
+  }, [checked, after])
 
   if (checked === 'clear')
     return (
@@ -84,8 +89,13 @@ export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, h
         <p role="status">
           <b>{text.correct}</b> {text.correctBody}
         </p>
-        <button key="next" ref={next} type="button" className="button correct" onClick={onContinue}>
-          {text.next}
+        {after && (
+          <button key="stars" type="button" className="button quiet" onClick={onContinue}>
+            {text.next}
+          </button>
+        )}
+        <button key="next" ref={next} type="button" className="button correct" onClick={after ? onNext : onContinue}>
+          {after ? (last ? strings.logbook.title : text.nextLevel) : text.next}
         </button>
       </div>
     )

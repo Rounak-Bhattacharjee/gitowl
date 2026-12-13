@@ -26,7 +26,7 @@ import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
-import { check, createStage, dismiss, hintFocus, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
+import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
@@ -271,7 +271,9 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
-  // XP the last pass paid, for Stage clear.
+  // The clear card has been opened for this pass: the bar then offers the next level straight away.
+  const [clearSeen, setClearSeen] = useState(false)
+  // XP the last pass paid, for Level clear.
   const [earned, setEarned] = useState(0)
   const [full, setFull] = useState(false)
   // Phone only: which half of the card is in front.
@@ -292,6 +294,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
   const isLast = index === levels.length - 1
   const hintShowing = hintOpen && stage.hintsShown > 0
+  // Hints opened after the level is cleared are free: stars, XP and the record stop at what the clear cost.
+  const spent = hintsSpent(stage)
 
   // What the level leaves behind for the homepage and the Logbook: started, goals met, hints, failed checks, passes.
   const metGoals = level.goals.flatMap((goal, at) => (!goal.keep && stage.goals[at] ? [at] : []))
@@ -307,7 +311,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [setProgress, level.id, metKey, tasks.length],
   )
-  useEffect(() => setProgress((old) => setHints(old, level.id, stage.hintsShown)), [setProgress, level.id, stage.hintsShown])
+  useEffect(() => setProgress((old) => setHints(old, level.id, spent)), [setProgress, level.id, spent])
+
+  const afterCard = stage.checked === 'clear' && clearSeen && card !== 'clear'
+  useEffect(() => {
+    if (stage.checked !== 'clear') setClearSeen(false)
+  }, [stage.checked])
 
   const worked = metGoals.length > 0 || stage.hintsShown > 0 || stage.checked !== undefined
   useEffect(() => {
@@ -330,7 +339,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
-  // From Stage clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
+  // From Level clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
     restart()
     setStage((old) => ({ ...old, hintsShown: 0 }))
@@ -390,6 +399,16 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
+  const openClear = () => {
+    setClearSeen(true)
+    setCard('clear')
+  }
+  // Last level: the way forward is the Logbook.
+  const nextLevel = () => {
+    if (isLast) location.hash = `#/logbook/${level.id}`
+    else pick(index + 1)
+  }
+
   const keepGoing = () => {
     setStage(dismiss)
     refocus()
@@ -397,8 +416,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
 
   const checkIt = () => {
     const next = check(stage)
-    if (next.checked === 'clear') setEarned(xpEarned(progress, level.id, stage.hintsShown))
-    setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, stage.hintsShown) : failCheck(old, level.id)))
+    if (next.checked === 'clear') setEarned(xpEarned(progress, level.id, spent))
+    setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, spent) : failCheck(old, level.id)))
     setStage(next)
   }
 
@@ -496,13 +515,16 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
               checked={stage.checked}
               openGoal={openGoal}
               broken={pills.some((pill) => pill.keep && !pill.met)}
-              hintsShown={stage.hintsShown}
+              hintsShown={spent}
               hintOpen={hintShowing}
               onHint={() => (hintShowing ? closeHint() : openHint(false))}
               onCheck={checkIt}
               onKeepGoing={keepGoing}
               onReset={restart}
-              onContinue={() => setCard('clear')}
+              onContinue={openClear}
+              onNext={nextLevel}
+              after={afterCard}
+              last={isLast}
             />
           )}
           </div>
@@ -533,7 +555,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
         <ActionBar
           steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
           pills={pills}
-          hintsShown={stage.hintsShown}
+          hintsShown={spent}
           hintOpen={hintShowing}
           checked={stage.checked}
           openGoal={openGoal}
@@ -542,10 +564,13 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           onKeepGoing={keepGoing}
           onShowHint={() => openHint(true)}
           onReset={restart}
-          onContinue={() => setCard('clear')}
+          onContinue={openClear}
+          onNext={nextLevel}
+          after={afterCard}
+          last={isLast}
         />
       )}
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} met={phone ? stage.goals : undefined} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {phone && hintShowing && !picture && !card && (
         <Dialog label={strings.hints.label} closeLabel={strings.hints.close} onClose={closeHint} className="card hint-card">
@@ -569,9 +594,9 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           takeaway={level.takeaway}
           debrief={level.debrief}
           steps={level.realWorld(shell)}
-          hints={stage.hintsShown}
+          hints={spent}
           earned={earned}
-          onClose={closeCard}
+          onClose={() => setCard(undefined)}
           onReplay={playAgain}
           onNext={isLast ? undefined : () => pick(index + 1)}
           onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
