@@ -51,7 +51,7 @@ function useCountUp(total: number) {
   return shown
 }
 
-/** Stage clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
+/** Level clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
 export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
   const text = strings.result
   const stars = starsFor(hints)

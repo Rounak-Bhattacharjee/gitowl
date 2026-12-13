@@ -27,7 +27,7 @@ const clear = (hints: number, earned = 75, next = true) =>
     />,
   )
 
-describe('stage clear', () => {
+describe('level clear', () => {
   it('shows the stars this run earned, the hints and the XP it paid', () => {
     expect(clear(0, 100)).toContain('No hints')
     expect(clear(0, 100).match(/star is-on/g)).toHaveLength(3)

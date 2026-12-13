@@ -19,10 +19,15 @@ type Props = {
   onShowHint: () => void
   onReset: () => void
   onContinue: () => void
+  /** Goes on to the next level, or to the Logbook after the last. */
+  onNext: () => void
+  /** The clear card was opened and closed again: the way forward is the main button. */
+  after: boolean
+  last: boolean
 }
 
 /** One bar for Hint and Check it. It turns red for "Not yet" and green for "Correct". */
-export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue }: Props) {
+export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoal, onHint, onCheck, onKeepGoing, onShowHint, onReset, onContinue, onNext, after, last }: Props) {
   const text = strings.bar
   const main = useRef<HTMLButtonElement>(null)
   const tasks = pills.filter((pill) => !pill.keep)
@@ -33,7 +38,7 @@ export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoa
   // After Check it, keyboard players land on the way forward.
   useEffect(() => {
     if (checked) main.current?.focus()
-  }, [checked])
+  }, [checked, after])
 
   if (checked === 'clear')
     return (
@@ -47,8 +52,13 @@ export function ActionBar({ steps, pills, hintsShown, hintOpen, checked, openGoa
             <p>{text.correctBody}</p>
           </div>
         </div>
-        <button key="next" ref={main} type="button" className="button correct" onClick={onContinue}>
-          {text.next}
+        {after && (
+          <button key="stars" type="button" className="button quiet other" onClick={onContinue}>
+            {text.next}
+          </button>
+        )}
+        <button key="next" ref={main} type="button" className="button correct" onClick={after ? onNext : onContinue}>
+          {after ? (last ? strings.logbook.title : text.nextLevel) : text.next}
         </button>
       </footer>
     )

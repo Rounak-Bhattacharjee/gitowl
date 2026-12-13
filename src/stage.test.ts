@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setInput } from './engine/session'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
+import { check, createStage, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -28,6 +28,26 @@ describe('stage, played the way the screen plays it', () => {
     let stage = createStage(level(1), 'gitbash')
     for (let press = 0; press < 5; press++) stage = showHint(stage)
     expect(stage.hintsShown).toBe(3)
+  })
+
+  it('hints opened after the level is cleared cost nothing', () => {
+    const solved = check(type(createStage(level(1), 'gitbash'), 'cd projects/juniper-bakery/docs'))
+    expect(solved.checked).toBe('clear')
+    expect(hintsSpent(solved)).toBe(0)
+    // Back to the terminal, then a hint, then Check it again.
+    const later = check(showHint(dismiss(solved)))
+    expect(later.hintsShown).toBe(1)
+    expect(hintsSpent(later)).toBe(0)
+    // Free as soon as every goal is met, before Check it.
+    const met = type(createStage(level(1), 'gitbash'), 'cd projects/juniper-bakery/docs')
+    expect(hintsSpent(showHint(showHint(met)))).toBe(0)
+    // Undoing a goal makes hints count again.
+    expect(hintsSpent(showHint(type(met, 'cd ..')))).toBe(1)
+    // A hint taken before the clear still counts.
+    const hinted = check(type(showHint(createStage(level(1), 'gitbash')), 'cd projects/juniper-bakery/docs'))
+    expect(hintsSpent(showHint(hinted))).toBe(1)
+    // Not cleared yet: the hint counts.
+    expect(hintsSpent(showHint(createStage(level(1), 'gitbash')))).toBe(1)
   })
 
   it('keeps what the last command printed, without the prompt, for the live region', () => {

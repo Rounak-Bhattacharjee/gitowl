@@ -21,6 +21,8 @@ export type Stage = {
   goals: boolean[]
   /** 0 to 3. */
   hintsShown: number
+  /** Hints shown when every goal was met. Hints opened after that cost nothing; undoing a goal clears it. */
+  clearedHints?: number
   /** The last command run, shortened to its name: "git add". Unset until something runs. */
   ran?: string
   /** Plain sentences about what the last command changed. */
@@ -57,11 +59,14 @@ export function run(stage: Stage, nudges = false): Stage {
   if (said) session = { ...session, scrollback: [...session.scrollback, [['nudge', said]]] }
   const echoed = promptLines(stage.session, stage.session.input).length
   const printed = session.scrollback.length ? session.scrollback.slice(stage.session.scrollback.length + echoed) : []
+  const goals = goalStatus(stage.level, session.shell)
   return {
     ...stage,
     session,
     ran: commandName(stage.session.input) ?? stage.ran,
-    goals: goalStatus(stage.level, session.shell),
+    goals,
+    // Every goal met: hints from here on are free, even before Check it. Undoing a goal makes them count again.
+    clearedHints: goals.every(Boolean) ? (stage.clearedHints ?? stage.hintsShown) : undefined,
     changed: describeChanges(stage.session.shell, session.shell),
     said: printed.map(lineText).join('\n'),
     fresh: freshPaths(stage.session.shell.fs, session.shell.fs),
@@ -76,7 +81,13 @@ export const setSession = (stage: Stage, session: Session): Stage => ({ ...stage
 
 export const showHint = (stage: Stage): Stage => ({ ...stage, hintsShown: Math.min(3, stage.hintsShown + 1) })
 
-export const check = (stage: Stage): Stage => ({ ...stage, checked: stage.goals.every(Boolean) ? 'clear' : 'open' })
+export const check = (stage: Stage): Stage => {
+  const clear = stage.goals.every(Boolean)
+  return { ...stage, checked: clear ? 'clear' : 'open', clearedHints: clear ? (stage.clearedHints ?? stage.hintsShown) : undefined }
+}
+
+/** The hints that count for stars, XP and the saved record: frozen once the level is cleared. */
+export const hintsSpent = (stage: Stage) => stage.clearedHints ?? stage.hintsShown
 
 /** A fresh start for the same level. Hints already shown and typed history stay. */
 export function reset(stage: Stage): Stage {
