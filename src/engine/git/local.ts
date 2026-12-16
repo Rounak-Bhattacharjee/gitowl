@@ -238,7 +238,7 @@ function fullEntry(repo: Repo, entry: Commit): Line[] {
   return [
     [['hash', `commit ${entry.id}`], ...decoration(repo, entry.id)],
     ...(entry.parents.length > 1 ? [[`Merge: ${entry.parents.map(short).join(' ')}`] as Line] : []),
-    ['Author: you <you@example.com>'],
+    [`Author: ${entry.author ?? 'you <you@example.com>'}`],
     [`Date:   ${commitDate(entry.time)}`],
     [''],
     ...entry.message.split('\n').map((line): Line => [`    ${line}`]),

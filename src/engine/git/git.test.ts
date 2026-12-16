@@ -5,7 +5,7 @@ import { createSession, enter, setInput } from '../session'
 import { createShell, execute, lineText, type ShellState } from '../shell'
 import type { ShellId } from '../types'
 import { didYouMean, gitCommands } from '.'
-import { createWorld, findRepo, headId, promptBranch } from './model'
+import { createWorld, findRepo, headId, promptBranch, teammatePush } from './model'
 
 const ROOT = `${HOME}/signup`
 const URL = 'https://github.com/you/signup.git'
@@ -565,5 +565,60 @@ describe('git clone', () => {
 
   it('warns when the hosted repository is empty', () => {
     expect(run(start(), 'cd ..', `git clone ${URL} fresh`).text).toContain('warning: You appear to have cloned an empty repository.')
+  })
+})
+
+describe('git fetch and pull', () => {
+  /** You pushed main, then Mia pushed a commit of her own. */
+  const behind = () => {
+    const pushed = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main').state
+    return { ...pushed, git: teammatePush(pushed.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+  }
+
+  it('fetch learns about the commit without changing your files or branch', () => {
+    const before = behind()
+    const fetched = run(before, 'git fetch')
+    expect(fetched.text).toContain(`From https://github.com/you/signup`)
+    expect(fetched.text.at(-1)).toMatch(/main\s+-> origin\/main$/)
+    expect(file(fetched.state, 'hours.md')).toBeUndefined()
+    expect(repoOf(fetched.state).branches.get('main')).toBe(repoOf(before).branches.get('main'))
+    expect(run(fetched.state, 'git status').text[1]).toBe("Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.")
+    expect(run(fetched.state, 'git log origin/main').text[1]).toBe('Author: Mia <mia@example.com>')
+    expect(run(fetched.state, 'git fetch').text).toEqual([])
+  })
+
+  it('pull brings the file in with a fast-forward', () => {
+    const pulled = run(behind(), 'git pull')
+    expect(pulled.text).toContain('Fast-forward')
+    expect(file(pulled.state, 'hours.md')).toBe('9 to 5\n')
+    expect(run(pulled.state, 'git pull').text).toEqual(['Already up to date.'])
+  })
+
+  it('pull on diverged branches asks how, and --no-rebase merges', () => {
+    const both = run(behind(), 'echo "a {}" >> style.css', 'git commit -am "Style links"').state
+    const asked = run(both, 'git pull')
+    expect(asked.text.at(-1)).toBe('fatal: Need to specify how to reconcile divergent branches.')
+    expect(file(asked.state, 'hours.md')).toBeUndefined()
+    expect(run(both, 'git pull --ff-only').text.at(-1)).toBe('fatal: Not possible to fast-forward, aborting.')
+    const merged = run(both, 'git pull --no-rebase').state
+    expect(file(merged, 'hours.md')).toBe('9 to 5\n')
+    expect(message(merged)).toBe("Merge branch 'main' of https://github.com/you/signup")
+  })
+
+  it('explains what is missing', () => {
+    expect(run(committed(), 'git fetch').text[0]).toContain('No remote repository specified')
+    expect(run(behind(), 'git fetch upstream').text[0]).toBe("fatal: 'upstream' does not appear to be a git repository")
+    expect(run(behind(), 'git fetch origin nothing').text).toEqual(["fatal: couldn't find remote ref nothing"])
+    const branch = run(behind(), 'git switch -c idea', 'git pull')
+    expect(branch.text).toContain('There is no tracking information for the current branch.')
+    expect(file(run(branch.state, 'git pull origin main').state, 'hours.md')).toBe('9 to 5\n')
+  })
+
+  it('fetch --prune forgets a deleted remote branch', () => {
+    const state = behind()
+    const server = new Map([...state.git.servers.get('github.com/you/signup')!, ['old', headId(repoOf(state))!]])
+    const withOld = run({ ...state, git: { ...state.git, servers: new Map([['github.com/you/signup', server]]) } }, 'git fetch').state
+    const pruned = run({ ...withOld, git: state.git }, 'git fetch -p')
+    expect([...repoOf(pruned.state).tracking.keys()]).toEqual(['origin/main'])
   })
 })

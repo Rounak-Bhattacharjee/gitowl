@@ -14,8 +14,8 @@ export const GIT_SUBCOMMANDS = ['clone', 'init', ...Object.keys(REPO_COMMANDS)].
 
 /** Real git commands gitowl does not simulate. They are also candidates for did-you-mean, as in real git. */
 const NOT_SIMULATED = [
-  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'config', 'describe', 'fetch',
-  'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'pull', 'range-diff', 'rebase', 'reflog',
+  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'config', 'describe',
+  'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'range-diff', 'rebase', 'reflog',
   'revert', 'rm', 'shortlog', 'show', 'sparse-checkout', 'stash', 'submodule', 'tag', 'worktree',
 ]
 

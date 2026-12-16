@@ -5,7 +5,8 @@ import { joinPath, list, parentOf, type FileSystem } from '../fs'
 /** Path relative to the repository root, then content. */
 export type Tree = ReadonlyMap<string, string>
 
-export type Commit = { id: string; parents: string[]; message: string; time: number; tree: Tree }
+/** `author` is left out for your own commits. */
+export type Commit = { id: string; parents: string[]; message: string; time: number; tree: Tree; author?: string }
 
 export type Head = { branch: string } | { detached: string }
 
@@ -119,10 +120,26 @@ function hash(text: string): string {
 
 export const blobId = (content: string | undefined) => (content === undefined ? '0000000' : short(hash(`blob ${content}`)))
 
-export function addCommit(world: GitWorld, parents: string[], message: string, tree: Tree): { world: GitWorld; id: string } {
+export function addCommit(world: GitWorld, parents: string[], message: string, tree: Tree, author?: string): { world: GitWorld; id: string } {
   const time = world.commits.size
-  const id = hash(JSON.stringify([parents, message, time, [...tree].sort()]))
-  return { id, world: { ...world, commits: new Map(world.commits).set(id, { id, parents, message, time, tree }) } }
+  const id = hash(JSON.stringify([parents, message, time, [...tree].sort(), ...(author ? [author] : [])]))
+  return { id, world: { ...world, commits: new Map(world.commits).set(id, { id, parents, message, time, tree, ...(author && { author }) }) } }
+}
+
+export const MIA = 'Mia <mia@example.com>'
+
+/** A teammate commits on a hosted branch from their own computer. `changes` maps a path to new content, or null to delete it. */
+export function teammatePush(world: GitWorld, url: string, branch: string, message: string, changes: Record<string, string | null>, author = MIA): GitWorld {
+  const key = serverKey(url)!
+  const server = world.servers.get(key)!
+  const tip = server.get(branch) ?? server.get('main')
+  const tree = new Map(treeOf(world, tip))
+  for (const [path, content] of Object.entries(changes)) {
+    if (content === null) tree.delete(path)
+    else tree.set(path, content)
+  }
+  const made = addCommit(world, tip ? [tip] : [], message, tree, author)
+  return { ...made.world, servers: new Map(made.world.servers).set(key, new Map(server).set(branch, made.id)) }
 }
 
 /** The commit and everything before it. */

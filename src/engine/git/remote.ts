@@ -1,12 +1,12 @@
-// git clone, remote and push, against fake hosted repositories held in the world.
+// git clone, remote, fetch, pull and push, against fake hosted repositories held in the world.
 import { strings } from '../../strings'
 import type { CommandResult } from '../commands'
 import { list, makeDir, resolvePath, writeFile } from '../fs'
 import type { Line } from '../types'
 import { changes } from './diff'
-import { error, gitPath, options, print, type GitContext, type RepoCommand } from './context'
-import { validName } from './branches'
-import { ancestors, emptyRepo, headId, HOSTS, resolveRev, saveRepo, serverKey, short, treeOf, type GitWorld, type Repo } from './model'
+import { error, gitPath, options, print, type GitContext, type RepoCommand, type RepoContext } from './context'
+import { merge, validName } from './branches'
+import { ancestors, emptyRepo, findRepo, headId, HOSTS, resolveRev, saveRepo, serverKey, short, treeOf, type GitWorld, type Repo } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
 
@@ -237,6 +237,139 @@ export const push: RepoCommand = (context) => {
   return { fs: next, git: world, out: [...transfer, ...remoteLines, [`To ${url}`], ...refLines, ...errors.map((line): Line => [line]), ...after] }
 }
 
+type Fetched = { repo: Repo; lines: Line[] } | { failure: CommandResult }
+
+/** Brings remote-tracking refs up to date with the hosted repository. Your branches and files stay as they are. */
+function download({ git, repo }: RepoContext, remoteName: string, only: string | undefined, prune: boolean): Fetched {
+  const url = repo.remotes.get(remoteName)
+  if (url === undefined) return { failure: error(`fatal: '${remoteName}' does not appear to be a git repository`, ...COULD_NOT_READ) }
+  const blocked = unreachable(git, url)
+  if (blocked) return { failure: error(...blocked) }
+  const server = git.servers.get(serverKey(url)!)!
+  if (only !== undefined && !server.has(only)) return { failure: error(`fatal: couldn't find remote ref ${only}`) }
+
+  const tracking = new Map(repo.tracking)
+  const refs: Line[] = []
+  const tips: string[] = []
+  for (const branch of only === undefined ? [...server.keys()].sort() : [only]) {
+    const ref = `${remoteName}/${branch}`
+    const [old, id] = [tracking.get(ref), server.get(branch)!]
+    if (old === id) continue
+    tracking.set(ref, id)
+    tips.push(id)
+    const label = `${branch.padEnd(10)} -> ${ref}`
+    if (!old) refs.push([` * [new branch]      ${label}`])
+    else if (ancestors(git, id).has(old)) refs.push([`   ${short(old)}..${short(id)}  ${label}`])
+    else refs.push([` + ${short(old)}...${short(id)} ${label}  (forced update)`])
+  }
+  if (prune) {
+    for (const ref of [...tracking.keys()].sort()) {
+      if (!ref.startsWith(`${remoteName}/`) || server.has(ref.slice(remoteName.length + 1))) continue
+      tracking.delete(ref)
+      refs.push([` - [deleted]         ${'(none)'.padEnd(10)} -> ${ref}`])
+    }
+  }
+  const count = objectCount(git, tips, repo.tracking.values())
+  const sent: Line[] = count
+    ? [[`remote: Enumerating objects: ${count}, done.`], [`remote: Total ${count} (delta 0), reused ${count} (delta 0), pack-reused 0 (from 0)`], [`Unpacking objects: 100% (${count}/${count}), done.`]]
+    : []
+  return { repo: { ...repo, tracking }, lines: refs.length ? [...sent, [`From ${url.replace(/\.git\/?$/, '')}`], ...refs] : [] }
+}
+
+/** The remote a bare "git fetch" or "git pull" talks to. */
+function usualRemote(repo: Repo): string | undefined {
+  const branch = currentBranch(repo)
+  const upstream = branch ? repo.upstream.get(branch) : undefined
+  return upstream?.remote ?? (repo.remotes.has('origin') ? 'origin' : [...repo.remotes.keys()][0])
+}
+
+const NO_REMOTE = ['fatal: No remote repository specified.  Please, specify either a URL or a', 'remote name from which new revisions should be fetched.']
+
+export const fetch: RepoCommand = (context) => {
+  const { flags, operands, failure } = options(context, { '-p': 'prune', '--prune': 'prune', '--all': 'all' })
+  if (failure) return failure
+  if (operands.length > 2) return error(strings.simulator.gitOptions('fetch'))
+  const { repo, fs, root } = context
+  const usual = operands[0] ?? usualRemote(repo)
+  const names = flags.has('all') ? [...repo.remotes.keys()].sort() : usual === undefined ? [] : [usual]
+  if (!names.length) return error(...NO_REMOTE)
+
+  let next = repo
+  const lines: Line[] = []
+  for (const name of names) {
+    const got = download({ ...context, repo: next }, name, operands[1], flags.has('prune'))
+    if ('failure' in got) return got.failure
+    next = got.repo
+    lines.push(...got.lines)
+  }
+  return { fs: saveRepo(fs, root, next), out: lines }
+}
+
+const DIVERGENT = [
+  'hint: You have divergent branches and need to specify how to reconcile them.',
+  'hint: You can do so by running one of the following commands sometime before',
+  'hint: your next pull:',
+  'hint:',
+  'hint:   git config pull.rebase false  # merge',
+  'hint:   git config pull.rebase true   # rebase',
+  'hint:   git config pull.ff only       # fast-forward only',
+  'hint:',
+  'hint: You can replace "git config" with "git config --global" to set a default',
+  'hint: preference for all repositories. You can also pass --rebase, --no-rebase,',
+  'hint: or --ff-only on the command line to override the configured default per',
+  'hint: invocation.',
+  'fatal: Need to specify how to reconcile divergent branches.',
+]
+
+/** git fetch, then merge what arrived into the branch you are on. */
+export const pull: RepoCommand = (context) => {
+  const { flags, operands, failure } = options(context, { '--no-rebase': 'noRebase', '--ff-only': 'ffOnly', '--ff': 'ff', '--no-ff': 'noFf', '--no-edit': 'noEdit' })
+  if (failure) return failure
+  if (operands.length > 2) return error(strings.simulator.gitOptions('pull'))
+  const { repo, fs, root } = context
+  const branch = currentBranch(repo)
+  const remoteName = operands[0] ?? usualRemote(repo)
+  if (remoteName === undefined) return error(...NO_REMOTE)
+
+  const got = download(context, remoteName, operands[1], false)
+  if ('failure' in got) return got.failure
+  const fetched = saveRepo(fs, root, got.repo)
+  // The shell prints errors first, so once something has been fetched they join the output, after it, as in real git.
+  const after = (result: CommandResult): CommandResult =>
+    got.lines.length
+      ? { ...result, errors: undefined, out: [...got.lines, ...(result.errors ?? []).map((line): Line => [line]), ...(result.out ?? [])] }
+      : result
+  const stop = (...messages: string[]) => after({ fs: fetched, errors: messages })
+
+  if (!branch) return stop('You are not currently on a branch.', 'Please specify which branch you want to merge with.')
+  const upstream = repo.upstream.get(branch)
+  const target = operands[1] ?? (upstream?.remote === remoteName ? upstream.branch : undefined)
+  if (target === undefined) {
+    return stop(
+      'There is no tracking information for the current branch.',
+      'Please specify which branch you want to merge with.',
+      'See git-pull(1) for details.',
+      '',
+      `    git pull ${remoteName} <branch>`,
+    )
+  }
+  const theirs = got.repo.tracking.get(`${remoteName}/${target}`)
+  if (!theirs) return stop(`fatal: couldn't find remote ref ${target}`)
+
+  const ours = headId(repo)
+  const diverged = ours && !ancestors(context.git, ours).has(theirs) && !ancestors(context.git, theirs).has(ours)
+  if (diverged && !['noRebase', 'ffOnly', 'noFf', 'ff'].some((flag) => flags.has(flag))) return stop(...DIVERGENT)
+
+  const passed = [...(flags.has('ffOnly') ? ['--ff-only'] : []), ...(flags.has('noFf') ? ['--no-ff'] : []), ...(flags.has('noEdit') ? ['--no-edit'] : [])]
+  const url = repo.remotes.get(remoteName)!.replace(/\.git\/?$/, '')
+  const into = branch === 'main' || branch === 'master' ? '' : ` into ${branch}`
+  const merged = merge(
+    { ...context, ...findRepo(fetched, root)!, fs: fetched, sub: 'merge', args: [...passed, `${remoteName}/${target}`] },
+    `Merge branch '${target}' of ${url}${into}`,
+  )
+  return after({ ...merged, fs: merged.fs ?? fetched })
+}
+
 /** Makes a folder holding a copy of a hosted repository, connected to it as "origin". */
 export function clone(context: GitContext): CommandResult {
   const { operands, failure } = options(context)
@@ -298,4 +431,4 @@ export function clone(context: GitContext): CommandResult {
   }
 }
 
-export const remoteCommands = { remote, push }
+export const remoteCommands = { remote, fetch, pull, push }

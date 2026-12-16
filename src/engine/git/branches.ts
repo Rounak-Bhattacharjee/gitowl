@@ -258,7 +258,8 @@ const DIVERGING = [
   'fatal: Not possible to fast-forward, aborting.',
 ]
 
-export const merge: RepoCommand = (context) => {
+/** `fallback` is the commit message to use when none is typed, as git pull has its own. */
+export const merge = (context: RepoContext, fallback?: string): CommandResult => {
   const { flags, values, operands, failure } = options(
     context,
     { '--no-ff': 'noFf', '--ff-only': 'ffOnly', '--ff': 'ff', '--abort': 'abort', '--no-edit': 'noEdit' },
@@ -313,7 +314,7 @@ export const merge: RepoCommand = (context) => {
   const name = rev.replace(/^refs\/(heads|remotes)\//, '')
   const into = current(repo) && !['main', 'master'].includes(current(repo)!) ? ` into ${current(repo)}` : ''
   const kind = repo.tracking.has(name) ? 'remote-tracking branch' : repo.branches.has(name) ? 'branch' : 'commit'
-  const message = values.get('message')?.join('\n\n') ?? `Merge ${kind} '${name}'${into}`
+  const message = values.get('message')?.join('\n\n') ?? fallback ?? `Merge ${kind} '${name}'${into}`
   const made = addCommit(git, [ours!, theirs], message, merged)
   const done = advance(made.id, merged)
   if ('failure' in done) return done.failure
