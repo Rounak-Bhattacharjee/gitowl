@@ -598,7 +598,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .stats { display: flex; align-items: stretch; gap: var(--line-2); margin-block-start: var(--s-6); }
 .stats-list { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--line-2); }
 .stats .stats-list { border: 0; box-shadow: none; border-radius: 0; }
-.stat-cell { display: grid; align-content: center; gap: var(--s-2); padding: var(--s-5) var(--s-6); background: var(--cell, var(--surface)); }
+.stat-cell { display: grid; align-content: space-between; gap: var(--s-2); padding: var(--s-5) var(--s-6); background: var(--cell, var(--surface)); } /* numbers stay level when a label wraps */
 .stat-cell dt { font: var(--type-label); color: var(--text); }
 .stat-cell dd { font: var(--fs-stat-big)/1 var(--font-pixel); font-variant-numeric: tabular-nums; }
 .stat-cell.is-xp { --cell: var(--tip-tint); }
