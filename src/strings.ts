@@ -594,7 +594,8 @@ export const strings = {
     notRepo: ['Not a git repository yet. Once you run ', 'git init', ', the working folder, staging area and commits show here.'],
     noGraph: 'No history yet. The graph starts with the first commit.',
     hidden: 'hidden',
-    states: { changed: 'changed', staged: 'staged', saved: 'saved' },
+    states: { changed: 'changed', staged: 'staged', saved: 'saved', ignored: 'ignored' },
+    incoming: (name: string) => `On ${name}, not in your branch yet`,
     legend: { changed: 'not staged', staged: 'next commit', saved: 'no change' },
     headPill: (name: string) => `HEAD → ${name}`,
     graphNote: (name: string) => `HEAD is on ${name}: the next commit lands there.`,
@@ -618,6 +619,7 @@ export const strings = {
     branchMoved: (branch: string, id: string) => `${branch} now points at ${id}`,
     switched: (branch: string) => `You are now on ${branch}.`,
     staging: 'The staging area changed.',
+    trackingMoved: (name: string, message: string) => `${name} is now at “${message}”`,
   },
   hints: {
     showPicture: 'Show in Picture',

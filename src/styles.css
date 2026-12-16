@@ -173,11 +173,23 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .file .ext-css { color: var(--file-css); }
 .file .ext-html { color: var(--file-html); }
 .file .ext-md { color: var(--file-md); }
-.commits { display: grid; gap: var(--s-2); }
-.commit { display: flex; align-items: center; gap: var(--s-3); font-size: var(--fs-ui); }
+.commits { display: grid; gap: var(--s-4); }
+.commit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); row-gap: var(--s-2); font-size: var(--fs-ui); }
 .commit i { flex: none; inline-size: var(--commit-dot); block-size: var(--commit-dot); border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 var(--focus-width) var(--surface); }
 .commit-subject { min-inline-size: 0; overflow-wrap: anywhere; }
 .commit-id { margin-inline-start: auto; flex: none; font: var(--fs-label) var(--font-mono); color: var(--ok-text); }
+.commit i { grid-area: 1 / 1; }
+.commit-subject { grid-area: 1 / 2; }
+.commit-id { grid-area: 1 / 3; }
+.ref-line { grid-area: 2 / 2 / auto / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font: var(--type-caption); color: var(--text-soft); }
+.zone-commits { gap: var(--s-3); }
+.zone-commits > .arrow { margin-inline: calc(var(--s-4) * -1); }
+.incoming { display: grid; gap: var(--s-3); padding: var(--s-3); border: var(--line-2) dashed var(--info-text); border-radius: var(--r-ctl); }
+.incoming h4 { font: var(--type-caption); color: var(--text-soft); }
+.commit.is-incoming { color: var(--text-soft); }
+.commit.is-incoming i { background: none; border: var(--line-2) dashed var(--info-text); box-shadow: none; }
+.file.is-ignored { border-style: dashed; box-shadow: none; color: var(--text-soft); }
+.tag-ignored { border: var(--line) dashed var(--border-strong); }
 .commit.is-slot { color: var(--text-soft); }
 .commit.is-slot i { background: none; border: var(--line-2) dashed var(--border-strong); box-shadow: none; }
 .commit.is-slot .commit-id { color: var(--text-soft); }
@@ -189,7 +201,8 @@ button.row { inline-size: 100%; min-block-size: var(--target-min); font: inherit
 @media (hover: hover) and (pointer: fine) { button.row:hover { background: var(--surface-2); } }
 .row-chevron { display: grid; color: var(--text-soft); }
 /* every row ends in the same slot, so tags line up whether or not the row has a chevron */
-.row-name { flex: 1 1 0; }
+/* the name keeps its width: tags move down before "index.html" breaks in two */
+.row-name { flex: 1 1 auto; }
 span.row::after { content: ''; flex: none; inline-size: var(--icon-s); }
 .row-chevron .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
 button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
@@ -217,14 +230,16 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .graph li { display: flex; flex-direction: column; justify-content: center; }
 .graph-subject { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--fw-strong); }
 .graph-refs code { font-size: var(--fs-term); }
-.graph-refs { display: flex; align-items: center; gap: var(--s-2); overflow: hidden; white-space: nowrap; padding: var(--focus-width); margin-inline-start: calc(var(--focus-width) * -1); font-size: var(--fs-label); color: var(--text-soft); }
+.graph-refs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--line-2) var(--s-2); overflow: hidden; white-space: nowrap; padding: var(--focus-width); margin-inline-start: calc(var(--focus-width) * -1); font-size: var(--fs-label); color: var(--text-soft); }
 .ref { padding-inline: var(--s-2); border: var(--line) solid var(--border-strong); border-radius: var(--r-small); font: var(--fw-medium) var(--fs-label) var(--font-mono); color: var(--text); }
 .ref.is-head { border-color: transparent; background: var(--info-tint); color: var(--info-text); }
+.ref.is-remote { border-style: dashed; border-color: var(--info-text); color: var(--info-text); }
+.graph circle.is-incoming { fill: var(--surface); stroke: var(--info-text); stroke-dasharray: var(--s-1) var(--line-2); }
 .graph-note { margin-block-start: auto; font: var(--type-caption); color: var(--text-soft); }
 .view > .tree, .view > .graph { margin: var(--s-4) var(--s-4) 0; }
 .view > .graph-note, .view > .legend { margin-inline: var(--s-4); margin-block-end: var(--s-3); }
 
-.changed { flex: none; display: flex; align-items: baseline; gap: var(--s-3); max-block-size: calc(var(--goal-h) * 2); overflow-y: auto; padding: var(--s-3) var(--s-4); border-block-start: var(--line-2) solid var(--sticker-line); font: var(--type-caption); color: var(--text-soft); overflow-wrap: anywhere; }
+.changed { flex: none; display: flex; align-items: baseline; gap: var(--s-3); max-block-size: calc(var(--goal-h) * 3); overflow-y: auto; padding: var(--s-3) var(--s-4); border-block-start: var(--line-2) solid var(--sticker-line); font: var(--type-caption); color: var(--text-soft); overflow-wrap: anywhere; }
 .changed i { flex: none; inline-size: var(--dot); block-size: var(--dot); border-radius: 50%; background: var(--act); }
 .changed span { min-inline-size: 0; }
 .changed b { color: var(--text); font-weight: var(--fw-bold); margin-inline-end: var(--s-1); }
@@ -1840,7 +1855,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* Commit created: the node scales in with a little overshoot, and in the graph the line draws to it. */
 @keyframes node-pop { from { scale: 0; } }
 @keyframes line-draw { from { stroke-dashoffset: 1; } }
-.commit:not(.is-slot) i { animation: node-pop var(--d-move) var(--ease-pop) both; }
+.commit:not(.is-slot, .is-incoming) i { animation: node-pop var(--d-move) var(--ease-pop) both; }
 .graph circle { transform-box: fill-box; transform-origin: center; animation: node-pop var(--d-move) var(--ease-pop) both; }
 .graph path { stroke-dasharray: 1; animation: line-draw var(--d-move) var(--ease-out) both; }
 /* Not yet: the terminal shakes once while the red bar shows the real reason. The bar appears on each failed check, so each one shakes. */

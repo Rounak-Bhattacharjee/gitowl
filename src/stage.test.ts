@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { createFs, HOME } from './engine/fs'
+import { gitCommands } from './engine/git'
+import { createWorld, teammatePush } from './engine/git/model'
 import { setInput } from './engine/session'
+import { createShell, execute, type ShellState } from './engine/shell'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
+import { check, createStage, describeChanges, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -293,5 +297,41 @@ describe('the move that meets the last goal', () => {
     expect(justFinished(walking, done)).toBe(true)
     // Another command after it is not "just finished" again.
     expect(justFinished(done, type(done, 'pwd'))).toBe(false)
+  })
+})
+
+describe('the picture with a teammate and ignored files', () => {
+  const URL = 'https://github.com/you/signup.git'
+  const run = (state: ShellState, ...lines: string[]) => lines.reduce((next, line) => execute(next, line, gitCommands).state, state)
+  const view = (state: ShellState) => {
+    const seen = repoView(state)
+    if (seen.kind !== 'repo') throw new Error('not a repository')
+    return seen
+  }
+  const pushed = () => {
+    const start = createShell('gitbash', createFs({ 'signup/index.html': '<h1>Hi</h1>\n' }), `${HOME}/signup`, createWorld([URL]))
+    const state = run(start, 'git init', 'git add .', 'git commit -m "Initial page"', `git remote add origin ${URL}`, 'git push -u origin main')
+    return { ...state, git: teammatePush(state.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+  }
+
+  it('labels your branch and origin, then shows a fetched commit as not yours yet until pulled', () => {
+    const before = pushed()
+    expect(view(before).log[0].refs).toEqual([{ name: 'main', kind: 'head' }, { name: 'origin/main', kind: 'remote' }])
+    const fetched = run(before, 'git fetch')
+    expect(view(fetched).incoming).toMatchObject([{ subject: 'Add opening hours', who: 'Mia', refs: [{ name: 'origin/main', kind: 'remote' }] }])
+    expect(view(fetched).commits.map((commit) => !!commit.incoming)).toEqual([false, true])
+    expect(describeChanges(before, fetched)).toEqual(['origin/main is now at “Add opening hours”'])
+    const pulled = view(run(fetched, 'git pull'))
+    expect(pulled.incoming).toEqual([])
+    expect(pulled.log[0]).toMatchObject({ who: 'Mia', refs: [{ name: 'main' }, { name: 'origin/main' }] })
+  })
+
+  it('lists an ignored file apart from changes and tags it in the folder', () => {
+    const state = run(pushed(), 'echo "KEY=1" > .env', 'echo ".env" > .gitignore')
+    expect(view(state).ignored).toEqual(['.env'])
+    expect(view(state).working.map((file) => file.path)).not.toContain('.env')
+    const project = view(state).tree.children.find((node) => node.name === 'signup')!
+    expect(project.children.map((node) => [node.name, node.state])).toContainEqual(['.env', 'ignored'])
+    expect(project.children.map((node) => node.name)).not.toContain('.git')
   })
 })
