@@ -335,7 +335,9 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   .button:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .term .tool:hover { background: var(--term-line); color: var(--term-text); }
   .tip-side button:hover { background: var(--tip-hover); }
-  .tip-next:hover, .tip-back:not([aria-disabled="true"]):hover { background: var(--tip-hover); }
+  .tip-back:not([aria-disabled="true"]):hover { background: var(--tip-hover); }
+  /* The wash sits over the yellow, so the dark label stays readable. */
+  .tip-foot .tip-next:hover { background: linear-gradient(var(--tip-hover), var(--tip-hover)), var(--tip-solid); }
 }
 .button:active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
 
