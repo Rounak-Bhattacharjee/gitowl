@@ -7,7 +7,7 @@ import { fresh, nextLevel, passLevel, startLevel } from './progress'
 
 describe('level cards', () => {
   it('shows eight playable cards', () => {
-    const cards = levelCards(fresh(), 1)
+    const cards = levelCards(fresh(), 1, 'rookie')
     expect(cards.map((card) => card.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(cards.every((card) => card.playable)).toBe(true)
     expect(cards[0].status).toBe('next')
@@ -17,7 +17,7 @@ describe('level cards', () => {
   it('marks done, next and in progress from saved progress', () => {
     let progress = passLevel(startLevel(fresh(), 1, 1), 1, 1)
     progress = startLevel(progress, 3, 2)
-    const cards = levelCards(progress, nextLevel(progress, [1, 2, 3, 4, 5, 6]))
+    const cards = levelCards(progress, nextLevel(progress, [1, 2, 3, 4, 5, 6]), 'rookie')
     expect(cards[0]).toMatchObject({ status: 'done', stars: 2 })
     expect(cards[1].status).toBe('next')
     expect(cards[2].status).toBe('progress')

@@ -85,6 +85,10 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .term-bar b { flex: none; font-weight: var(--fw-strong); color: var(--term-text); margin-inline-end: auto; }
 .term .term-bar { display: flex; align-items: center; gap: var(--s-3); min-block-size: var(--bar-h); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-5); background: var(--term-bar); border-block-end: var(--line) solid var(--term-line); font: var(--type-code-sm); color: var(--term-soft); }
 .term .term-bar b { flex: none; margin-inline-end: auto; padding: var(--s-1) var(--s-2); border-radius: var(--r-chip); background: var(--term); font: var(--type-code-sm); color: var(--term-text); }
+/* "Change" beside the shell's name: a text link in the dark title strip, as on the setup screen. */
+.term .term-bar b:has(+ .term-change) { margin-inline-end: 0; }
+.term-change { min-block-size: var(--target-min); margin-inline-end: auto; color: var(--term-text); font: var(--fw-strong) var(--fs-small)/var(--leading) var(--font-body); text-decoration: underline; text-underline-offset: var(--s-1); }
+@media (max-width: 40rem) { .app:not(.is-setup) .phone-setup .term-tools { gap: 0; } }
 .term-path { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-inline-end: var(--s-2); font: var(--fs-label) var(--font-mono); }
 .term-screen { flex: 1 1 0; min-block-size: 0; display: flex; flex-direction: column; overflow-y: auto; padding: var(--s-5) var(--s-5) 0; cursor: text; }
 .term-screen pre { margin-block-start: auto; font: var(--type-code); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; }
@@ -126,6 +130,9 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 3 + var(--s-4)); }
 .tip { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); margin: 0 var(--s-5) var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border: var(--line-2) solid var(--sticker-line); font: var(--type-body); border-radius: var(--r-panel); background: var(--tip-tint); color: var(--tip-text); }
 .term .tip :focus-visible { outline-color: var(--tip-text); }
+/* A learning point outside the terminal: in a note, the debrief or its own sheet. */
+.card .lesson, .slip .lesson { flex: none; margin-inline: 0; overflow: visible; }
+.card .lesson code, .term .lesson code { font: var(--type-code-sm); }
 .tip-badge { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: var(--badge); block-size: var(--badge); border-radius: var(--r-chip); background: var(--tip-solid); color: var(--on-tip); }
 .tip h3 { font: var(--type-ui); }
 .tip-side { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-3); }
@@ -591,6 +598,24 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 
 /* Your path: heading with the set label, stats bar, level cards, next sets */
 .path-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+/* A title with its set: the dropdown on the right of the title row, the set's line under the title. */
+.path-head:has(.set-drop) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title drop" "about about"; gap: var(--s-3) var(--s-4); inline-size: 100%; text-align: start; }
+.path-head:has(.set-drop) > .home-h2 { grid-area: title; justify-self: start; }
+.path-head .set-about { grid-area: about; }
+.set-drop { display: grid; }
+.path-head .set-drop { grid-area: drop; }
+.set-drop .pick { inline-size: calc(var(--btn-min-w) * 1.5); }
+@media (max-width: 70rem) {
+  .path-head:has(.set-drop) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "about" "drop"; justify-items: center; text-align: center; }
+  .path-head:has(.set-drop) > .home-h2 { justify-self: center; }
+}
+@media (max-width: 40rem) {
+  .path-head:has(.set-drop) { justify-items: stretch; text-align: start; }
+  .path-head:has(.set-drop) > .home-h2 { justify-self: start; }
+  .set-drop .pick { inline-size: 100%; }
+}
+.level-list .set-drop .pick { inline-size: 100%; }
+
 .set-tag { display: inline-flex; align-items: center; min-block-size: var(--tag-h); padding-inline: var(--s-3); border-radius: var(--r-pill); box-shadow: inset 0 0 0 var(--line) var(--sticker-line); background: var(--bar-bg); color: var(--bar-text); font: var(--type-label); }
 
 /* One sticker block; the figures are tinted segments divided by the same ink line as the card edge. */
@@ -648,14 +673,6 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .lv[aria-disabled] .lv-title, .lv[aria-disabled] .lv-tags { color: var(--text-soft); }
 
 /* the next sets: an honest teaser, not clickable */
-.sets { display: grid; gap: var(--s-4); margin-block-start: var(--s-8); }
-.sets-head { font-size: var(--fs-ui); color: var(--text-soft); text-wrap: pretty; }
-.sets-head b { margin-inline-end: var(--s-2); font-weight: var(--fw-strong); color: var(--text); }
-.sets-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr)); gap: var(--s-5); }
-.set-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-4) var(--s-5); border: var(--line-2) dashed var(--sticker-line); border-radius: var(--r-small); }
-.set-name { font: var(--fw-regular) var(--fs-stat-big)/1 var(--font-pixel); }
-.set-body { font-size: var(--fs-ui); color: var(--text-soft); text-wrap: pretty; }
-.set-soon { position: static; justify-self: start; }
 
 .how > .home-lead { margin-block-start: var(--s-3); }
 /* How it works: coloured cards are the tabs; the picked card's colour runs into the band of the stage below */
@@ -863,8 +880,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
     .lv-grid { gap: var(--s-4); }
     .lv-body { padding: var(--s-3) var(--s-3) var(--s-4); }
     .lv-title { font-size: var(--fs-h3); }
-    .sets-head { text-align: center; }
-    .sets-list { grid-template-columns: minmax(0, 1fr); }
 
     .how-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* in two rows the pointer would aim at the card below, not the demo; the lifted card already marks the choice */
@@ -922,10 +937,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-block-start: var(--s-6); }
   .lv-tag { padding-inline: var(--s-1) var(--s-2); }
   .lv-body { padding: var(--s-3) var(--s-3) var(--s-4); }
-  .sets { margin-block-start: var(--s-6); }
   .lv-title { font-size: var(--fs-h3); }
-  .set-card { grid-template-columns: minmax(0, 1fr) auto; }
-  .set-body { grid-column: 1 / -1; }
 
   .how-desk { display: none; }
   .how-phone { display: grid; gap: var(--s-4); margin-block-start: var(--s-5); }
@@ -1191,6 +1203,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
 .lb-confirm .sticker-btn { flex: 1 1 auto; }
+/* A yes or no question: both answers the same width, however long their words. */
+.is-ask .lb-confirm { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--btn-min-w), 1fr)); }
+.is-ask .lb-confirm .sticker-btn { white-space: normal; }
 /* Privacy and terms (owner 2026-12-12): headed blocks split by borders, the heading beside its words on a wide screen. Reuses the Logbook page, head and safe card. */
 .pv-group { display: flex; align-items: center; gap: var(--s-3); justify-self: start; margin-block-start: var(--s-7); color: var(--text); font: var(--type-title); letter-spacing: var(--track-title); }
 .pv-group::before { content: ''; flex: none; inline-size: var(--s-5); block-size: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--art-1); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
@@ -1870,3 +1885,14 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .hint-button { position: relative; }
 .hint-coin { position: absolute; inset-block-start: 0; inset-inline-start: 50%; margin-inline-start: calc(var(--s-3) * -1); pointer-events: none; opacity: 0; animation: coin-drop var(--d-move) var(--ease-out); }
 .app .bar .hint-button .hint-coin .icon { display: block; inline-size: var(--s-5); block-size: var(--s-5); }
+
+/* The set's icon: before the name in the closed control, and on each row of the open list. */
+.set-mark { display: grid; flex: none; place-items: center; inline-size: var(--icon); block-size: var(--icon); }
+.set-mark svg { inline-size: var(--icon); block-size: var(--icon); }
+.set-drop .pick > .set-mark { position: absolute; inset-block: 0; inset-inline-start: var(--s-4); margin-block: auto; pointer-events: none; }
+.set-drop .pick > select { padding-inline-start: calc(var(--s-4) + var(--icon) + var(--s-3)); }
+@supports (appearance: base-select) {
+  .set-drop option::checkmark { display: none; }
+  .set-drop option:disabled { color: var(--text-soft); cursor: default; background: transparent; }
+  .set-drop option::after { content: attr(data-count); margin-inline-start: auto; font: var(--type-caption); color: var(--text-soft); }
+}

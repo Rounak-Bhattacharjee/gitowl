@@ -1,6 +1,7 @@
 // File commands. Each one returns what to print and what changed.
 import { strings } from '../strings'
 import { HOME, joinPath, list, lookup, makeDir, move, nameOf, remove, resolvePath, writeFile, type FileSystem } from './fs'
+import { asUtf16, isUtf16, plainText } from './encoding'
 import type { GitWorld } from './git/model'
 import type { FileCommand, ShellProfile } from './profiles'
 import type { Line } from './types'
@@ -193,7 +194,7 @@ const cat: Command = (context) => {
       errors.push(failed(context, 'cat', found.error!, typed))
       tips.push(...caseTips(context, 'cat', typed))
     } else if (found.entry.kind === 'dir') errors.push(failed(context, 'cat', 'EISDIR', typed))
-    else if (found.entry.content) out.push(...found.entry.content.replace(/\n$/, '').split('\n').map((line): Line => [line]))
+    else if (found.entry.content) out.push(...plainText(found.entry.content).replace(/\n$/, '').split('\n').map((line): Line => [line]))
   }
   return { out, errors, tips }
 }
@@ -264,6 +265,31 @@ const newItem: Command = (context) => {
   const made = type === 'directory' ? makeDir(context.fs, full, true) : writeFile(context.fs, full, '')
   if (!made.ok) return { errors: [failed(context, 'new-item', made.error, typed)] }
   return { fs: made.fs, out: powershellTable(profile.showPath(resolvePath(full, '..')), [{ name: nameOf(full), fs: made.fs, path: full }]) }
+}
+
+/** Adds lines to the end of a file, making it if needed. It keeps the encoding the file already has. */
+const addContent: Command = (context) => {
+  const { profile } = context
+  let path: string | undefined
+  let values: string[] | undefined
+  for (let i = 0; i < context.args.length; i++) {
+    const arg = context.args[i]
+    const flag = arg.toLowerCase()
+    if (flag === '-path') path = context.args[++i]
+    else if (flag === '-value') values = context.args.slice(++i, i + 1)
+    else if (arg.startsWith('-')) return { errors: [profile.badOption('Add-Content', arg)] }
+    else if (path === undefined) path = arg
+    else if (values === undefined) values = [arg]
+    else return { errors: [profile.tooManyArguments('Add-Content')] }
+  }
+  if (path === undefined || values?.[0] === undefined) return { errors: [profile.missingOperand('Add-Content')] }
+  const full = target(context, path)
+  const before = context.fs.get(full)
+  if (before?.kind === 'dir') return { errors: [failed(context, 'add-content', 'EISDIR', path)] }
+  const old = before?.content ?? ''
+  const line = `${values[0]}\n`
+  const written = writeFile(context.fs, full, old + (isUtf16(old) ? asUtf16(line) : line))
+  return written.ok ? { fs: written.fs } : { errors: [failed(context, 'add-content', written.error, path)] }
 }
 
 const rm: Command = (context) => {
@@ -338,7 +364,7 @@ export function fileCommands(profile: ShellProfile): Map<string, Command> {
   ])
   for (const name of profile.clearCommands) commands.set(name, clear)
   if (profile.id === 'powershell') {
-    commands.set('new-item', newItem).set('ni', newItem)
+    commands.set('new-item', newItem).set('ni', newItem).set('add-content', addContent)
     commands.set('cd..', (context) => cd({ ...context, args: ['..'] }))
   } else commands.set('touch', touch)
   return commands

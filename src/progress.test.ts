@@ -1,3 +1,4 @@
+import { levels } from './levels'
 import { describe, expect, it } from 'vitest'
 import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
 
@@ -30,7 +31,7 @@ describe('reading saved progress', () => {
       levels: { 1: { started: true, passed: true, stars: 9, hintsUsed: 1.7 }, 2: 'oops', 99: { passed: true }, x: {} },
     })
     const progress = parse(raw)
-    expect(progress.currentLevel).toBe(8)
+    expect(progress.currentLevel).toBe(levels.length)
     expect(progress.streak).toBe(0)
     expect(progress.lastActiveDate).toBeNull()
     expect(progress.setupDone).toBe(false)
@@ -233,8 +234,8 @@ describe('attempts', () => {
 describe('limits on imported numbers', () => {
   const file = (extra: object) => JSON.stringify({ version: 1, ...extra })
 
-  it('caps XP at what 8 levels can pay, so a made-up file cannot show a huge number', () => {
-    expect(tryParse(file({ xp: 999_999_999 }))?.xp).toBe(800)
+  it('caps XP at what every level can pay, so a made-up file cannot show a huge number', () => {
+    expect(tryParse(file({ xp: 999_999_999 }))?.xp).toBe(levels.length * 100)
     expect(tryParse(file({ xp: 450 }))?.xp).toBe(450)
   })
 

@@ -17,8 +17,8 @@ describe('level sets', () => {
     expect(two.filter((level) => isLastInSet(two, level)).map((level) => level.id)).toEqual([3, 5])
   })
 
-  it('keeps the live game at the eight Rookie levels', () => {
+  it('holds eight Rookie levels and the first three Pro ones', () => {
     expect(inSet(levels, 'rookie')).toHaveLength(8)
-    expect(levels).toHaveLength(8)
+    expect(inSet(levels, 'pro')).toHaveLength(3)
   })
 })

@@ -622,3 +622,52 @@ describe('git fetch and pull', () => {
     expect([...repoOf(pruned.state).tracking.keys()]).toEqual(['origin/main'])
   })
 })
+
+describe('.gitignore written by Windows PowerShell', () => {
+  const secret = (...lines: string[]) => run(start('powershell'), 'git init', 'echo "KEY=1" > .env', ...lines)
+  const listsEnv = (state: ShellState) => /\.env$/m.test(run(state, 'git status').text.join('\n'))
+
+  it('cannot be read by git when written with ">", and prints nothing, as real PowerShell does', () => {
+    const { state, text } = secret('echo ".env" > .gitignore')
+    expect(text).toEqual([])
+    expect(listsEnv(state)).toBe(true)
+    expect(run(state, 'cat .gitignore').text).toEqual(['.env'])
+  })
+
+  it('stays UTF-16 when Add-Content follows, and works once the file is removed', () => {
+    const broken = secret('echo "x" > .gitignore', 'Add-Content .gitignore ".env"').state
+    expect(listsEnv(broken)).toBe(true)
+    const fixed = run(broken, 'rm .gitignore', 'Add-Content .gitignore ".env"').state
+    expect(listsEnv(fixed)).toBe(false)
+  })
+
+  it('keeps earlier lines working when ">>" adds to a file git can read', () => {
+    const { state } = secret('Add-Content -Path .gitignore -Value ".env"', 'echo "notes.md" >> .gitignore')
+    const status = run(state, 'git status').text.join('\n')
+    expect(status).not.toMatch(/\.env$/m)
+    expect(status).toContain('notes.md')
+  })
+
+  it('touches no other file and no other shell', () => {
+    expect(file(secret('echo "a" > other.txt').state, 'other.txt')).toBe('a\n')
+    expect(file(run(start(), 'echo ".env" > .gitignore').state, '.gitignore')).toBe('.env\n')
+    expect(run(start(), 'Add-Content .gitignore x').text[0]).toBe('bash: Add-Content: command not found')
+  })
+})
+
+describe('git diff between two commits', () => {
+  const two = () => run(start(), 'git init', 'git add .', 'git commit -m "One"', 'git switch -c idea', 'echo "more" >> notes.md', 'git commit -am "Two"', 'git switch main').state
+
+  it('shows what the second has that the first does not, by two names or a range', () => {
+    for (const line of ['git diff main idea', 'git diff main..idea', 'git diff ..idea', 'git diff main idea -- notes.md']) {
+      expect(run(two(), line).text).toContain('+more')
+    }
+    expect(run(two(), 'git diff idea main').text).toContain('-more')
+    expect(run(two(), 'git diff main idea -- style.css').text).toEqual([])
+    expect(run(two(), 'git diff main main').text).toEqual([])
+  })
+
+  it('still refuses a single commit', () => {
+    expect(run(two(), 'git diff idea').text[0]).toContain('takes two names')
+  })
+})

@@ -1,0 +1,169 @@
+import { expect, test, type Page } from '@playwright/test'
+import { openLevel, PHONE, run, saved, seed } from './helpers'
+
+const SHOTS = process.env.SHOTS
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
+}
+
+type Shell = 'gitbash' | 'powershell' | 'zsh'
+const SHELLS: Shell[] = ['gitbash', 'powershell', 'zsh']
+const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
+
+/** A solving route per Pro level (internal ids 9 to 11). */
+const routes: Record<number, (shell: Shell) => string[]> = {
+  9: (shell) => [shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore', 'git add .', 'git commit -m "Add orders"'],
+  10: () => [`git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'],
+  11: () => ['git fetch', 'git diff main origin/main', 'git restore style.css', 'git pull'],
+}
+
+/** Saves, then reloads at once, so the running page cannot write its own state back over it. */
+async function start(page: Page, shell: Shell) {
+  await seed(page, { version: 1, setupDone: true, shell, levels: {} })
+  await page.reload()
+}
+
+async function play(page: Page, shell: Shell, id: number, size: string) {
+  await start(page, shell)
+  await page.goto(`/#/level/${id}`)
+  await page.reload()
+  await shot(page, `${size}-${shell}-${id}-note`)
+  await openLevel(page, id)
+  for (const command of routes[id](shell)) await run(page, command)
+  await shot(page, `${size}-${shell}-${id}-played`)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
+  expect((await saved(page)).levels[id]).toMatchObject({ passed: true, stars: 3 })
+}
+
+for (const shell of SHELLS) for (const id of [9, 10, 11]) {
+  test(`Pro level ${id - 8} plays through in ${shell}`, async ({ page }) => play(page, shell, id, 'desk'))
+}
+
+test('PowerShell ">" raises the learning point, and Got it puts it away', async ({ page }) => {
+  await start(page, 'powershell')
+  await openLevel(page, 9)
+  await run(page, 'echo ".env" > .gitignore')
+  const lesson = page.getByRole('region', { name: 'Learning point' }).or(page.getByRole('alert', { name: 'Learning point' }))
+  await expect(lesson).toContainText('UTF-16')
+  await shot(page, 'desk-lesson')
+  await lesson.getByRole('button', { name: 'Got it' }).click()
+  await expect(lesson).toBeHidden()
+})
+
+test('the set chooser switches the homepage, the Logbook and the level list', async ({ page }) => {
+  await seed(page)
+  await page.reload()
+  const sets = page.getByRole('combobox', { name: 'Level set' })
+  await sets.selectOption('pro')
+  await expect(page.locator('.lv-grid button')).toHaveCount(3)
+  await page.locator('#path').scrollIntoViewIfNeeded()
+  await shot(page, 'desk-home-pro')
+  await page.getByRole('link', { name: 'Logbook' }).first().click()
+  await expect(page.getByRole('combobox', { name: 'Level set' })).toHaveValue('pro')
+  const drop = page.getByRole('combobox', { name: 'Level set' }).filter({ visible: true })
+  await drop.scrollIntoViewIfNeeded()
+  await shot(page, 'desk-set-closed')
+  await drop.click()
+  await page.waitForTimeout(400)
+  await shot(page, 'desk-set-open')
+  await page.keyboard.press('Escape')
+  await shot(page, 'desk-logbook-pro')
+  await openLevel(page, 9)
+  await page.getByRole('button', { name: /^Level 1 of 3/ }).or(page.getByRole('button', { name: /Choose a level/ })).first().click()
+  await page.waitForTimeout(600)
+  await shot(page, 'desk-list-pro')
+  await page.getByRole('combobox', { name: 'Level set' }).selectOption('rookie')
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Where am I/ })).toBeVisible()
+})
+
+const openPicker = (page: Page) => page.getByRole('button', { name: 'Change terminal' }).click()
+const picker = (page: Page) => page.getByRole('dialog', { name: 'Which terminal?' })
+
+test('the terminal can be changed from a level, with the setup choices', async ({ page }) => {
+  await start(page, 'gitbash')
+  await openLevel(page, 9)
+  await run(page, 'git status')
+  await openPicker(page)
+  await expect(picker(page).getByRole('radio', { name: /Git Bash/ })).toBeChecked()
+  await expect(picker(page)).toContainText('This level starts again')
+  await picker(page).getByRole('radio', { name: /PowerShell/ }).check()
+  await picker(page).getByRole('button', { name: 'Cancel' }).last().click()
+  expect((await saved(page)).shell).toBe('gitbash')
+  await openPicker(page)
+  await picker(page).getByRole('radio', { name: /PowerShell/ }).check()
+  await page.waitForTimeout(500)
+  await shot(page, 'desk-picker')
+  await picker(page).getByRole('button', { name: 'Change' }).click()
+  // PowerShell has something to warn about here, so the note opens again.
+  await expect(page.getByRole('dialog')).toContainText('Add-Content')
+  await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click()
+  expect((await saved(page)).shell).toBe('powershell')
+  await shot(page, 'desk-shell')
+})
+
+test('the graph draws the whole history, with the merge and the branches joined up', async ({ page }) => {
+  await start(page, 'gitbash')
+  await openLevel(page, 9)
+  await page.getByRole('tab', { name: 'Graph' }).or(page.getByRole('button', { name: 'Graph' })).first().click()
+  await expect(page.locator('.graph li')).toHaveCount(7)
+  await expect(page.locator('.graph')).toContainText('First version')
+  await page.waitForTimeout(1500)
+  await shot(page, 'desk-graph')
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.reload()
+  await openLevel(page, 9)
+  await page.getByRole('button', { name: /picture|graph|branch/i }).first().click()
+  await page.getByRole('tab', { name: 'Graph' }).click()
+  await page.waitForTimeout(1500)
+  await shot(page, 'phone-graph')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.reload()
+  await openLevel(page, 9)
+})
+
+test('the two answers in a question are the same width', async ({ page }) => {
+  await start(page, 'gitbash')
+  await openLevel(page, 9)
+  await openPicker(page)
+  const widths = await page.locator('.is-ask .lb-confirm .sticker-btn').evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().width)))
+  expect(widths[0]).toBe(widths[1])
+})
+
+test.describe('on a phone, 375 px wide', () => {
+  test.use(PHONE)
+  for (const id of [9, 10, 11]) {
+    test(`Pro level ${id - 8} plays through`, async ({ page }) => play(page, 'powershell', id, 'phone'))
+  }
+
+  test('learning point, set chooser and no sideways scroll', async ({ page }) => {
+    const fits = async () => {
+      const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
+      expect(scroll).toBeLessThanOrEqual(client)
+    }
+    await start(page, 'powershell')
+    await page.getByRole('combobox', { name: 'Level set' }).selectOption('pro')
+    await page.locator('#path').scrollIntoViewIfNeeded()
+    await fits()
+    await shot(page, 'phone-home-pro')
+    await page.goto('/#/logbook')
+    await fits()
+    await shot(page, 'phone-logbook-pro')
+    await openLevel(page, 9)
+    await fits()
+    await shot(page, 'phone-shell')
+    // The strip stays one row, even with the longest shell name.
+    const tops = await page.locator('.term-change:visible, .term-bar .strip-button:visible').evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)))
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(10)
+    await openPicker(page)
+    await fits()
+    await page.waitForTimeout(500)
+    await shot(page, 'phone-picker')
+    await page.keyboard.press('Escape')
+    await run(page, 'echo ".env" > .gitignore')
+    await expect(page.getByRole('dialog', { name: 'Learning point' })).toContainText('UTF-16')
+    await page.waitForTimeout(600)
+    await shot(page, 'phone-lesson')
+  })
+})

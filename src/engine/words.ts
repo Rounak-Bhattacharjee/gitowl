@@ -45,7 +45,7 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
     if (isUrl(chip)) continue
     const parts = split(chip)
     const next = parts[words.length]
-    if (next !== undefined && words.every((word, at) => parts[at] === word)) found.set(next, { text: next, type: next === MESSAGE })
+    if (next !== undefined && words.every((word, at) => parts[at] === word || (parts[at] === MESSAGE && word.startsWith('"')))) found.set(next, { text: next, type: next === MESSAGE })
   }
 
   const entries = (kind?: 'dir') =>
@@ -75,7 +75,8 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
     else if (sub === 'push') {
       if (!words.includes('-u')) add('-u')
       add(...(plain.length ? (plain.length === 1 ? branches : []) : remotes))
-    } else if (sub === 'remote' && words[2] === 'add' && words.length === 4) add(...chips.filter(isUrl))
+    } else if (sub === 'clone' && words.length === 2) add(...chips.filter(isUrl))
+    else if (sub === 'remote' && words[2] === 'add' && words.length === 4) add(...chips.filter(isUrl))
     else if (sub === 'remote' && words.length === 2) add('-v')
   }
 

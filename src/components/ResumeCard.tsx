@@ -1,5 +1,5 @@
 import { shortTitle } from '../home'
-import type { Level } from '../levels'
+import { levelNumber, type Level } from '../levels'
 import { record, type Progress } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
@@ -17,7 +17,7 @@ export function ResumeCard({ level, progress, done }: { level: Level; progress: 
   return (
     <figure className="ticket resume" aria-label={text.label}>
       <div className="ticket-band">
-        <span>{text.band(level.id)}</span>
+        <span>{text.band(levelNumber(level))}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
       </div>
       <div className="ticket-body">

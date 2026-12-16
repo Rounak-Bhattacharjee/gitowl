@@ -236,14 +236,17 @@ export type RepoView =
       head: string
       /** Oldest first. */
       commits: GraphNode[]
-      edges: { from: Point; to: Point }[]
+      /** `merge`: the parent is the branch that was merged in, not the one you were on. */
+      edges: { from: Point; to: Point; merge?: boolean }[]
       lanes: Lane[]
       working: FileChip[]
       staged: FileChip[]
     }
 
-/** Shown commits are capped so the graph stays readable on a phone. */
+/** The repo panel's commit list is capped so it stays short. */
 export const MAX_COMMITS = 6
+/** The graph shows more, enough for every level's whole history: a cut branch would float with nothing under it. */
+export const MAX_GRAPH = 12
 
 const isInside = (path: string, folder: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`)
 
@@ -280,16 +283,28 @@ export function repoView(state: ShellState): RepoView {
   const fetched = [...repo.tracking.keys()].sort().map((name) => ancestors(git, repo.tracking.get(name)))
   const reach = [...own, ...fetched.filter((ids) => [...ids].some((id) => !mine.has(id)))]
   const all = new Set(reach.flatMap((ids) => [...ids]))
-  const ordered = newestFirst(git, all).slice(0, MAX_COMMITS).reverse()
+  const ordered = newestFirst(git, all).slice(0, MAX_GRAPH).reverse()
+  // Columns, as `git log --graph` lays them: each branch follows its first parents down, and a merged-in line keeps its own.
+  const lane = new Map<string, number>()
+  let used = 0
+  const claim = (from: string | undefined) => {
+    let id = from
+    if (id === undefined || lane.has(id)) return
+    for (; id !== undefined && !lane.has(id); id = git.commits.get(id)!.parents[0]) lane.set(id, used)
+    used++
+  }
+  names.forEach((name) => claim(repo.branches.get(name)))
+  ;[...repo.tracking.keys()].sort().forEach((name) => claim(repo.tracking.get(name)))
+  // What is left was merged in from a branch that is gone.
+  for (const commit of [...ordered].reverse()) commit.parents.forEach(claim)
   const place = new Map<string, Point>()
   const commits = ordered.map((commit, col) => {
-    // A commit sits on the first lane that reaches it, so shared history is drawn once.
-    const row = Math.max(0, reach.findIndex((ids) => ids.has(commit.id)))
+    const row = lane.get(commit.id) ?? 0
     place.set(commit.id, { col, row })
     return { id: short(commit.id), subject: subject(commit), col, row, ...(!mine.has(commit.id) && { incoming: true }) }
   })
   const edges = ordered.flatMap((commit) =>
-    commit.parents.filter((parent) => place.has(parent)).map((parent) => ({ from: place.get(parent)!, to: place.get(commit.id)! })),
+    commit.parents.flatMap((parent, at) => (place.has(parent) ? [{ from: place.get(parent)!, to: place.get(commit.id)!, ...(at > 0 && { merge: true }) }] : [])),
   )
   const head = 'branch' in repo.head ? repo.head.branch : short(repo.head.detached)
   const lanes = names.map((branch, row) => ({ branch, head: head === branch, row, tip: place.get(repo.branches.get(branch)!) }))

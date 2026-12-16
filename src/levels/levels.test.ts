@@ -3,6 +3,9 @@ import { gitCommands } from '../engine/git'
 import { execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
 import { goalStatus, hintsOf, isSolved, levels, type Level } from '.'
+import { l9 } from './l9'
+import { l10 } from './l10'
+import { l11 } from './l11'
 import { TEAM_URLS } from './story'
 
 const GH = TEAM_URLS.github
@@ -23,7 +26,10 @@ function play(state: ShellState, lines: readonly string[]) {
   return { state, errors }
 }
 
-const level = (id: number) => levels.find((each) => each.id === id)!
+// The Pro levels join `levels` with the set chooser.
+const all: readonly Level[] = [...levels, l9, l10, l11]
+
+const level = (id: number) => all.find((each) => each.id === id)!
 const after = (level: Level, shell: ShellId, lines: readonly string[]) => play(level.start(shell), lines)
 const hints = (level: Level, state: ShellState) => hintsOf(level.step(state))
 
@@ -73,10 +79,29 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     // Pushed without -u first, then set the upstream on a second push.
     ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter', 'git push -u origin newsletter'],
   ],
+  9: (shell) => {
+    const ignore = shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore'
+    return [
+      ['git status', ignore, 'git add .', 'git commit -m "Add orders"'],
+      ['git add orders.js', 'git commit -m "Add orders"', ignore, 'git add .gitignore', 'git commit -m "Ignore .env"'],
+      ['git add .', 'git restore --staged .env', ignore, 'git add .', 'git commit -m "Add orders"'],
+      ['git add .', 'git commit -m "Oops"', 'git reset --soft HEAD~1', 'git restore --staged .env', ignore, 'git add .', 'git commit -m "Add orders"'],
+    ]
+  },
+  10: () => [
+    [`git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'],
+    [`git clone ${GL} site`, 'cd site', 'git branch -a', 'git switch -c newsletter origin/newsletter'],
+    ['mkdir bakery', 'cd bakery', 'git init', `git remote add origin ${GH}`, 'git fetch', 'git switch newsletter'],
+  ],
+  11: () => [
+    ['git fetch', 'git log --oneline origin/main', 'git diff main origin/main', 'git restore style.css', 'git pull'],
+    ['git restore .', 'git pull'],
+    ['git diff', 'git restore style.css', 'git fetch', 'git merge origin/main'],
+  ],
 }
 
 /** Goals already met at the start. Only guard goals ("main is untouched") may be. */
-const startStatus: Record<number, boolean[]> = { 5: [false, true], 7: [false, true] }
+const startStatus: Record<number, boolean[]> = { 5: [false, true], 7: [false, true], 9: [false, false, true] }
 
 /** Half-done or wrong routes, with the goals each one should leave unmet (false). */
 const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolean[] }[]> = {
@@ -158,6 +183,28 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Pushed main, not the branch Mia asked for.
     { lines: ['gh auth login', `git remote add origin ${GH}`, 'git push -u origin main'], goals: [true, false] },
   ],
+  9: (shell) => {
+    const ignore = shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore'
+    return [
+      { lines: [ignore], goals: [true, false, true] },
+      { lines: ['git add .', 'git commit -m "Add orders"'], goals: [false, false, false] },
+      { lines: ['git add .', ignore], goals: [false, false, false] },
+      { lines: ['git add .', 'git commit -m "Oops"', ignore, 'git add .', 'git commit -m "Ignore"'], goals: [false, true, false] },
+      { lines: ['rm .env', 'git add .', 'git commit -m "Add orders"'], goals: [false, false, true] },
+    ]
+  },
+  10: () => [
+    { lines: [`git clone ${GH}`], goals: [true, false] },
+    { lines: [`git clone ${GH}`, 'cd juniper-bakery', 'git switch -c newsletter'], goals: [true, false] },
+    { lines: ['cd ~', `git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'], goals: [false, false] },
+    { lines: ['git init'], goals: [false, false] },
+  ],
+  11: () => [
+    { lines: ['git fetch'], goals: [false, false] },
+    { lines: ['git restore style.css'], goals: [false, true] },
+    { lines: ['git commit -am "test"', 'git pull'], goals: [false, false] },
+    { lines: ['git restore style.css', 'git pull', 'echo "body { background: red; }" >> style.css'], goals: [true, false] },
+  ],
 }
 
 /** More ways testers go off course, on top of the wrong routes above. */
@@ -200,9 +247,52 @@ const mistakes: Record<number, (shell: ShellId) => string[][]> = {
     ['gh auth login', `git remote add team ${GL}`],
     shell === 'powershell' ? ['cd ..'] : ['cd ~'],
   ],
+  9: (shell) => {
+    const ps = shell === 'powershell'
+    const ignore = ps ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore'
+    return [
+      ['echo ".env" > .gitignore'],
+      ['echo ".env" > .gitignore', 'git add .'],
+      ['echo ".env" > .gitignore', 'git add .', 'git commit -m "Oops"'],
+      ['echo "env" >> .gitignore'],
+      ['echo "*" > .gitignore'],
+      ['rm .env'],
+      ['git add .', 'git commit -m "Oops"', 'git reset --hard HEAD~1'],
+      ['git add .', 'git commit -m "Oops"', 'echo "x" >> orders.js', 'git commit -am "More"'],
+      ['git add .', 'git commit -m "Oops"', 'git push'],
+      [ignore, 'git add .'],
+      ['git switch newsletter'],
+      ['git switch -c orders'],
+      ['git add -f .env'],
+      ['cd ~'],
+    ]
+  },
+  10: (shell) => [
+    ['git init'],
+    ['cd ~', 'git init'],
+    ['cd ~', `git clone ${GH}`],
+    [`git clone ${GH}`, `git clone ${GH}`],
+    [`git clone ${GH}`, 'cd juniper-bakery', 'git switch -c newsletter', 'git switch main'],
+    [`git clone ${GH}`, 'cd juniper-bakery', 'git switch -c newsletter', 'echo "x" >> style.css', 'git commit -am "x"'],
+    ['mkdir juniper-bakery', 'cd juniper-bakery', shell === 'powershell' ? 'ni a.txt' : 'touch a.txt', 'cd ..'],
+    ['cd ~'],
+  ],
+  11: () => [
+    ['git pull'],
+    ['git fetch', 'git pull'],
+    ['git add .'],
+    ['git commit -am "test"'],
+    ['git commit -am "test"', 'git pull --no-rebase'],
+    ['git restore style.css', 'git pull', 'echo "body { background: red; }" >> style.css', 'git commit -am "again"'],
+    ['git restore style.css', 'echo "note" >> menu.js', 'git commit -am "menu"'],
+    ['git switch newsletter'],
+    ['git switch -c try'],
+    ['git commit -am "test"', 'git push --force'],
+    ['cd ~'],
+  ],
 }
 
-describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
+describe.each(all.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
   it('has the text the screen needs', () => {
     expect(lvl.report.split(/[.!?](\s|$)/).filter((part) => part?.trim()).length).toBeLessThanOrEqual(2)
     expect(lvl.report.split(/\s+/).length).toBeLessThanOrEqual(25)
@@ -334,6 +424,31 @@ describe('L8 sign-in', () => {
 })
 
 describe('shell differences', () => {
+  it('raises a learning point the moment PowerShell bites, and only then', () => {
+    const bites = (command: string) => l9.shellNotes!.powershell!.lesson!.after(after(l9, 'powershell', [command]).state, command)
+    expect(bites('echo ".env" > .gitignore')).toBe(true)
+    expect(bites('Add-Content .gitignore ".env"')).toBe(false)
+    expect(bites('git status')).toBe(false)
+    const clone = l10.shellNotes!.powershell!.lesson!
+    expect(clone.after(after(l10, 'powershell', []).state, 'rm -rf bakery')).toBe(true)
+    expect(clone.after(after(l10, 'powershell', []).state, 'rm -Recurse -Force bakery')).toBe(false)
+  })
+
+  it('Pro 1: PowerShell ">" leaves .env listed, the hint says why, and the fix works', () => {
+    const { state } = after(l9, 'powershell', ['echo ".env" > .gitignore'])
+    expect(execute(state, 'git status', gitCommands).output.map(lineText).join('\n')).toMatch(/\.env$/m)
+    const step = l9.step(state)
+    expect(step.say).toContain('UTF-16')
+    expect(step.commands?.slice(0, 2)).toEqual(['rm .gitignore', 'Add-Content .gitignore ".env"'])
+    expect(l9.shellNotes?.powershell?.notice).toContain('Add-Content')
+    expect(l9.shellNotes?.gitbash).toBeUndefined()
+  })
+
+  it('Pro 2: "rm -rf" in PowerShell is answered with the PowerShell form', () => {
+    const { state } = play(l10.start('powershell'), ['git init'])
+    expect(l10.step(state, 'rm -rf .git').say).toContain('-Recurse -Force')
+  })
+
   it('L2: touch fails in PowerShell with the real error, and the hint and chip teach New-Item', () => {
     const { state, errors } = after(level(2), 'powershell', ['mkdir notes', 'touch notes/todo.md'])
     expect(errors.join('\n')).toContain('New-Item notes/todo.md')

@@ -44,6 +44,8 @@ export const TEAM_URLS = {
   gitlab: 'https://gitlab.com/juniper-studio/juniper-bakery.git',
 }
 
+export const HOLIDAY = 'Add holiday hours'
+
 /** History as commands, run by `build` before the player arrives. Each level adds to the one before. */
 export const history = {
   /** L3's result. */
@@ -75,3 +77,14 @@ export const history = {
   /** Mia pushed main to the team repository on both hosts. Your project still has no remote. */
   team: Object.values(TEAM_URLS).flatMap((url) => [`git remote add origin ${url}`, 'git push -u origin main', 'git remote remove origin']),
 }
+
+/** Where the Pro levels begin: all of Rookie done, main and newsletter on both hosts, "origin" left on GitHub. */
+export const rookieDone = [
+  ...history.first, ...history.menu, ...history.pricing, ...history.newsletter, ...history.hours, ...history.merged,
+  ...[TEAM_URLS.gitlab, TEAM_URLS.github].flatMap((url, at) => [
+    ...(at ? ['git remote remove origin'] : []),
+    `git remote add origin ${url}`,
+    'git push -u origin main',
+    'git push -u origin newsletter',
+  ]),
+]

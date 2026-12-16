@@ -25,11 +25,14 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
   return (
     <div className="graph">
       <svg viewBox={`0 0 ${columns * LANE} ${height}`} width={columns * LANE} height={height} role="img" aria-label={label}>
-        {view.edges.map(({ from, to }) => {
+        {view.edges.map(({ from, to, merge }) => {
           const a = { x: x(from.row), y: y(from.col) }
           const b = { x: x(to.row), y: y(to.col) }
-          // A fork leaves its parent sideways, then runs straight up to the child.
-          const d = a.x === b.x ? `M${a.x} ${a.y}V${b.y}` : `M${a.x} ${a.y}C${b.x} ${a.y} ${b.x} ${a.y} ${b.x} ${a.y - ROW / 2}V${b.y}`
+          // A fork leaves its parent sideways, then runs straight up to the child. A merge runs up its own column and turns in at the merge commit.
+          const d =
+            a.x === b.x ? `M${a.x} ${a.y}V${b.y}`
+            : merge ? `M${a.x} ${a.y}V${b.y + ROW / 2}C${a.x} ${b.y} ${a.x} ${b.y} ${b.x} ${b.y}`
+            : `M${a.x} ${a.y}C${b.x} ${a.y} ${b.x} ${a.y} ${b.x} ${a.y - ROW / 2}V${b.y}`
           return <path key={`${from.col}-${to.col}`} d={d} pathLength={1} />
         })}
         {view.commits.map((commit) => (

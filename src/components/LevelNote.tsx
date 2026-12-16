@@ -1,13 +1,20 @@
+import type { ShellId } from '../engine/types'
 import type { Level } from '../levels'
 import { strings } from '../strings'
 import { ConceptCard } from './ConceptCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { LearningPoint } from './LearningPoint'
+import { Marked } from './Marked'
 import { Stars } from './Stars'
 
 /** Mia's note, as the level opens: the ask, the idea behind it, and what counts as done. */
 type Props = {
   level: Level
+  /** Its number within its set. */
+  number: number
+  /** The player's shell, so the card can warn where it behaves differently. */
+  shell: ShellId
   title: string
   attempt?: number
   /** Which goals are met right now, in the level's order. Only while playing. */
@@ -19,18 +26,19 @@ type Props = {
   reading?: boolean
 }
 
-export function LevelNote({ level, title, attempt, met, passedStars, onClose, reading }: Props) {
+export function LevelNote({ number, level, shell, title, attempt, met, passedStars, onClose, reading }: Props) {
   const text = strings.note
   const passed = passedStars !== undefined
+  const notice = level.shellNotes?.[shell]?.notice
   const groups = [
     { heading: text.goals, rows: level.goals.map((goal, index) => ({ ...goal, done: !!met?.[index] })).filter((goal) => !goal.keep) },
     { heading: text.keep, rows: level.goals.map((goal, index) => ({ ...goal, done: !!met?.[index] })).filter((goal) => goal.keep) },
   ]
   return (
-    <Dialog label={text.label(level.id)} closeLabel={text.close} onClose={onClose} className="card level-note">
+    <Dialog label={text.label(number)} closeLabel={text.close} onClose={onClose} className="card level-note">
       {/* The same band as the homepage's "Where you left off" card. */}
       <p className="note-band">
-        <span>{text.band(level.id)}</span>
+        <span>{text.band(number)}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
         {!passed && attempt && <span>{text.attempt(attempt)}</span>}
       </p>
@@ -46,14 +54,15 @@ export function LevelNote({ level, title, attempt, met, passedStars, onClose, re
       <div className="from">
         <div className="bubble">
           <small>{text.from}</small>
-          <p>{level.note}</p>
+          <p><Marked text={level.note} /></p>
         </div>
       </div>
+      {notice && <LearningPoint text={notice} />}
       {/* Open when the level starts, since this is where the idea is first used; folded when read again mid-level. */}
       {level.concept && <ConceptCard id={level.concept} open={!reading} />}
       {level.learn && (
         <p className="learn">
-          {text.learn} <b>{level.learn}</b>
+          {text.learn} <b><Marked text={level.learn} /></b>
         </p>
       )}
       {groups.map(

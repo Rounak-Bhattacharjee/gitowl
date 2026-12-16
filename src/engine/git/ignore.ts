@@ -1,5 +1,6 @@
 // .gitignore, simplified: one file at the repository root, with names, folders, "*", "?" and comments.
 // Lines starting with "!" are skipped. A tracked file is never ignored: callers ask only about untracked paths.
+import { unreadable } from '../encoding'
 import type { Tree } from './model'
 
 type Rule = { pattern: RegExp; anchored: boolean; folderOnly: boolean }
@@ -19,7 +20,7 @@ function rule(line: string): Rule | undefined {
 
 /** Answers whether a path, relative to the root, is ignored: by its own name or by a folder it sits in. */
 export function ignorer(files: Tree): (path: string) => boolean {
-  const rules = (files.get('.gitignore') ?? '').split('\n').flatMap((line) => rule(line) ?? [])
+  const rules = (files.get('.gitignore') ?? '').split('\n').flatMap((line) => (unreadable(line) ? [] : (rule(line) ?? [])))
   return (path) => {
     const parts = path.split('/').filter(Boolean)
     return parts.some((name, at) => {

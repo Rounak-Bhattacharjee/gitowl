@@ -62,7 +62,7 @@ describe('level clear', () => {
 })
 
 describe('level note', () => {
-  const note = (passedStars?: number) => renderToStaticMarkup(<LevelNote level={levels[0]} title="Where am I?" attempt={2} passedStars={passedStars} onClose={noop} />)
+  const note = (passedStars?: number) => renderToStaticMarkup(<LevelNote number={1} shell="gitbash" level={levels[0]} title="Where am I?" attempt={2} passedStars={passedStars} onClose={noop} />)
 
   it('says a passed level is passed and offers to play it again', () => {
     expect(note(3)).toContain('Passed')
@@ -155,7 +155,7 @@ describe('the hint sheet and the goal sheet', () => {
 
   it('ticks the goals that are met in the note', () => {
     const level = levels[1]
-    const html = renderToStaticMarkup(<LevelNote level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
+    const html = renderToStaticMarkup(<LevelNote number={1} shell="gitbash" level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
     expect(html.match(/class="is-met"/g)).toHaveLength(1)
   })
 })

@@ -1,19 +1,20 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
-import { levels } from '../levels'
-import { exportProgress, fresh, minutesTaken, nextLevel, passedCount, record, tryParse, xpFor, type Progress } from '../progress'
+import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
+import { exportProgress, fresh, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { SetPicker } from './SetPicker'
 import { PixelIcon } from './PixelIcon'
 import { Stars } from './Stars'
 
 const text = strings.logbook
 
-type Props = { progress: Progress; setProgress: (change: (old: Progress) => Progress) => void; fromLevel?: number }
+type Props = { set: SetId; onSet: (set: SetId) => void; progress: Progress; setProgress: (change: (old: Progress) => Progress) => void; fromLevel?: number }
 
 /** Not a design value: how long the exported file's link stays alive for the browser to save it. */
 const FREE_FILE_AFTER_MS = 10_000
@@ -21,20 +22,22 @@ const FREE_FILE_AFTER_MS = 10_000
 /** Two failed checks, or two hints, is when a level earns its tip. */
 const needsTip = (failed: number, hints: number) => failed >= 2 || hints >= 2
 
-export function Logbook({ progress, setProgress, fromLevel }: Props) {
+export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const resetButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const next = nextLevel(progress, levels.map((level) => level.id))
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(next === undefined ? [] : [next]))
+  const shown = inSet(levels, set)
+  // Each set opens on the level to play next.
+  const nextIn = (list: readonly Level[]) => nextLevel(progress, list.map((level) => level.id))
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([nextIn(inSet(levels, 'rookie')), nextIn(inSet(levels, 'pro'))].filter((id) => id !== undefined)))
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState('')
-  const done = passedCount(progress)
-  const empty = !levels.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
+  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
     { label: text.xp, value: strings.home.count(progress.xp), tone: 'is-xp' },
     { label: text.streak, value: strings.home.count(progress.streak), tone: 'is-streak' },
-    { label: strings.home.path.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
+    { label: strings.home.path.done, value: text.doneValue(done, shown.length), tone: 'is-done' },
   ]
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -85,7 +88,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
   const reset = () => {
     setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell }))
     setAsking(false)
-    setOpen(new Set([1]))
+    setOpen(new Set([inSet(levels, 'rookie')[0].id, inSet(levels, 'pro')[0].id]))
     setMessage(text.resetDone)
     leaveLevel()
     queueMicrotask(() => heading.current?.focus({ preventScroll: true }))
@@ -101,7 +104,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
       <section className="lb-head" aria-labelledby="lb-title">
         <div className="path-head">
           <h1 id="lb-title" className="home-h2" ref={heading} tabIndex={-1}>{text.title}</h1>
-          <span className="set-tag">{text.set}</span>
+          <SetPicker set={set} onSet={onSet} records={progress.levels} />
         </div>
         <p className="home-lead">{text.lead}</p>
       </section>
@@ -120,7 +123,8 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
         <h2 id="lb-levels" className="sr-only">{text.levelsHeading}</h2>
         {empty && <p className="lb-empty">{text.empty}</p>}
         <ol aria-label={text.levelsLabel}>
-          {levels.map((level) => {
+          {shown.map((level) => {
+            const number = levelNumber(level)
             const saved = record(progress, level.id)
             const started = saved.started || saved.passed
             const state = saved.passed ? 'done' : started ? 'unfinished' : 'fresh'
@@ -128,12 +132,12 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
             const isOpen = open.has(level.id)
             const panel = `lb-panel-${level.id}`
             return (
-              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-level={level.id}>
+              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-level={number}>
                 <h3>
                   <button type="button" className="lb-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => toggle(level.id)}
-                    aria-label={text.cardLabel(level.id, shortTitle(level.title), status, saved.passed ? strings.home.ticket.starsLabel(saved.stars) : '')}>
+                    aria-label={text.cardLabel(number, shortTitle(level.title), status, saved.passed ? strings.home.ticket.starsLabel(saved.stars) : '')}>
                     <span className="lb-art" aria-hidden="true">
-                      <span className="lb-num">{level.id}</span>
+                      <span className="lb-num">{number}</span>
                       <PixelIcon level={level.id} />
                     </span>
                     <span className="lb-main">
@@ -182,7 +186,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
                     </div>
                   )}
                   <a className={state === 'done' ? 'sticker-btn' : 'sticker-btn is-primary'} href={`#/level/${level.id}`}>
-                    {text.openLevel(level.id, state)}
+                    {text.openLevel(number, state)}
                   </a>
                 </div>
               </li>
@@ -222,8 +226,9 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
 }
 
 /** The dark band before the footer: one button. The questions live in a card, so the page stays calm. */
-export function LogbookEnd({ progress }: { progress: Progress }) {
+export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }) {
   const t = text.testers
+  const shown = inSet(levels, set)
   // The answers live only on this page: closing the card keeps them, leaving the page drops them.
   const [open, setOpen] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
@@ -235,9 +240,9 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
   const device = deviceText(navigator.userAgent, shell, window.innerWidth, window.innerHeight)
   const report = buildReport(progress, { ...answers, device })
   // The card speaks about where this player is. The push question only makes sense once all levels are done.
-  const done = levels.filter((level) => record(progress, level.id).passed).length
-  const finished = done === levels.length
-  const stalled = finished ? undefined : stalledAt(progress)
+  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const finished = done === shown.length
+  const stalled = finished ? undefined : stalledAt(progress, shown)
   const title = t.title(stalled?.id)
   const answer = (change: Answers) => {
     setAnswers((old) => ({ ...old, ...change }))
@@ -273,14 +278,14 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
   const head: ReactNode[] = [
     t.reportTitle,
     <>{t.said.note}: {answers.note?.trim() || <span className="is-ghost">{t.yourWords}</span>}</>,
-    ...(stalled ? [`${t.said.stuck}: ${stalled.id}. ${shortTitle(stalled.title)}`] : []),
+    ...(stalled ? [`${t.said.stuck}: ${levelTag(stalled)}. ${shortTitle(stalled.title)}`] : []),
     `${t.said.device}: ${device}`,
     '',
   ]
-  const rows = levels.map((level) => {
+  const rows = shown.map((level) => {
     const saved = record(progress, level.id)
     const state = saved.passed ? 'done' : !saved.started ? 'todo' : saved.failedChecks ? 'stuck' : 'open'
-    return <><span className={`is-${state}`}>{t.runStates[state].padEnd(7)}</span>{level.id} {shortTitle(level.title)}</>
+    return <><span className={`is-${state}`}>{t.runStates[state].padEnd(7)}</span>{levelNumber(level)} {shortTitle(level.title)}</>
   })
   // No clipboard: unfold the text and select it, so one keyboard shortcut copies it.
   useEffect(() => {
@@ -302,7 +307,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           <figure className="real-term" aria-labelledby="lb-run-bar">
             <figcaption className="real-term-bar">
               <span id="lb-run-bar">{t.run}</span>
-              <span className="real-term-shell">{t.progress(done, levels.length)}</span>
+              <span className="real-term-shell">{t.progress(done, shown.length)}</span>
             </figcaption>
             <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'} tabIndex={0} aria-label={t.reportTitle}>
               {[...head, ...rows].map((line, index) => (
@@ -340,11 +345,11 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           <ul>
             {stalled && (
               <li>
-                <b>{t.said.stuck} {stalled.id}: {shortTitle(stalled.title)}</b>
+                <b>{t.said.stuck} {levelNumber(stalled)}: {shortTitle(stalled.title)}</b>
                 <span>{text.counts(record(progress, stalled.id).failedChecks, record(progress, stalled.id).hintsUsed)}</span>
               </li>
             )}
-            <li><b>{t.progress(done, levels.length)}</b></li>
+            <li><b>{t.progress(done, shown.length)}</b></li>
             <li><b>{device}</b></li>
           </ul>
         <details ref={added} className="lb-added">

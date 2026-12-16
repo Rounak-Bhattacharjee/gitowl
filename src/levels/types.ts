@@ -28,6 +28,13 @@ export type Pill = { label: string; goals: readonly number[] }
 
 export const onePerGoal = (labels: readonly string[]): readonly Pill[] => labels.map((label, index) => ({ label, goals: [index] }))
 
+/** Where one shell behaves differently: said as the level opens, the moment it bites, and in the debrief. */
+export type ShellNote = {
+  notice?: string
+  debrief?: string
+  lesson?: { text: string; after: (state: ShellState, command: string) => boolean }
+}
+
 export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
 
 export type Level = {
@@ -62,6 +69,8 @@ export type Level = {
    * `last`: the last command that was more than looking around, so a hint can follow what the player is trying.
    */
   step: (state: ShellState, last?: string) => Step
+  /** Where a shell differs: said when the level opens, and again after it is solved. */
+  shellNotes?: Partial<Record<ShellId, ShellNote>>
   /** A new idea this level introduces: a short card opens with the level. */
   concept?: ConceptId
   /** "Do it for real" steps on the player's own machine. */

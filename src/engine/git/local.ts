@@ -192,12 +192,19 @@ export const diff: RepoCommand = (context) => {
   if (failure) return failure
   const { head, work } = inspect(context)
   const { repo } = context
-  let before = flags.has('staged') ? head : repo.index
-  let after = flags.has('staged') ? repo.index : copy(repo.index, work, repo.index.keys())
-  const typed = [...operands, ...afterDashes]
+  // "git diff main origin/main" or "git diff main..origin/main": two commits instead of your folder.
+  let [files, pair] = [operands, undefined as (string | undefined)[] | undefined]
+  const commitOf = (rev: string) => resolveRev(context.git, repo, rev)
+  const range = /^([^.]*(?:\.[^.]+)*)\.\.(?!\.)(.*)$/.exec(operands[0] ?? '')
+  if (range && commitOf(range[1] || 'HEAD') && commitOf(range[2] || 'HEAD')) [pair, files] = [[commitOf(range[1] || 'HEAD'), commitOf(range[2] || 'HEAD')], operands.slice(1)]
+  else if (operands.length > 1 && commitOf(operands[0]) && commitOf(operands[1])) [pair, files] = [[commitOf(operands[0]), commitOf(operands[1])], operands.slice(2)]
+  if (pair && flags.has('staged')) return error(strings.simulator.diffRevision)
+  let before = pair ? treeOf(context.git, pair[0]) : flags.has('staged') ? head : repo.index
+  let after = pair ? treeOf(context.git, pair[1]) : flags.has('staged') ? repo.index : copy(repo.index, work, repo.index.keys())
+  const typed = [...files, ...afterDashes]
   if (typed.length) {
-    const known = paths(head, repo.index, work)
-    for (const word of operands) {
+    const known = paths(head, repo.index, work, before, after)
+    for (const word of files) {
       const spec = pathspec(context, word)
       if ('failure' in spec) return spec.failure
       if (known.some((path) => matches(spec, path)) || context.fs.has(joinPath(context.root, spec.inside))) continue
