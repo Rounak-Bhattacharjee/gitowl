@@ -167,6 +167,30 @@ test.describe('on a phone, 375 px wide', () => {
     await expect(page).toHaveURL(/#\/level\/2/)
   })
 
+  test('a sheet opened while the one before is still leaving stays open', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/level/1')
+    await page.reload()
+    // Open the picture at the very moment Mia's note steps back through history, a gap too short to hit by timing.
+    await page.evaluate(() => {
+      const back = history.back.bind(history)
+      history.back = () => {
+        history.back = back
+        back()
+        document.querySelector<HTMLButtonElement>('button.goal-picture')!.click()
+      }
+    })
+    const landed = page.evaluate(() => new Promise((done) => addEventListener('popstate', () => setTimeout(done, 100), { once: true })))
+    await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click()
+    await landed
+    const close = page.getByRole('button', { name: 'Close the picture' })
+    await expect(close).toBeVisible()
+    // The back button still closes the sheet and stays on the level.
+    await page.goBack()
+    await expect(close).toBeHidden()
+    await expect(page).toHaveURL(/#\/level\/1/)
+  })
+
   test('Check it shows once the last goal is met, and the picture sheet hands focus back', async ({ page }) => {
     await seed(page)
     await openLevel(page, 1)
