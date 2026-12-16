@@ -302,7 +302,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           <figure className="real-term" aria-labelledby="lb-run-bar">
             <figcaption className="real-term-bar">
               <span id="lb-run-bar">{t.run}</span>
-              <span className="real-term-shell">{t.progress(done)}</span>
+              <span className="real-term-shell">{t.progress(done, levels.length)}</span>
             </figcaption>
             <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'} tabIndex={0} aria-label={t.reportTitle}>
               {[...head, ...rows].map((line, index) => (
@@ -344,7 +344,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
                 <span>{text.counts(record(progress, stalled.id).failedChecks, record(progress, stalled.id).hintsUsed)}</span>
               </li>
             )}
-            <li><b>{t.progress(done)}</b></li>
+            <li><b>{t.progress(done, levels.length)}</b></li>
             <li><b>{device}</b></li>
           </ul>
         <details ref={added} className="lb-added">

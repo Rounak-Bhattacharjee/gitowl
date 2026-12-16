@@ -6,8 +6,6 @@ import { levels, type Level } from './levels'
 import { record, type Progress } from './progress'
 import { strings } from './strings'
 
-export const TOTAL_LEVELS = 8
-
 export type CardStatus = 'done' | 'next' | 'progress' | 'fresh' | 'locked'
 
 export type LevelCard = {

@@ -1,6 +1,6 @@
 import type { ShellId } from '../engine/types'
 import { levelCards } from '../home'
-import { levels } from '../levels'
+import { levels, inSet } from '../levels'
 import { nextLevel, passedCount, record, type Progress, type Theme } from '../progress'
 import { strings } from '../strings'
 import { SiteFooter } from './SiteFooter'
@@ -53,6 +53,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
   const freshStart = !record(progress, playLevel).started
   const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playLevel, freshStart)
   const done = passedCount(progress)
+  const rookie = inSet(levels, 'rookie')
   const cards = levelCards(progress, next)
   // A player who has started anything sees where they left off; a first visit sees the sample.
   const returning = next !== undefined && Object.values(progress.levels).some((level) => level.started)
@@ -131,7 +132,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
                 </div>
                 <div className="stat-cell is-done">
                   <dt>{text.path.done}</dt>
-                  <dd>{text.path.doneValue(done)}</dd>
+                  <dd>{text.path.doneValue(rookie.filter((level) => record(progress, level.id).passed).length, rookie.length)}</dd>
                 </div>
               </dl>
               <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onStart(playLevel)}>

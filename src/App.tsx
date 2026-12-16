@@ -24,7 +24,7 @@ import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
-import { hintsOf, levels } from './levels'
+import { hintsOf, inSet, isLastInSet, levels, numberIn } from './levels'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
@@ -292,7 +292,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const openGoal = level.goals.find((goal, at) => !goal.keep && !stage.goals[at])?.text
   const view = repoView(stage.session.shell)
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
-  const isLast = index === levels.length - 1
+  const isLast = isLastInSet(levels, level)
   const hintShowing = hintOpen && stage.hintsShown > 0
   const lit = hintShowing ? hintFocus(stage) : []
   // While a hint is open the picture follows it: from the folder to the staging area, say, once the player has stepped in.
@@ -484,7 +484,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           backHref="#/"
           title={
             <h1 className="phone-title">
-              <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(level.id)}`} onClick={(event) => openLevels(event.currentTarget)}>
+              <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(numberIn(levels, level), inSet(levels, level.set).length)}`} onClick={(event) => openLevels(event.currentTarget)}>
                 <span>{strings.phone.level(level.id)}</span>
                 <Icon name="down" />
               </button>

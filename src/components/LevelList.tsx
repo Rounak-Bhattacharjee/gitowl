@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import type { Level } from '../levels'
+import { inSet, numberIn, type Level } from '../levels'
 import type { LevelRecord } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
@@ -47,8 +47,8 @@ export function LevelSteps({ levels, current, records, onPick, onOpen }: Props &
           )
         })}
       </ol>
-      <button type="button" className="steps-all hit" aria-haspopup="dialog" aria-label={text.open(levels[current].id)} onClick={(event) => onOpen(event.currentTarget)}>
-        <span>{text.button(levels[current].id)}</span>
+      <button type="button" className="steps-all hit" aria-haspopup="dialog" aria-label={text.open(numberIn(levels, levels[current]), inSet(levels, levels[current].set).length)} onClick={(event) => onOpen(event.currentTarget)}>
+        <span>{text.button(numberIn(levels, levels[current]), inSet(levels, levels[current].set).length)}</span>
         <Icon name="down" />
       </button>
     </nav>
@@ -59,6 +59,7 @@ export function LevelSteps({ levels, current, records, onPick, onOpen }: Props &
 export function LevelList({ levels, current, records, onPick, onClose }: Props & { onPick: (index: number) => void; onClose: () => void }) {
   const text = strings.levelList
   const chapters = [...new Set(levels.map((level) => level.chapter))]
+  const set = inSet(levels, levels[current].set)
   const passedIn = (list: readonly Level[]) => list.filter((level) => records[level.id]?.passed).length
   return (
     <Dialog label={text.title} closeLabel={text.close} onClose={onClose} className="card level-list">
@@ -93,8 +94,8 @@ export function LevelList({ levels, current, records, onPick, onClose }: Props &
         )
       })}
       <p className="level-total">
-        <span>{text.done(passedIn(levels))}</span>
-        <progress max={levels.length} value={passedIn(levels)} aria-hidden="true" />
+        <span>{text.done(passedIn(set), set.length)}</span>
+        <progress max={set.length} value={passedIn(set)} aria-hidden="true" />
       </p>
     </Dialog>
   )

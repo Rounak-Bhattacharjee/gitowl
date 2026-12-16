@@ -1,5 +1,6 @@
 import type { ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
+import type { SetId } from './sets'
 
 /** A hint's words, and the commands it shows. Tests type these commands to prove each hint works. */
 export type Hint = { text: string; commands?: readonly string[] }
@@ -31,6 +32,7 @@ export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
 
 export type Level = {
   id: number
+  set: SetId
   chapter: number
   title: string
   /** The report shown before the level: two sentences, about 25 words at most. */
