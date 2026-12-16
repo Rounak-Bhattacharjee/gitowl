@@ -1,18 +1,45 @@
 // Level 5: the AI assistant drafted a pricing page. Commit it on a new branch and leave main alone.
 import { findRepo, treeOf } from '../engine/git/model'
+import type { ShellState } from '../engine/shell'
 import { strings } from '../strings'
-import { build, repoAt, subjects } from './setup'
+import { build, fileAt, repoAt, subjects } from './setup'
+import { done, inProject, lost } from './step'
 import { FIRST, history, MENU, SITE, siteFiles } from './story'
-import { onePerGoal, type Level } from './types'
+import { onePerGoal, type Level, type Step } from './types'
 
 const text = strings.levels.l5
 const ROOT = SITE
 export const PRICING = '<h1>Pricing</h1>\n<p>Bread box: 12 a week.</p>\n'
 const MAIN = [MENU, FIRST].join('\n')
 
-const onBranch = (state: Parameters<NonNullable<Level['nudge']>>[0]) => {
+const onBranch = (state: ShellState) => {
   const head = findRepo(state.fs, ROOT)?.repo.head
   return head && 'branch' in head ? head.branch : undefined
+}
+
+function sideBranch(state: ShellState): Step {
+  const t = text.step
+  const [saved, kept] = l5.goals.map((goal) => goal.check(state))
+  const repo = repoAt(state, ROOT)
+  if (!repo) return lost(t.repoGone)
+  if (!kept) return lost(t.broken)
+  if (saved) return done(t.done)
+  const staged = repo.index.get('pricing.html') === PRICING
+  if (!staged && fileAt(state, `${ROOT}/pricing.html`) !== PRICING) return lost(t.draftGone)
+
+  const branch = onBranch(state)
+  const away = !branch || branch === 'main'
+  const other = [...repo.branches.keys()].find((name) => name !== 'main')
+  const commands = [
+    ...(away ? [other ? `git switch ${other}` : 'git switch -c pricing'] : []),
+    ...(staged ? [] : ['git add pricing.html']),
+    'git commit -m "Add pricing page"',
+  ]
+  const step = (say: string, how: string, focus: string[]): Step => ({ say, how, then: t.then, commands, focus })
+  if (away && other) return step(t.haveBranch(other), t.switchHow, [`branch:${other}`])
+  if (away) return step(t.onMain, t.onMainHow, ['branch:main'])
+  if (staged) return step(t.staged(branch), t.stagedHow, ['zone:staging', 'zone:commits'])
+  return step(t.onBranch(branch), t.onBranchHow, ['zone:working', 'zone:staging'])
 }
 
 export const l5: Level = {
@@ -52,19 +79,7 @@ export const l5: Level = {
       },
     },
   ],
-  hints: () => [
-    { text: text.hints[0], commands: ['git status', 'git branch'] },
-    { text: text.hints[1], commands: ['git switch -c pricing'] },
-    { text: text.hints[2], commands: ['git switch -c pricing', 'git add pricing.html', 'git commit -m "Add pricing page"'] },
-  ],
-  nudge: (state) => {
-    const [saved, kept] = l5.goals.map((goal) => goal.check(state))
-    if (!kept) return text.nudges.broken
-    if (saved) return text.nudges.done
-    const branch = onBranch(state)
-    return branch === 'main' || !branch ? text.nudges.onMain : text.nudges.onBranch(branch)
-  },
-  focus: (state) => (onBranch(state) === 'main' ? 'branch:main' : 'zone:working'),
+  step: (state) => inProject(state, sideBranch(state)),
   chips: () => ['git status', 'git branch', 'git switch -c ', 'git add ', 'git commit -m ""', 'git log --oneline --all'],
   realWorld: () => text.realWorld,
 }

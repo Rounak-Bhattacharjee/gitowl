@@ -21,7 +21,7 @@ describe('next words', () => {
       it(`level ${level.id} can be solved by tapping in ${shell}`, () => {
         let session = createSession(level.start(shell, true))
         const typed: string[] = []
-        for (const command of level.hints(shell)[2].commands ?? []) {
+        for (const command of level.step(session.shell).commands ?? []) {
           let line = ''
           for (const token of command.match(/"[^"]*"|\S+/g)!) {
             const words = nextWords(session.shell, line, level.chips(shell))

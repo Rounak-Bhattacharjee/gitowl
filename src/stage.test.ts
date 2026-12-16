@@ -14,7 +14,7 @@ describe('stage, played the way the screen plays it', () => {
       it(`L${lvl.id} (${shell}): hint 3 solves it, Check it clears it, reset brings back the start`, () => {
         const start = createStage(lvl, shell)
         expect(check(start).checked).toBe('open')
-        const solved = type(start, ...(lvl.hints(shell)[2].commands ?? []))
+        const solved = type(start, ...(lvl.step(start.session.shell).commands ?? []))
         expect(solved.goals.every(Boolean)).toBe(true)
         expect(check(solved).checked).toBe('clear')
         const again = reset(showHint(solved))
@@ -181,7 +181,7 @@ describe('visual panel', () => {
       ['main', true, { col: 4, row: 0 }],
       ['pricing', false, { col: 2, row: 1 }],
     ])
-    const fixed = repo(type(start, ...(level(6).hints('gitbash')[2].commands ?? [])))
+    const fixed = repo(type(start, ...(level(6).step(level(6).start('gitbash')).commands ?? [])))
     expect(fixed.commits.map((commit) => [commit.col, commit.row])).toEqual([[0, 0], [1, 0], [2, 2], [3, 1], [4, 1]])
     expect(fixed.edges).toContainEqual({ from: { col: 1, row: 0 }, to: { col: 3, row: 1 } })
     expect(fixed.lanes.map((lane) => [lane.branch, lane.tip])).toEqual([
@@ -194,12 +194,12 @@ describe('visual panel', () => {
 
   it('lights a spot in the picture once a hint is shown', () => {
     const l1 = createStage(level(1), 'gitbash')
-    expect(hintFocus(l1)).toBeUndefined()
-    expect(hintFocus(showHint(l1))).toBe('/Users/you/projects')
-    expect(hintFocus(showHint(type(l1, 'cd projects/studio-site')))).toBe('/Users/you/projects/juniper-bakery')
-    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toBe('zone:working')
-    expect(hintFocus(showHint(type(createStage(level(4), 'gitbash'), 'git add .')))).toBe('zone:staging')
-    for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash')))).toBeTruthy()
+    expect(hintFocus(l1)).toEqual([])
+    expect(hintFocus(showHint(l1))).toEqual(['/Users/you/projects'])
+    expect(hintFocus(showHint(type(l1, 'cd projects/studio-site')))).toEqual(['/Users/you/projects/juniper-bakery'])
+    expect(hintFocus(showHint(createStage(level(4), 'gitbash')))).toContain('zone:working')
+    expect(hintFocus(showHint(type(createStage(level(4), 'gitbash'), 'git add .')))).toContain('zone:staging')
+    for (const lvl of levels) expect(hintFocus(showHint(createStage(lvl, 'gitbash'))).length).toBeGreaterThan(0)
   })
 })
 

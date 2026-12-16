@@ -25,6 +25,8 @@ export type Stage = {
   clearedHints?: number
   /** The last command run, shortened to its name: "git add". Unset until something runs. */
   ran?: string
+  /** The last command that was more than looking around, for the hints. Kept in memory only, never saved. */
+  typed?: string
   /** Plain sentences about what the last command changed. */
   changed: string[]
   /** What the last command printed, for the screen-reader live region. */
@@ -54,7 +56,8 @@ export function run(stage: Stage, nudges = false): Stage {
   // Yellow lines in the terminal teach. A command that is not one gets the one it probably meant; two errors in a row, then every second one, get what to do next.
   const failed = session.misses > stage.session.misses
   const meant = nudges && failed ? suggest(stage.session.input) : undefined
-  const nudge = nudges && !meant && session.misses >= 2 && session.misses % 2 === 0 ? stage.level.nudge?.(session.shell) : undefined
+  const typed = /^\s*(ls|dir|pwd|cd|clear|cls)?(\s|$)/i.test(stage.session.input) ? stage.typed : stage.session.input
+  const nudge = nudges && !meant && session.misses >= 2 && session.misses % 2 === 0 ? stage.level.step(session.shell, typed).say : undefined
   const said = meant ? strings.simulator.tryThis(meant.command, meant.does) : nudge && `${strings.simulator.stuck} ${nudge}`
   if (said) session = { ...session, scrollback: [...session.scrollback, [['nudge', said]]] }
   const echoed = promptLines(stage.session, stage.session.input).length
@@ -64,6 +67,7 @@ export function run(stage: Stage, nudges = false): Stage {
     ...stage,
     session,
     ran: commandName(stage.session.input) ?? stage.ran,
+    typed,
     goals,
     // Every goal met: hints from here on are free, even before Check it. Undoing a goal makes them count again.
     clearedHints: goals.every(Boolean) ? (stage.clearedHints ?? stage.hintsShown) : undefined,
@@ -74,8 +78,24 @@ export function run(stage: Stage, nudges = false): Stage {
   }
 }
 
-/** What hint 1 lights up in the picture: a path, a zone ("zone:staging") or a branch ("branch:main"). Only while a hint is shown. */
-export const hintFocus = (stage: Stage) => (stage.hintsShown ? stage.level.focus?.(stage.session.shell) : undefined)
+/** The hints and highlights for where the player stands. */
+export const stepFor = (stage: Stage) => stage.level.step(stage.session.shell, stage.typed)
+
+/**
+ * What the hint lights up in the picture: paths, zones ("zone:staging") or branches ("branch:main"). Only while a hint is shown.
+ * A file that is not there yet lights the folder it belongs in.
+ */
+export function hintFocus(stage: Stage): string[] {
+  if (!stage.hintsShown) return []
+  const { fs } = stage.session.shell
+  const places = (stepFor(stage).focus ?? []).map((target) => {
+    if (!target.startsWith('/')) return target
+    let path = target
+    while (path !== '/' && !fs.has(path)) path = path.slice(0, path.lastIndexOf('/')) || '/'
+    return path
+  })
+  return [...new Set(places)]
+}
 
 export const setSession = (stage: Stage, session: Session): Stage => ({ ...stage, session })
 

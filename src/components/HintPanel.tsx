@@ -12,10 +12,8 @@ function withCode(text: string): ReactNode {
 type Props = {
   hints: readonly Hint[]
   shown: number
-  /** Replaces hint 1's text with words about where the player stands right now. */
-  nudge?: string
   showSetup?: boolean
-  /** Every goal is met: the old hints no longer apply, so only the nudge ("press Check it") shows. */
+  /** Every goal is met: only hint 1 ("press Check it") shows. */
   done?: boolean
   onNext: () => void
   onClose: () => void
@@ -26,7 +24,7 @@ type Props = {
 }
 
 /** The newest hint (or an earlier one on request), inside the terminal, just above the command line. */
-export function HintPanel({ hints, shown, nudge, showSetup, done, onNext, onClose, onPicture, sheet }: Props) {
+export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPicture, sheet }: Props) {
   const text = strings.hints
   // An earlier hint the player went back to; otherwise the newest one.
   const [back, setBack] = useState<number>()
@@ -45,8 +43,8 @@ export function HintPanel({ hints, shown, nudge, showSetup, done, onNext, onClos
       <section className="hint-sheet" aria-label={text.label}>
         <h2>{text.count(at)}</h2>
         <div aria-live="polite">
-          <p>{withCode(at === 1 && nudge ? nudge : hint.text)}</p>
-          {at === hints.length && !done && hint.commands && <pre>{hint.commands.join('\n')}</pre>}
+          <p>{withCode(hint.text)}</p>
+          {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
           {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
           {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
         </div>
@@ -80,11 +78,11 @@ export function HintPanel({ hints, shown, nudge, showSetup, done, onNext, onClos
         </button>
       </div>
       <div className="tip-body" aria-live="polite">
-        <p>{at === 1 && nudge ? nudge : hint.text}</p>
+        <p>{hint.text}</p>
         {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
         {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
-        {at === hints.length && !done && hint.commands && <pre>{hint.commands.join('\n')}</pre>}
+        {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
       </div>
       {!done && (
         <div className="tip-foot">

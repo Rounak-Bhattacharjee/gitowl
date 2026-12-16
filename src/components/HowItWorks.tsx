@@ -1,3 +1,4 @@
+import { hintsOf } from '../levels'
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { profiles } from '../engine/profiles'
 import { promptLines, type Session } from '../engine/session'
@@ -102,10 +103,10 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
     const view = repoView(sampleSession(l6, shell, ['git branch newsletter', 'git reset --hard HEAD~2']).shell)
     return view.kind === 'repo' ? view : undefined
   }, [shell])
-  const hint = l6.hints(shell)[1]
+  const hint = hintsOf(l6.step(l6.start(shell)))[1]
   const items: Item[] = [
     { id: 'mistype', picture: 'key', tone: 1, level: l4, demo: <MiniTerm session={typo} lines={typo.scrollback} /> },
-    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm session={broken} lines={broken.scrollback.slice(-1)} note={strings.levels.l6.nudges.lost} /> },
+    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm session={broken} lines={broken.scrollback.slice(-1)} note={strings.levels.l6.step.lost} /> },
     { id: 'see', picture: 'graph', tone: 2, level: l6, demo: <div className="how-graph">{graph && <Graph view={graph} label={repoSummary(graph)} />}</div> },
     {
       id: 'stuck',

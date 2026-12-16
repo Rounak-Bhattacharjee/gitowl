@@ -4,6 +4,16 @@ import type { ShellId } from '../engine/types'
 /** A hint's words, and the commands it shows. Tests type these commands to prove each hint works. */
 export type Hint = { text: string; commands?: readonly string[] }
 
+/**
+ * Where the player stands. `say` is hint 1: what is wrong or next. `how` is hint 2: the command and its shape.
+ * `then` and `commands` are hint 3: only what is left to type, from the folder the player is in.
+ * No commands means nothing left to do, or something a terminal cannot undo.
+ * `focus` is what lights up in the picture: absolute paths, "zone:working|staging|commits", or "branch:<name>".
+ */
+export type Step = { say: string; how: string; then: string; commands?: readonly string[]; focus?: readonly string[] }
+
+export const hintsOf = (step: Step): readonly [Hint, Hint, Hint] => [{ text: step.say }, { text: step.how }, { text: step.then, commands: step.commands }]
+
 /** One goal. The check looks only at the files and repositories, never at what was typed. */
 export type Goal = {
   text: string
@@ -41,16 +51,15 @@ export type Level = {
   note: string
   /** The takeaway in the note, for levels without a concept card. */
   learn?: string
-  /** Nudge, command family, full answer. */
-  hints: (shell: ShellId) => readonly [Hint, Hint, Hint]
   /** Tap-to-insert commands. */
   chips: (shell: ShellId) => readonly string[]
   /** First line in the terminal: what to try first. */
   welcome: string
-  /** What hint 1 lights up in the picture: an absolute path, "zone:working|staging|commits", or "branch:<name>". */
-  focus?: (state: ShellState) => string | undefined
-  /** Hint 1 in words that fit where the player stands right now. Falls back to the first hint's text. */
-  nudge?: (state: ShellState) => string
+  /**
+   * The three hints and what they light, for where the player stands right now.
+   * `last`: the last command that was more than looking around, so a hint can follow what the player is trying.
+   */
+  step: (state: ShellState, last?: string) => Step
   /** A new idea this level introduces: a short card opens with the level. */
   concept?: ConceptId
   /** "Do it for real" steps on the player's own machine. */

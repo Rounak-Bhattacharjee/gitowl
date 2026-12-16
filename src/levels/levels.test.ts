@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gitCommands } from '../engine/git'
 import { execute, lineText, type ShellState } from '../engine/shell'
 import type { ShellId } from '../engine/types'
-import { goalStatus, isSolved, levels, type Level } from '.'
+import { goalStatus, hintsOf, isSolved, levels, type Level } from '.'
 import { TEAM_URLS } from './story'
 
 const GH = TEAM_URLS.github
@@ -25,6 +25,7 @@ function play(state: ShellState, lines: readonly string[]) {
 
 const level = (id: number) => levels.find((each) => each.id === id)!
 const after = (level: Level, shell: ShellId, lines: readonly string[]) => play(level.start(shell), lines)
+const hints = (level: Level, state: ShellState) => hintsOf(level.step(state))
 
 /** Solving routes per level. More than one per level, so the checks judge the result, not the commands. */
 const routes: Record<number, (shell: ShellId) => string[][]> = {
@@ -159,6 +160,48 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
   ],
 }
 
+/** More ways testers go off course, on top of the wrong routes above. */
+const mistakes: Record<number, (shell: ShellId) => string[][]> = {
+  1: () => [['ls', 'cd projects', 'cd old-portfolio'], ['cd Downloads'], ['rm projects/juniper-bakery/docs/brief.md'], ['mv projects/juniper-bakery/docs/brief.md Desktop']],
+  2: (shell) => {
+    const blank = shell === 'powershell' ? 'ni' : 'touch'
+    return [
+      ['mv ideas.txt notes', 'cat notes'],
+      ['mv ideas.txt note', 'mkdir notes'],
+      ['mv brief.md notes'],
+      [`${blank} notes`],
+      ['mv brief-v2.md brief-final.md', 'mkdir notes'],
+      ['mv brief-v2.md notes'],
+      ['rm ideas.txt'],
+      ['mkdir notes', 'cd notes', `${blank} todo.md`],
+      ['mkdir notes', 'cat ideas.txt > notes/ideas.txt'],
+      ['mkdir notes', 'mv ideas.txt notes/thoughts.txt'],
+      ['mkdir notes', 'echo "buy milk" > notes/todo.md'],
+      ['cd ..', 'cd studio-site'],
+      ['cd ~'],
+    ]
+  },
+  3: () => [['cd projects', 'git init'], ['cd projects/juniper-bakery/notes', 'git init'], ['cd projects/juniper-bakery', 'git init', 'git add index.html'], ['rm projects/juniper-bakery/menu.js']],
+  4: () => [['git add menu.js'], ['git add index.html'], ['cd notes'], ['cd ~'], ['git restore index.html']],
+  5: () => [['git branch pricing'], ['git switch -c draft'], ['git add pricing.html'], ['rm pricing.html'], ['cd ~']],
+  6: () => [
+    ['git reset --hard HEAD~1'],
+    ['git branch newsletter', 'git reset --hard HEAD~3'],
+    ['git branch newsletter', 'git reset --hard HEAD~1'],
+    ['git switch -c signup', 'cd notes'],
+    ['git branch signup', 'git reset HEAD~2'],
+    ['git branch signup', 'git reset --soft HEAD~2'],
+  ],
+  7: () => [['git switch main'], ['git switch newsletter'], ['git branch -d pricing'], ['cd ~']],
+  8: (shell) => [
+    ['git remote add origin https://github.com/juniper-studio/oops.git'],
+    ['git remote add origin https://gitlab.com/juniper-studio/oops.git'],
+    ['glab auth login'],
+    ['gh auth login', `git remote add team ${GL}`],
+    shell === 'powershell' ? ['cd ..'] : ['cd ~'],
+  ],
+}
+
 describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
   it('has the text the screen needs', () => {
     expect(lvl.report.split(/[.!?](\s|$)/).filter((part) => part?.trim()).length).toBeLessThanOrEqual(2)
@@ -166,7 +209,7 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
     expect(lvl.debrief).not.toBe('')
     expect(lvl.goals.length).toBeGreaterThan(0)
     for (const shell of SHELLS) {
-      expect(lvl.hints(shell)).toHaveLength(3)
+      for (const hint of hints(lvl, lvl.start(shell))) expect(hint.text.length).toBeGreaterThan(20)
       expect(lvl.chips(shell).length).toBeGreaterThan(0)
       expect(lvl.realWorld(shell).length).toBeGreaterThan(0)
     }
@@ -193,28 +236,57 @@ describe.each(levels.map((each) => [each.id, each] as const))('level %i', (id, l
       expect(goalStatus(lvl, after(lvl, shell, lines).state)).toEqual(goals)
     })
 
-    it('hints 1 and 2 run cleanly in order without giving the level away', () => {
-      const [first, second] = lvl.hints(shell)
-      const { state, errors } = after(lvl, shell, [...(first.commands ?? []), ...(second.commands ?? [])])
-      expect(errors).toEqual([])
-      expect(isSolved(lvl, state)).toBe(false)
+    /** From any state, hint 3 finishes the level; where it lists nothing, the level is over or only Reset level helps. */
+    function check(state: ShellState, from: string) {
+      const step = lvl.step(state)
+      if (!step.commands) {
+        expect(step.say, from).toMatch(isSolved(lvl, state) ? /Check it/ : /Reset level/)
+        return
+      }
+      const end = play(state, step.commands)
+      expect(end.errors, `${from} => ${step.commands.join(' ; ')}`).toEqual([])
+      expect(goalStatus(lvl, end.state), `${from} => ${step.commands.join(' ; ')}`).toEqual(lvl.goals.map(() => true))
+    }
+
+    const paths = [...routes[id](shell), ...wrong[id](shell).map(({ lines }) => lines), ...mistakes[id](shell)]
+
+    it('hint 3 finishes the level after every command of every route, right or wrong', () => {
+      for (const lines of paths) {
+        let state = lvl.start(shell)
+        check(state, 'start')
+        lines.forEach((line, at) => {
+          state = play(state, [line]).state
+          check(state, lines.slice(0, at + 1).join(' ; '))
+        })
+      }
     })
 
-    it('hint 1 fits where the player stands: at the start, after each wrong route, and once solved', () => {
-      const nudge = lvl.nudge
-      if (!nudge) throw new Error('every level has a state-aware hint 1')
-      const states = [lvl.start(shell), ...wrong[id](shell).map(({ lines }) => after(lvl, shell, lines).state), after(lvl, shell, routes[id](shell)[0]).state]
-      const said = states.map((state) => nudge(state))
-      for (const text of said) expect(text.length).toBeGreaterThan(20)
-      // A wrong route never gets the same words as a fresh start: the hint has noticed something.
-      expect(new Set(said).size).toBeGreaterThan(1)
+    it('hint 1 notices what has changed', () => {
+      const states = [lvl.start(shell), ...paths.map((lines) => after(lvl, shell, lines).state)]
+      expect(new Set(states.map((state) => lvl.step(state).say)).size).toBeGreaterThan(1)
     })
+  })
+})
 
-    it('hint 3 solves the level from the start', () => {
-      const { state, errors } = after(lvl, shell, lvl.hints(shell)[2].commands ?? [])
-      expect(errors).toEqual([])
-      expect(isSolved(lvl, state)).toBe(true)
-    })
+describe('L2 hints follow what the player is trying', () => {
+  const start = () => level(2).start('gitbash')
+
+  it('talks about ideas.txt after an mv, even with earlier goals open', () => {
+    const { state } = play(start(), ['mkdir notes'])
+    expect(level(2).step(state).say).toContain('README.md')
+    expect(level(2).step(state, 'mv ideas.txt note').say).toContain('ideas.txt')
+  })
+
+  it('says how to undo an mv that renamed ideas.txt to notes', () => {
+    const { state } = play(start(), ['mv ideas.txt notes'])
+    const step = level(2).step(state, 'mv ideas.txt notes')
+    expect(step.say).toContain('really ideas.txt')
+    expect(step.commands?.slice(0, 2)).toEqual(['mv notes ideas.txt', 'mkdir notes'])
+  })
+
+  it('lists only what is left', () => {
+    const { state } = play(start(), ['mkdir notes', 'echo "Notes" > notes/README.md', 'rm brief.md'])
+    expect(level(2).step(state).commands).toEqual(['touch notes/todo.md', 'mv ideas.txt notes/ideas.txt'])
   })
 })
 
@@ -222,7 +294,7 @@ describe('levels that start in the home folder', () => {
   it.each([1, 3])('L%i: hint 3 still solves it after the player has wandered into another folder', (id) => {
     for (const shell of ['gitbash', 'powershell', 'zsh'] as const) {
       const lvl = level(id)
-      const { state, errors } = after(lvl, shell, ['cd projects', ...(lvl.hints(shell)[2].commands ?? [])])
+      const { state, errors } = after(lvl, shell, ['cd projects', ...(lvl.step(lvl.start(shell)).commands ?? [])])
       expect(errors).toEqual([])
       expect(lvl.goals.every((goal) => goal.check(state))).toBe(true)
     }
@@ -233,9 +305,8 @@ describe('L8 sign-in', () => {
   it('starts signed out when setup was skipped: the push fails with the real auth error and the hint points back', () => {
     const { state, errors } = after(level(8), 'gitbash', [`git remote add origin ${GH}`, 'git push -u origin newsletter'])
     expect(errors.join(' ')).toContain(`fatal: Authentication failed for '${GH}/'`)
-    expect(level(8).nudge!(state)).toContain('gh auth login')
-    expect(level(8).nudge!(state)).toContain('Get ready for GitHub')
-    expect(level(8).hints('gitbash')[1].text).toContain('gh auth login')
+    expect(level(8).step(level(8).start('gitbash')).say).toContain('Get ready for GitHub')
+    expect(level(8).step(state).say).toContain('gh auth login')
   })
 
   it('starts signed in to GitHub when setup was done', () => {
@@ -246,7 +317,7 @@ describe('L8 sign-in', () => {
 
   it('points GitLab players to glab', () => {
     const { state } = after(level(8), 'gitbash', ['gh auth login', `git remote add origin ${GL}`, 'git push -u origin newsletter'])
-    expect(level(8).nudge!(state)).toContain('glab auth login')
+    expect(level(8).step(state).say).toContain('glab auth login')
   })
 
   it('rejects a placeholder address copied from a guide', () => {
@@ -267,7 +338,7 @@ describe('shell differences', () => {
     const { state, errors } = after(level(2), 'powershell', ['mkdir notes', 'touch notes/todo.md'])
     expect(errors.join('\n')).toContain('New-Item notes/todo.md')
     expect(goalStatus(level(2), state)[2]).toBe(false)
-    expect(level(2).hints('powershell')[1].text).toContain('New-Item')
+    expect(level(2).step(play(state, ['echo "Notes" > notes/README.md']).state).how).toContain('New-Item')
     expect(level(2).chips('powershell')).toContain('New-Item ')
     expect(level(2).chips('gitbash')).toContain('touch ')
   })

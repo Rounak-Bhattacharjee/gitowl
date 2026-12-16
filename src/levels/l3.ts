@@ -1,9 +1,9 @@
 // Level 3: put the bakery project under git with a first commit, in the right folder.
-import { findRepo } from '../engine/git/model'
 import { strings } from '../strings'
-import { build, headTree, HOME, repoAt, stepToward, where } from './setup'
+import { build, fileAt, headTree, HOME, isDir, repoAt, stepToward, where } from './setup'
+import { cdTo, done, lost } from './step'
 import { SITE, SITE_FILES, siteFiles } from './story'
-import { onePerGoal, type Level } from './types'
+import { onePerGoal, type Level, type Step } from './types'
 
 const text = strings.levels.l3
 const ROOT = SITE
@@ -33,24 +33,33 @@ export const l3: Level = {
       },
     },
   ],
-  hints: () => [
-    { text: text.hints[0], commands: ['cd projects/juniper-bakery', 'pwd'] },
-    { text: text.hints[1], commands: ['git init', 'git status'] },
-    { text: text.hints[2], commands: ['cd ~/projects/juniper-bakery', 'git init', 'git add .', 'git commit -m "First version"'] },
-  ],
-  nudge: (state) => {
-    if (l3.goals.every((goal) => goal.check(state))) return text.nudges.done
-    const wrong = PARENTS.find((folder) => repoAt(state, folder))
-    if (wrong) return text.nudges.tooHigh(where({ ...state, cwd: wrong }))
-    if (state.cwd !== ROOT) return text.nudges.away(where(state))
-    const repo = findRepo(state.fs, state.cwd)?.repo
-    if (!repo) return text.nudges.noRepo
-    if (!repo.index.size) return text.nudges.empty
-    return headTree(state, ROOT).size ? text.nudges.partly : text.nudges.staged
-  },
-  focus: (state) => {
-    if (state.cwd !== ROOT) return stepToward(state, ROOT)
-    return repoAt(state, ROOT) ? 'zone:staging' : ROOT
+  step: (state) => {
+    const t = text.step
+    if (l3.goals.every((goal) => goal.check(state))) return done(t.done)
+    const tree = headTree(state, ROOT)
+    const intact = Object.entries(SITE_FILES).every(([name, content]) => tree.get(name) === content || fileAt(state, `${ROOT}/${name}`) === content)
+    if (!isDir(state, ROOT) || !intact) return lost(t.filesGone)
+
+    // Repositories where none belongs: above the project, or inside it.
+    const wrong = [...PARENTS, `${ROOT}/notes`].filter((folder) => repoAt(state, folder))
+    const repo = repoAt(state, ROOT)
+    const removeGit = state.shell === 'powershell' ? 'rm -Recurse -Force .git' : 'rm -rf .git'
+    const commands = wrong.flatMap((folder) => [cdTo(folder), removeGit])
+    if (wrong.length || state.cwd !== ROOT) commands.push(cdTo(ROOT))
+    if (!repo) commands.push('git init')
+    const unsaved = !l3.goals[1].check(state)
+    if (unsaved) commands.push('git add .', 'git commit -m "First version"')
+    const step = (say: string, how: string, focus: (string | undefined)[]): Step => ({ say, how, then: t.then, commands, focus: focus.filter((each) => each !== undefined) })
+
+    if (wrong.length) {
+      const folder = where({ ...state, cwd: wrong[0] })
+      return step(PARENTS.includes(wrong[0]) ? t.tooHigh(folder) : t.nested(folder), t.wrongRepoHow(removeGit), [wrong[0]])
+    }
+    if (state.cwd !== ROOT) return step(t.away(where(state)), t.awayHow, [stepToward(state, ROOT)])
+    if (!repo) return step(t.noRepo, t.noRepoHow, [ROOT])
+    if (!repo.index.size) return step(t.empty, t.emptyHow, ['zone:working', 'zone:staging'])
+    if (tree.size) return step(t.partly, t.emptyHow, ['zone:working', 'zone:staging'])
+    return step(t.staged, t.stagedHow, ['zone:staging', 'zone:commits'])
   },
   chips: () => ['pwd', 'ls', 'cd ', 'git init', 'git status', 'git add ', 'git commit -m ""'],
   realWorld: () => text.realWorld,

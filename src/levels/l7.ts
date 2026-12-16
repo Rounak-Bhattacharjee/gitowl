@@ -1,16 +1,39 @@
 // Level 7: Mia approved the pricing page. Merge it into main, and leave the unreviewed newsletter out.
 import { ancestors, findRepo } from '../engine/git/model'
+import type { ShellState } from '../engine/shell'
 import { strings } from '../strings'
 import { build, repoAt, subjects } from './setup'
+import { done, inProject, lost } from './step'
 import { history, HOURS, NEWSLETTER, PRICING_COMMIT, SITE, siteFiles } from './story'
-import { onePerGoal, type Level } from './types'
+import { onePerGoal, type Level, type Step } from './types'
 
 const text = strings.levels.l7
 const ROOT = SITE
 
-const onBranch = (state: Parameters<NonNullable<Level['nudge']>>[0]) => {
+const onBranch = (state: ShellState) => {
   const head = findRepo(state.fs, ROOT)?.repo.head
   return head && 'branch' in head ? head.branch : undefined
+}
+
+function mergePricing(state: ShellState): Step {
+  const t = text.step
+  const [merged, waits] = l7.goals.map((goal) => goal.check(state))
+  const repo = repoAt(state, ROOT)
+  const main = repo?.branches.get('main')
+  const pricing = repo?.branches.get('pricing')
+  if (!main || !waits || !subjects(state, main).includes(HOURS)) return lost(t.broken)
+  if (merged) return done(t.done)
+  if (!pricing) return lost(t.pricingGone)
+  const onPricing = subjects(state, pricing)
+  if (NEWSLETTER.some((work) => onPricing.includes(work))) return lost(t.broken)
+
+  const branch = onBranch(state)
+  const commands = [...(branch === 'main' ? [] : ['git switch main']), 'git merge pricing']
+  const both = ['branch:pricing', 'branch:main']
+  const step = (say: string, how: string, focus: string[]): Step => ({ say, how, then: t.then, commands, focus })
+  if (branch === 'main') return step(t.onMain, t.mergeHow, both)
+  if (branch === 'pricing') return step(onPricing.includes(HOURS) ? t.mainIntoPricing : t.onPricing, t.switchHow, both)
+  return step(t.elsewhere(branch ?? 'HEAD'), t.switchHow, ['branch:main'])
 }
 
 export const l7: Level = {
@@ -48,26 +71,7 @@ export const l7: Level = {
       },
     },
   ],
-  hints: () => [
-    { text: text.hints[0], commands: ['git status', 'git log --oneline --all'] },
-    { text: text.hints[1], commands: ['git switch main'] },
-    { text: text.hints[2], commands: ['git switch main', 'git merge pricing'] },
-  ],
-  nudge: (state) => {
-    const [merged, waits] = l7.goals.map((goal) => goal.check(state))
-    const main = repoAt(state, ROOT)?.branches.get('main')
-    const lostHours = !!main && !subjects(state, main).includes(HOURS)
-    if (!waits || lostHours) return text.nudges.broken
-    if (merged) return text.nudges.done
-    const branch = onBranch(state)
-    if (branch === 'main') return text.nudges.onMain
-    if (branch === 'pricing') {
-      const pricing = repoAt(state, ROOT)?.branches.get('pricing')
-      return pricing && subjects(state, pricing).includes(HOURS) ? text.nudges.mainIntoPricing : text.nudges.onPricing
-    }
-    return text.nudges.elsewhere(branch ?? 'HEAD')
-  },
-  focus: (state) => `branch:${onBranch(state) ?? 'main'}`,
+  step: (state) => inProject(state, mergePricing(state)),
   chips: () => ['git status', 'git branch', 'git switch ', 'git merge ', 'git log --oneline --all'],
   realWorld: () => text.realWorld,
 }

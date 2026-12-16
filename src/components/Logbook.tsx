@@ -304,7 +304,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
               <span id="lb-run-bar">{t.run}</span>
               <span className="real-term-shell">{t.progress(done)}</span>
             </figcaption>
-            <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'}>
+            <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'} tabIndex={0} aria-label={t.reportTitle}>
               {[...head, ...rows].map((line, index) => (
                 <span key={index} className="mini-line" style={{ '--i': index } as CSSProperties}>{line}</span>
               ))}
