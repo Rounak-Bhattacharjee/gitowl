@@ -135,8 +135,8 @@ describe('level header and level list', () => {
 })
 
 describe('the hint sheet and the goal sheet', () => {
-  const hints = [{ text: 'First, look.' }, { text: 'Then act.' }, { text: 'Do this.', commands: ['pwd'] }]
-  const sheet = (done: boolean) => renderToStaticMarkup(<HintPanel sheet done={done} hints={hints} shown={3} nudge="Saved. Press Check it." onNext={noop} onClose={noop} />)
+  const hints = [{ text: 'Saved. Press Check it.' }, { text: 'Then act.' }, { text: 'Do this.', commands: ['pwd'] }]
+  const sheet = (done: boolean) => renderToStaticMarkup(<HintPanel sheet done={done} hints={hints} shown={3} onNext={noop} onClose={noop} />)
 
   it('shows only the nudge once every goal is met, with one way out', () => {
     const html = sheet(true)

@@ -16,7 +16,7 @@ const promptOnly = (line: Line) => line.some((s) => typeof s !== 'string') && li
 export function IncidentCard({ level, shell, onShell }: { level: Level; shell: ShellId; onShell: (shell: ShellId) => void }) {
   const text = strings.home.ticket
   const names = strings.home.shells.names
-  const runs = useMemo(() => SHELLS.map((id) => ({ id, lines: sampleRun(level, id, level.hints(id)[2].commands ?? []) })), [level])
+  const runs = useMemo(() => SHELLS.map((id) => ({ id, lines: sampleRun(level, id, level.step(level.start(id)).commands ?? []) })), [level])
   return (
     <figure className="ticket" aria-label={text.label(level.id)}>
       <div className="ticket-band">

@@ -9,7 +9,7 @@ const LANE = 26
 const DOT = 8
 
 /** History as a tree: newest at the top, one column per branch, shared commits drawn once. */
-export function Graph({ view, focus, label }: { view: Repo; focus?: string; label: string }) {
+export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonly string[]; label: string }) {
   const text = strings.visual
   const rows = [...view.commits].reverse()
   const columns = Math.max(1, ...view.commits.map((commit) => commit.row + 1))
@@ -40,7 +40,7 @@ export function Graph({ view, focus, label }: { view: Repo; focus?: string; labe
               {view.lanes
                 .filter((lane) => lane.tip?.col === commit.col)
                 .map((lane) => {
-                  const lit = focus === `branch:${lane.branch}`
+                  const lit = focus.includes(`branch:${lane.branch}`)
                   return (
                     <span key={lane.branch} className={['ref', lane.head && 'is-head', lit && 'is-focus'].filter(Boolean).join(' ')}>
                       {lane.head ? text.headPill(lane.branch) : lane.branch}

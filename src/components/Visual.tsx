@@ -8,6 +8,7 @@ import { Tabs } from './Tabs'
 type Repo = Extract<RepoView, { kind: 'repo' }>
 
 const text = strings.visual
+const NOTHING: readonly string[] = []
 
 /** A line of words with one command in the middle, from the strings file. */
 const WithCommand = ({ parts: [before, command, after] }: { parts: readonly string[] }) => (
@@ -22,8 +23,9 @@ const fileTone = (path: string) => `ext-${path.slice(path.lastIndexOf('.') + 1)}
 
 type Toggles = { shown: (node: TreeNode) => boolean; flip: (node: TreeNode) => void }
 
-function Node({ node, root, focus, fresh, toggles }: { node: TreeNode; root?: string; focus?: string; fresh: ReadonlySet<string>; toggles: Toggles }) {
-  const classes = ['row', node.dir && 'is-dir', node.here && 'is-here', focus === node.path && 'is-focus', fresh.has(node.path) && 'is-fresh'].filter(Boolean).join(' ')
+function Node({ node, root, focus, fresh, toggles }: { node: TreeNode; root?: string; focus: readonly string[]; fresh: ReadonlySet<string>; toggles: Toggles }) {
+  const lit = focus.includes(node.path)
+  const classes = ['row', node.dir && 'is-dir', node.here && 'is-here', lit && 'is-focus', fresh.has(node.path) && 'is-fresh'].filter(Boolean).join(' ')
   const open = node.dir && toggles.shown(node)
   const hasGit = node.path === root && open
   const inside = (
@@ -35,7 +37,7 @@ function Node({ node, root, focus, fresh, toggles }: { node: TreeNode; root?: st
         {node.here && <span className="tag tag-here">{text.here}</span>}
         {node.state && <span className={`tag tag-${node.state}`}>{text.states[node.state]}</span>}
       </span>
-      {focus === node.path && <span className="sr-only">{text.focused}</span>}
+      {lit && <span className="sr-only">{text.focused}</span>}
     </>
   )
   return (
@@ -75,14 +77,16 @@ function Node({ node, root, focus, fresh, toggles }: { node: TreeNode; root?: st
 
 const hereIn = (node: TreeNode): string | undefined => (node.here ? node.path : node.children.map(hereIn).find(Boolean))
 
-function Folder({ view, focus, fresh }: { view: RepoView; focus?: string; fresh: ReadonlySet<string> }) {
-  // What the player opened or closed by hand. It lasts until the terminal moves, so a folder closed earlier never hides where you now stand.
+function Folder({ view, focus, fresh }: { view: RepoView; focus: readonly string[]; fresh: ReadonlySet<string> }) {
+  // What the player opened or closed by hand. It lasts until the terminal moves or the hint points elsewhere, so a folder closed earlier never hides where you stand or what is lit.
   const here = hereIn(view.tree)
+  const at = `${here} ${focus.join()}`
   const [hand, setHand] = useState<{ at?: string; open: Record<string, boolean> }>({ open: {} })
-  const open = hand.at === here ? hand.open : {}
+  const open = hand.at === at ? hand.open : {}
   const toggles: Toggles = {
-    shown: (node) => open[node.path] ?? node.open,
-    flip: (node) => setHand({ at: here, open: { ...open, [node.path]: !(open[node.path] ?? node.open) } }),
+    // A folder holding something lit starts open.
+    shown: (node) => open[node.path] ?? (node.open || focus.some((path) => path.startsWith(`${node.path}/`))),
+    flip: (node) => setHand({ at, open: { ...open, [node.path]: !toggles.shown(node) } }),
   }
   return (
     <>
@@ -118,8 +122,8 @@ function Files({ files, fresh, empty }: { files: readonly FileChip[]; fresh: (pa
   )
 }
 
-function Zone({ id, title, aside, focus, children }: { id: string; title: string; aside: string; focus?: string; children: ReactNode }) {
-  const lit = focus === `zone:${id}`
+function Zone({ id, title, aside, focus, children }: { id: string; title: string; aside: string; focus: readonly string[]; children: ReactNode }) {
+  const lit = focus.includes(`zone:${id}`)
   return (
     <section className={`zone zone-${id}${lit ? ' is-focus' : ''}`} aria-labelledby={`zone-${id}`}>
       <div className="zone-head">
@@ -142,7 +146,7 @@ const Arrow = ({ command, next }: { command: string; next: boolean }) => (
   </p>
 )
 
-function Zones({ view, focus, fresh }: { view: Repo; focus?: string; fresh: ReadonlySet<string> }) {
+function Zones({ view, focus, fresh }: { view: Repo; focus: readonly string[]; fresh: ReadonlySet<string> }) {
   const changed = view.working.filter((file) => file.kind !== 'clean')
   const staged = view.staged.length
   return (
@@ -182,8 +186,8 @@ type Props = {
   summary: string
   selected: View
   onSelect: (view: View) => void
-  /** What the hint points at: a path, "zone:..." or "branch:...". */
-  focus?: string
+  /** What the hint points at: paths, "zone:..." or "branch:...". */
+  focus?: readonly string[]
   fresh: readonly string[]
   /** The last command's name, and what it changed. */
   ran?: string
@@ -191,7 +195,7 @@ type Props = {
 }
 
 /** A live picture of the folders and the repository, beside the terminal. */
-export function Visual({ view, summary, selected, onSelect, focus, fresh, ran, changed }: Props) {
+export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fresh, ran, changed }: Props) {
   const freshSet = new Set(fresh)
   // Inside a repository, paths read from its folder, and every change ends as a sentence.
   const said = changed

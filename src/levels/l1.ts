@@ -1,11 +1,11 @@
 // Level 1: day one. Find the client brief with pwd, ls and cd.
 import { strings } from '../strings'
 import { build, HOME, stepToward, where } from './setup'
-import { CURRENT_BRIEF, IN_SITE, SITE } from './story'
+import { cdTo, done, lost } from './step'
+import { CURRENT_BRIEF, IN_SITE } from './story'
 import { onePerGoal, type Level } from './types'
 
 const text = strings.levels.l1
-const DOCS = `${SITE}/docs`
 
 export const l1: Level = {
   id: 1,
@@ -33,17 +33,22 @@ export const l1: Level = {
       HOME,
     ),
   goals: [{ text: text.goals[0], check: (state) => state.fs.get(`${state.cwd}/brief.md`)?.kind === 'file' }],
-  hints: () => [
-    { text: text.hints[0], commands: ['pwd', 'ls'] },
-    { text: text.hints[1], commands: ['cd projects', 'ls'] },
-    { text: text.hints[2], commands: ['cd ~/projects/juniper-bakery/docs'] },
-  ],
-  nudge: (state) => {
-    if (state.cwd === DOCS) return text.nudges.there
-    const onTheWay = DOCS.startsWith(`${state.cwd}/`)
-    return onTheWay ? text.nudges.deeper(where(state)) : text.nudges.wrongWay(where(state))
+  step: (state) => {
+    if (l1.goals[0].check(state)) return done(text.step.there)
+    // The brief can be moved; the way there follows it.
+    const found = [...state.fs].find(([path, entry]) => path.endsWith('/brief.md') && entry.kind === 'file' && entry.content === CURRENT_BRIEF)
+    if (!found) return lost(text.step.gone)
+    const target = found[0].slice(0, -'/brief.md'.length)
+    const onTheWay = target.startsWith(`${state.cwd}/`)
+    const toward = stepToward(state, target)
+    return {
+      say: onTheWay ? text.step.deeper(where(state)) : text.step.wrongWay(where(state)),
+      how: onTheWay ? text.step.deeperHow : text.step.wrongWayHow,
+      then: text.step.then,
+      commands: [cdTo(target)],
+      focus: toward ? [toward] : [],
+    }
   },
-  focus: (state) => stepToward(state, DOCS),
   chips: () => ['pwd', 'ls', 'cd ', 'cd ..'],
   realWorld: () => text.realWorld,
 }

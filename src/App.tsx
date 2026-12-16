@@ -24,9 +24,9 @@ import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
-import { levels } from './levels'
+import { hintsOf, levels } from './levels'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
-import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, viewFor, type Stage, type View } from './stage'
+import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
@@ -294,6 +294,12 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
   const isLast = index === levels.length - 1
   const hintShowing = hintOpen && stage.hintsShown > 0
+  const lit = hintShowing ? hintFocus(stage) : []
+  // While a hint is open the picture follows it: from the folder to the staging area, say, once the player has stepped in.
+  const litView = lit.length ? viewFor(lit[0], view.kind === 'repo') : undefined
+  useEffect(() => {
+    if (litView) setPicked(litView)
+  }, [litView])
   // Hints opened after the level is cleared are free: stars, XP and the record stop at what the clear cost.
   const spent = hintsSpent(stage)
 
@@ -359,8 +365,8 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   /** Opens the hint box, with the next hint when asked, and turns the picture to what the hint points at. */
   const openHint = (another: boolean) => {
     const next = another || !stage.hintsShown ? showHint(dismiss(stage)) : dismiss(stage)
-    const focus = hintFocus(next)
-    if (focus) setPicked(viewFor(focus, view.kind === 'repo'))
+    const [first] = hintFocus(next)
+    if (first) setPicked(viewFor(first, view.kind === 'repo'))
     setStage(next)
     setHintOpen(true)
     setPane('terminal')
@@ -449,7 +455,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   )
 
   const hintPanel = (sheet: boolean) => (
-    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={level.hints(shell)} shown={stage.hintsShown} nudge={level.nudge?.(stage.session.shell)} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage) ? () => setPane('picture') : undefined} />
+    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={hintsOf(stepFor(stage))} shown={stage.hintsShown} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage).length ? () => setPane('picture') : undefined} />
   )
 
   // Phone and tablet: the terminal's title strip holds what looks at it and what clears it.
@@ -543,7 +549,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
               summary={repoSummary(view)}
               selected={selected}
               onSelect={setPicked}
-              focus={hintShowing ? hintFocus(stage) : undefined}
+              focus={lit}
               fresh={stage.fresh}
               ran={stage.ran}
               changed={stage.changed}
