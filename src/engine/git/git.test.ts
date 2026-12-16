@@ -528,3 +528,42 @@ describe('.gitignore and switching branches', () => {
     expect(file(state, '.env')).toBe('KEY=committed\n')
   })
 })
+
+describe('git clone', () => {
+  /** A hosted repository holding one pushed commit, and a shell standing in the home folder. */
+  const hosted = () => {
+    const pushed = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main').state
+    return { ...pushed, cwd: HOME }
+  }
+
+  it('makes a folder with the files, history, origin and upstream', () => {
+    const cloned = run(hosted(), `git clone ${URL} copy`)
+    expect(cloned.text[0]).toBe("Cloning into 'copy'...")
+    const inside = run(cloned.state, 'cd copy').state
+    expect(repoOf(inside).remotes.get('origin')).toBe(URL)
+    expect(repoOf(inside).upstream.get('main')).toEqual({ remote: 'origin', branch: 'main' })
+    expect(run(inside, 'git status').text).toEqual(['On branch main', "Your branch is up to date with 'origin/main'.", '', 'nothing to commit, working tree clean'])
+    expect(run(inside, 'git log --oneline').text[0]).toContain('(HEAD -> main, origin/main) Initial page')
+    expect(run(inside, 'cat index.html').text).toEqual(['<h1>Hi</h1>'])
+  })
+
+  it('names the folder after the repository, and pushes from it', () => {
+    const second = run({ ...hosted(), cwd: `${HOME}/signup` }, 'mkdir work', 'cd work', `git clone ${URL}`, 'cd signup', 'echo x > new.txt', 'git add .', 'git commit -m "More"', 'git push')
+    expect(second.text.join('\n')).toContain('main -> main')
+  })
+
+  it('refuses a folder that is not empty, a wrong address and a signed-out player', () => {
+    expect(run(hosted(), `git clone ${URL}`).text).toEqual(["fatal: destination path 'signup' already exists and is not an empty directory."])
+    expect(run(hosted(), 'git clone nonsense').text).toEqual(["fatal: repository 'nonsense' does not exist"])
+    const missing = run(hosted(), 'git clone https://github.com/you/nothing.git')
+    expect(missing.text).toContain('remote: Repository not found.')
+    expect(missing.state.fs.has(`${HOME}/nothing`)).toBe(false)
+    const out = run(start('gitbash', false), 'cd ..', `git clone ${URL} copy`)
+    expect(out.text.join('\n')).toContain('Authentication failed')
+    expect(out.state.fs.has(`${HOME}/copy`)).toBe(false)
+  })
+
+  it('warns when the hosted repository is empty', () => {
+    expect(run(start(), 'cd ..', `git clone ${URL} fresh`).text).toContain('warning: You appear to have cloned an empty repository.')
+  })
+})

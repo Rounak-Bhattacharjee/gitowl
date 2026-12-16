@@ -6,15 +6,15 @@ import { branchCommands } from './branches'
 import { error, print, type RepoCommand } from './context'
 import { init, localCommands } from './local'
 import { findRepo } from './model'
-import { remoteCommands } from './remote'
+import { clone, remoteCommands } from './remote'
 
 const REPO_COMMANDS: Record<string, RepoCommand> = { ...localCommands, ...branchCommands, ...remoteCommands }
 
-export const GIT_SUBCOMMANDS = ['init', ...Object.keys(REPO_COMMANDS)].sort()
+export const GIT_SUBCOMMANDS = ['clone', 'init', ...Object.keys(REPO_COMMANDS)].sort()
 
 /** Real git commands gitowl does not simulate. They are also candidates for did-you-mean, as in real git. */
 const NOT_SIMULATED = [
-  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'clone', 'config', 'describe', 'fetch',
+  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'config', 'describe', 'fetch',
   'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'pull', 'range-diff', 'rebase', 'reflog',
   'revert', 'rm', 'shortlog', 'show', 'sparse-checkout', 'stash', 'submodule', 'tag', 'worktree',
 ]
@@ -61,6 +61,7 @@ export const git: Command = (context): CommandResult => {
 
   const gitContext = { ...context, sub, args }
   if (sub === 'init') return init(gitContext)
+  if (sub === 'clone') return clone(gitContext)
   const command = Object.hasOwn(REPO_COMMANDS, sub) ? REPO_COMMANDS[sub] : undefined
   if (!command) {
     if (NOT_SIMULATED.includes(sub)) return error(strings.simulator.gitNotSimulated(sub))

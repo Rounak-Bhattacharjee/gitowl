@@ -1,11 +1,12 @@
-// git remote and git push, against fake hosted repositories held in the world.
+// git clone, remote and push, against fake hosted repositories held in the world.
 import { strings } from '../../strings'
 import type { CommandResult } from '../commands'
+import { list, makeDir, resolvePath, writeFile } from '../fs'
 import type { Line } from '../types'
 import { changes } from './diff'
-import { error, options, print, type RepoCommand } from './context'
+import { error, gitPath, options, print, type GitContext, type RepoCommand } from './context'
 import { validName } from './branches'
-import { ancestors, headId, HOSTS, resolveRev, saveRepo, serverKey, short, type GitWorld, type Repo } from './model'
+import { ancestors, emptyRepo, headId, HOSTS, resolveRev, saveRepo, serverKey, short, treeOf, type GitWorld, type Repo } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
 
@@ -234,6 +235,67 @@ export const push: RepoCommand = (context) => {
   const refLines = lines.filter((line) => !remoteLines.includes(line))
   // Git prints the rejection advice after the list of branches, so it goes at the end of the output.
   return { fs: next, git: world, out: [...transfer, ...remoteLines, [`To ${url}`], ...refLines, ...errors.map((line): Line => [line]), ...after] }
+}
+
+/** Makes a folder holding a copy of a hosted repository, connected to it as "origin". */
+export function clone(context: GitContext): CommandResult {
+  const { operands, failure } = options(context)
+  if (failure) return failure
+  const [url, typed] = operands
+  if (url === undefined) return error('fatal: You must specify a repository to clone.', '', 'usage: git clone [<options>] [--] <repo> [<dir>]')
+  if (operands.length > 2) return error('fatal: Too many arguments.', '', 'usage: git clone [<options>] [--] <repo> [<dir>]')
+  if (!serverKey(url)) return error(`fatal: repository '${url}' does not exist`)
+
+  const name = typed ?? url.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop()!
+  const folder = resolvePath(context.cwd, context.profile.readPath(name))
+  const existing = context.fs.get(folder)
+  if (existing && (existing.kind === 'file' || list(context.fs, folder).length)) {
+    return error(`fatal: destination path '${name}' already exists and is not an empty directory.`)
+  }
+  const made = makeDir(context.fs, folder, true)
+  if (!made.ok) return error(`fatal: could not create work tree dir '${name}': File exists`)
+
+  const started = `Cloning into '${name}'...`
+  const { git } = context
+  const blocked = unreachable(git, url)
+  if (blocked) return error(started, ...blocked)
+
+  const server = git.servers.get(serverKey(url)!)!
+  const branch = server.has('main') ? 'main' : [...server.keys()].sort()[0]
+  if (branch === undefined) {
+    const empty = saveRepo(made.fs, folder, { ...emptyRepo(), remotes: new Map([['origin', url]]) })
+    return { fs: empty, ...print(started, 'warning: You appear to have cloned an empty repository.') }
+  }
+
+  const id = server.get(branch)!
+  const tree = treeOf(git, id)
+  let fs = made.fs
+  for (const [path, content] of tree) {
+    const full = `${folder}/${path}`
+    const parent = makeDir(fs, full.slice(0, full.lastIndexOf('/')), true)
+    if (parent.ok) fs = parent.fs
+    const written = writeFile(fs, full, content)
+    if (!written.ok) return error(`error: unable to create file ${gitPath(context, full)}`)
+    fs = written.fs
+  }
+  const repo: Repo = {
+    ...emptyRepo(branch),
+    branches: new Map([[branch, id]]),
+    index: new Map(tree),
+    remotes: new Map([['origin', url]]),
+    tracking: new Map([...server].map(([each, tip]) => [`origin/${each}`, tip])),
+    upstream: new Map([[branch, { remote: 'origin', branch }]]),
+  }
+  const count = objectCount(git, [...server.values()], [])
+  return {
+    fs: saveRepo(fs, folder, repo),
+    ...print(
+      started,
+      `remote: Enumerating objects: ${count}, done.`,
+      `remote: Total ${count} (delta 0), reused ${count} (delta 0), pack-reused 0 (from 0)`,
+      `Receiving objects: 100% (${count}/${count}), done.`,
+    ),
+  }
 }
 
 export const remoteCommands = { remote, push }
