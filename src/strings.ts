@@ -849,6 +849,7 @@ export const strings = {
         'Tell git who you are, once per computer: git config --global user.name "Your Name" and git config --global user.email "you@example.com".',
         'Run git init, then git add ., then git commit -m "First version".',
         'Run git log to see your first commit.',
+        'If you leave out -m, git opens a text editor. In Vim, press Esc, type :q! and press Enter to get out, then commit again with -m.',
       ],
     },
     l4: {
