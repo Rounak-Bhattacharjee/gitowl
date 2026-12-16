@@ -281,12 +281,14 @@ export function repoView(state: ShellState): RepoView {
   const seen = inspect({ git, fs: state.fs, root, repo })
   const unstaged = new Map(seen.unstaged.map((change) => [change.path, change.kind as FileKind]))
   const untracked = new Set(seen.untracked)
-  const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].sort()
+  const ignored = new Set(seen.ignored)
+  // Ignored files are left out of the picture until their look is designed.
+  const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].filter((path) => !ignored.has(path)).sort()
   const working = paths.map((path) => ({ path, kind: untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
   const staged = seen.staged.map((change) => ({ path: change.path, kind: change.kind as FileKind }))
   const changed = new Set(working.filter((file) => file.kind !== 'clean').map((file) => `${root}/${file.path}`))
   const ready = new Set(staged.map((file) => `${root}/${file.path}`))
-  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
+  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) || ignored.has(file.slice(root.length + 1)) ? undefined : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
   const tip = 'branch' in repo.head ? repo.branches.get(repo.head.branch) : repo.head.detached
   const log = newestFirst(git, ancestors(git, tip))
     .slice(0, MAX_COMMITS)

@@ -4,6 +4,7 @@ import type { CommandResult } from '../commands'
 import { joinPath, makeDir, resolvePath } from '../fs'
 import type { Line } from '../types'
 import { changes, patch, paths, sameTree, summary, type Change } from './diff'
+import { ignorer } from './ignore'
 import { checkoutFiles, copy, error, gitPath, matches, options, pathspec, print, relative, select, type GitContext, type RepoCommand, type RepoContext } from './context'
 import {
   addCommit, aheadBehind, ancestors, emptyRepo, headId, newestFirst, resolveRev, saveRepo, short, subject, treeOf, workingTree,
@@ -31,8 +32,11 @@ export function inspect({ git, fs, root, repo }: Pick<RepoContext, 'git' | 'fs' 
   const work = workingTree(fs, root)
   const staged = changes(head, repo.index)
   const unstaged = changes(repo.index, copy(repo.index, work, repo.index.keys()))
-  const untracked = [...work.keys()].filter((path) => !repo.index.has(path)).sort()
-  return { head, work, staged, unstaged, untracked }
+  const skip = ignorer(work)
+  const outside = [...work.keys()].filter((path) => !repo.index.has(path)).sort()
+  const untracked = outside.filter((path) => !skip(path))
+  const ignored = outside.filter(skip)
+  return { head, work, staged, unstaged, untracked, ignored }
 }
 
 /** Untracked folders with nothing tracked inside are listed once, as "folder/". */
@@ -109,22 +113,48 @@ export const status: RepoCommand = (context) => {
 }
 
 export const add: RepoCommand = (context) => {
-  const { flags, operands, afterDashes = [], failure } = options(context, { '-A': 'all', '--all': 'all', '-u': 'update', '--update': 'update' })
+  const { flags, operands, afterDashes = [], failure } = options(context, { '-A': 'all', '--all': 'all', '-u': 'update', '--update': 'update', '-f': 'force', '--force': 'force' })
   if (failure) return failure
-  const typed = [...operands, ...afterDashes]
-  if (!typed.length && !flags.size) {
+  let typed = [...operands, ...afterDashes]
+  if (!typed.length && !flags.has('all') && !flags.has('update')) {
     return error('Nothing specified, nothing added.', "hint: Maybe you wanted to say 'git add .'?", 'hint: Disable this message with "git config set advice.addEmptyPathspec false"')
   }
   const { repo, fs, root } = context
   const work = workingTree(fs, root)
-  const known = flags.has('update') ? [...repo.index.keys()] : paths(repo.index, work)
-  let files = known
+  const skip = ignorer(work)
+  const wanted = (path: string) => flags.has('force') || repo.index.has(path) || !skip(path)
+  const known = flags.has('update') ? [...repo.index.keys()] : paths(repo.index, work).filter(wanted)
+  // Naming an ignored file or folder is refused; "git add ." just leaves ignored files out.
+  const refused: string[] = []
+  if (!flags.has('force')) {
+    typed = typed.filter((word) => {
+      const spec = pathspec(context, word)
+      if ('failure' in spec || !spec.inside) return true
+      const folder = fs.get(joinPath(root, spec.inside))?.kind === 'dir'
+      const exists = folder || work.has(spec.inside)
+      const tracked = [...repo.index.keys()].some((path) => matches(spec, path))
+      if (!exists || tracked || !skip(folder ? `${spec.inside}/` : spec.inside)) return true
+      refused.push(spec.inside)
+      return false
+    })
+  }
+  let files = typed.length || refused.length ? [] : known
   if (typed.length) {
     const chosen = select(context, typed, known, (word) => error(`fatal: pathspec '${word}' did not match any files`))
     if ('failure' in chosen) return chosen.failure
     files = chosen.files
   }
-  return { fs: saveRepo(fs, root, { ...repo, index: copy(repo.index, work, files) }) }
+  const next = saveRepo(fs, root, { ...repo, index: copy(repo.index, work, files) })
+  if (!refused.length) return { fs: next }
+  return {
+    fs: next,
+    ...error(
+      'The following paths are ignored by one of your .gitignore files:',
+      ...refused.sort(),
+      'hint: Use -f if you really want to add them.',
+      'hint: Disable this message with "git config set advice.addIgnoredFile false"',
+    ),
+  }
 }
 
 export const commit: RepoCommand = (context) => {

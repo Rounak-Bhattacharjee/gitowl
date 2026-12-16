@@ -481,3 +481,50 @@ describe('prompt branch and Tab completion', () => {
     expect(tab('git remote re')).toBe('git remote remove ')
   })
 })
+
+describe('.gitignore', () => {
+  const secret = (...lines: string[]) => run(start(), 'git init', 'echo "KEY=1" > .env', ...lines)
+
+  it('leaves an ignored file out of status and git add .', () => {
+    const { state, text } = secret('echo ".env" > .gitignore', 'git status')
+    expect(text.join('\n')).toContain('.gitignore')
+    expect(text.join('\n')).not.toMatch(/\.env$/m)
+    const added = run(state, 'git add .', 'git commit -m "Start"').state
+    expect([...repoOf(added).index.keys()].sort()).toEqual(['.gitignore', 'index.html', 'notes.md', 'style.css'])
+  })
+
+  it('refuses a named ignored file, adds the rest, and -f overrides', () => {
+    const ignoring = secret('echo ".env" > .gitignore').state
+    const refused = run(ignoring, 'git add .env index.html')
+    expect(refused.text).toContain('The following paths are ignored by one of your .gitignore files:')
+    expect(refused.text).toContain('.env')
+    expect([...repoOf(refused.state).index.keys()]).toEqual(['index.html'])
+    expect([...repoOf(run(ignoring, 'git add -f .env').state).index.keys()]).toEqual(['.env'])
+  })
+
+  it('keeps tracking a file that was committed before it was ignored', () => {
+    const { text } = secret('git add .env', 'git commit -m "Oops"', 'echo ".env" > .gitignore', 'echo "KEY=2" > .env', 'git status')
+    expect(text.join('\n')).toMatch(/modified:\s+\.env/)
+  })
+
+  it('matches folders, stars and comments, and skips "!" lines', () => {
+    const { state } = run(start(), 'git init', 'mkdir build logs', 'echo a > build/app.js', 'echo b > logs/today.log', 'echo c > logs/keep.txt',
+      'echo "# local files" > .gitignore', 'echo "build/" >> .gitignore', 'echo "*.log" >> .gitignore', "echo '!notes.md' >> .gitignore", 'git add .')
+    expect([...repoOf(state).index.keys()].sort()).toEqual(['.gitignore', 'index.html', 'logs/keep.txt', 'notes.md', 'style.css'])
+    expect(run(state, 'git add build').text[1]).toBe('build')
+  })
+
+  it('does not treat a folder pattern as a file name', () => {
+    const { state } = run(start(), 'git init', 'echo "notes.md/" > .gitignore', 'git add .')
+    expect([...repoOf(state).index.keys()]).toContain('notes.md')
+  })
+})
+
+describe('.gitignore and switching branches', () => {
+  it('overwrites an ignored file without asking, as git does', () => {
+    const { state } = run(start(), 'git init', 'echo ".env" > .gitignore', 'git add .', 'git commit -m "Start"',
+      'git switch -c keys', 'echo "KEY=committed" > .env', 'git add -f .env', 'git commit -m "Keys"', 'git switch main',
+      'echo "KEY=local" > .env', 'git switch keys')
+    expect(file(state, '.env')).toBe('KEY=committed\n')
+  })
+})

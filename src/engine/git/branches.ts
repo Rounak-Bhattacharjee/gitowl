@@ -4,6 +4,7 @@ import type { CommandResult } from '../commands'
 import type { FileSystem } from '../fs'
 import type { Line } from '../types'
 import { paths, summary } from './diff'
+import { ignorer } from './ignore'
 import { checkoutFiles, copy, error, gitPath, options, print, type RepoCommand, type RepoContext } from './context'
 import { inspect, upstreamLines } from './local'
 import { addCommit, ancestors, headId, mergeBase, resolveRev, saveRepo, short, treeOf, workingTree, type Repo, type Tree } from './model'
@@ -35,13 +36,15 @@ function moveTo(context: RepoContext, repo: Repo, target: Tree, action: 'checkou
   const local: string[] = []
   const untracked: string[] = []
   const update: string[] = []
+  // Like git, an ignored file is overwritten without asking.
+  const skip = ignorer(work)
   for (const path of paths(head, target)) {
     if (head.get(path) === target.get(path)) continue
     const index = repo.index.get(path)
     const changed = index !== head.get(path) || (repo.index.has(path) && work.get(path) !== index)
     if (changed) {
       if (index !== target.get(path) || work.get(path) !== target.get(path)) local.push(path)
-    } else if (!repo.index.has(path) && work.has(path) && work.get(path) !== target.get(path)) untracked.push(path)
+    } else if (!repo.index.has(path) && work.has(path) && work.get(path) !== target.get(path) && !skip(path)) untracked.push(path)
     else update.push(path)
   }
   const where = action === 'checkout' ? 'switch branches' : 'merge'
