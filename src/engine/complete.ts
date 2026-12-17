@@ -8,12 +8,12 @@ import type { ShellState } from './shell'
 
 export type Completion = { input: string; cursor: number; choices: string[] }
 
-const TAKES_BRANCH = ['switch', 'checkout', 'merge', 'branch', 'reset', 'log', 'push', 'pull']
+const TAKES_BRANCH = ['switch', 'checkout', 'merge', 'branch', 'reset', 'log', 'push']
 const REMOTE_ACTIONS = ['add', 'get-url', 'remove', 'set-url']
 
-/** The first word after "git push", "fetch" or "pull" (options aside), or the name after "git remote remove". */
+/** The first word after "git push" (options aside), or the name after "git remote remove". */
 function wantsRemote(earlier: string[]) {
-  if (['push', 'fetch', 'pull'].includes(earlier[1])) return earlier.slice(2).every((word) => word.startsWith('-'))
+  if (earlier[1] === 'push') return earlier.slice(2).every((word) => word.startsWith('-'))
   return earlier[1] === 'remote' && earlier.length === 3 && ['remove', 'rm', 'set-url', 'get-url'].includes(earlier[2])
 }
 

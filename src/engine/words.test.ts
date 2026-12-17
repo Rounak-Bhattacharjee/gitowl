@@ -15,21 +15,6 @@ describe('next words', () => {
     expect(GIT_SUBCOMMANDS.length).toBeGreaterThan(0)
   })
 
-  it('offers the pull request and merge request commands one word at a time', () => {
-    const state = createSession(levels.find((level) => level.id === 14)!.start('gitbash')).shell
-    const next = (line: string) => nextWords(state, line, ['gh pr list', 'glab mr list']).map((word) => word.text)
-    expect(next('')).toContain('gh')
-    expect(next('gh ')).toEqual(['pr'])
-    expect(next('gh pr ').sort()).toEqual(['create', 'list', 'merge', 'view'])
-    expect(next('gh pr create ')).toEqual(['--fill'])
-    expect(next('gh pr merge ')).toEqual(['--merge', '--squash', '--delete-branch'])
-    expect(next('gh pr merge --merge ')).toEqual(['--squash', '--delete-branch'])
-    expect(next('glab mr create ')).toEqual(['--fill', '--yes'])
-    expect(next('glab mr merge --yes ')).toEqual(['--remove-source-branch'])
-    expect(next('git push origin ')).toContain('--delete')
-    expect(next('git branch ')).toEqual(expect.arrayContaining(['-d', '-D']))
-  })
-
   // Every full answer must be buildable by tapping, apart from free text the player types.
   for (const level of levels) {
     for (const shell of SHELLS) {
@@ -38,7 +23,7 @@ describe('next words', () => {
         const typed: string[] = []
         for (const command of level.step(session.shell).commands ?? []) {
           let line = ''
-          for (const token of command.match(/"[^"]*"|'[^']*'|\S+/g)!) {
+          for (const token of command.match(/"[^"]*"|\S+/g)!) {
             const words = nextWords(session.shell, line, level.chips(shell))
             const word = words.find((w) => w.text === token || (w.type && token.startsWith('"')))
             if (word && !word.type) line = addWord(line, word).line

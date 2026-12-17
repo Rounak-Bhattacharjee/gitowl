@@ -2,7 +2,7 @@
 import { HOME, nameOf, type FsError } from './fs'
 import type { Line, ShellId } from './types'
 
-export type FileCommand = 'cd' | 'ls' | 'cat' | 'mkdir' | 'touch' | 'rm' | 'new-item' | 'add-content'
+export type FileCommand = 'cd' | 'ls' | 'cat' | 'mkdir' | 'touch' | 'rm' | 'new-item'
 
 export type ShellProfile = {
   id: ShellId
@@ -115,7 +115,7 @@ const powershell: ShellProfile = {
   escape: '`',
   separator: '\\',
   clearCommands: ['clear', 'cls'],
-  commands: [...FILE_COMMANDS, 'clear', 'cls', 'New-Item', 'ni', 'Add-Content'].sort(),
+  commands: [...FILE_COMMANDS, 'clear', 'cls', 'New-Item', 'ni'].sort(),
   showPath: windowsPath,
   readPath: (input) => input.replaceAll('\\', '/').replace(/^c:(?=\/|$)/i, '') || '/',
   prompt: (cwd) => [[`PS ${windowsPath(cwd)}> `]],
@@ -124,7 +124,7 @@ const powershell: ShellProfile = {
   fsError: (command, error, _typed, path) => {
     const full = windowsPath(path)
     if (error === 'ENOENT') {
-      if (command === 'mkdir' || command === 'new-item' || command === 'add-content') return `${command} : Could not find a part of the path '${full}'.`
+      if (command === 'mkdir' || command === 'new-item') return `${command} : Could not find a part of the path '${full}'.`
       return `${command} : Cannot find path '${full}' because it does not exist.`
     }
     if (error === 'EEXIST') {

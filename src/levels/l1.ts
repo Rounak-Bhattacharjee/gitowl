@@ -9,7 +9,6 @@ const text = strings.levels.l1
 
 export const l1: Level = {
   id: 1,
-  set: 'rookie',
   chapter: 0,
   title: text.title,
   report: text.report,

@@ -1,7 +1,6 @@
 import { strings } from '../strings'
 import { fileCommands, locate, touchHint, type Command, type CommandResult } from './commands'
-import { asUtf16, isUtf16 } from './encoding'
-import { HOME, list, nameOf, resolvePath, writeFile, type FileSystem } from './fs'
+import { HOME, list, resolvePath, writeFile, type FileSystem } from './fs'
 import { GIT_SUBCOMMANDS } from './git'
 import { createWorld, type GitWorld } from './git/model'
 import { parse, type Word } from './parse'
@@ -10,7 +9,7 @@ import type { Line, ShellId } from './types'
 
 export type ShellState = { shell: ShellId; fs: FileSystem; cwd: string; previousCwd?: string; git: GitWorld }
 /** `failed`: the command printed an error, as opposed to doing its job. */
-export type Execution = { state: ShellState; output: Line[]; clear?: boolean; failed?: boolean; /** A file `code` asked to open. */ open?: string }
+export type Execution = { state: ShellState; output: Line[]; clear?: boolean; failed?: boolean }
 
 export const createShell = (shell: ShellId, fs: FileSystem, cwd = HOME, git: GitWorld = createWorld()): ShellState => ({ shell, fs, cwd, git })
 
@@ -91,20 +90,15 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
   let fs = result.fs ?? state.fs
   let output = result.out ?? []
   const errors = result.errors ?? []
-  const tips = result.tips ?? []
   if (into) {
     const before = into.append ? state.fs.get(into.path) : undefined
-    const old = before?.kind === 'file' ? before.content : ''
-    let added = output.map((line) => `${lineText(line)}\n`).join('')
-    if (profile.id === 'powershell' && nameOf(into.path).toLowerCase() === '.gitignore') {
-      added = asUtf16(added)
-    } else if (isUtf16(old)) added = asUtf16(added)
-    const written = writeFile(fs, into.path, old + added)
+    const added = output.map((line) => `${lineText(line)}\n`).join('')
+    const written = writeFile(fs, into.path, (before?.kind === 'file' ? before.content : '') + added)
     if (written.ok) fs = written.fs
     output = []
   }
 
   const cwd = result.cwd ?? state.cwd
   const previousCwd = result.cwd ? state.cwd : state.previousCwd
-  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(tips)], failed: errors.length > 0, open: result.open }
+  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(result.tips ?? [])], failed: errors.length > 0 }
 }

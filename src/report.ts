@@ -1,6 +1,6 @@
 // The text a tester copies. Totals and per-level results only: never a typed command, a name or a file.
 import { shortTitle } from './home'
-import { inSet, levels, levelTag, type Level } from './levels'
+import { levels } from './levels'
 import { minutesTaken, record, xpFor, type LevelRecord, type Progress } from './progress'
 import { strings } from './strings'
 
@@ -25,10 +25,10 @@ export const feedbackUrl = (repo: string, report: string) =>
 export type Answers = { note?: string; pushed?: string; device?: string }
 
 /** Where they stalled: a level left unfinished, else the one with the most failed checks. */
-export function stalledAt(progress: Progress, among: readonly Level[] = levels) {
+export function stalledAt(progress: Progress) {
   const fails = (id: number) => record(progress, id).failedChecks
-  const open = among.filter((level) => record(progress, level.id).started && !record(progress, level.id).passed)
-  const list = open.length ? open : among.filter((level) => fails(level.id) > 0)
+  const open = levels.filter((level) => record(progress, level.id).started && !record(progress, level.id).passed)
+  const list = open.length ? open : levels.filter((level) => fails(level.id) > 0)
   return [...list].sort((a, b) => fails(b.id) - fails(a.id))[0]
 }
 
@@ -41,9 +41,7 @@ export function deviceText(userAgent: string, shell: string, width: number, heig
 }
 
 export function buildReport(progress: Progress, { note, pushed, device }: Answers = {}): string {
-  // Pro's rows join once it has been opened, so a Rookie tester's report reads as before.
-  const proPlayed = inSet(levels, 'pro').some((level) => record(progress, level.id).started || record(progress, level.id).passed)
-  const rows = (proPlayed ? levels : inSet(levels, 'rookie')).map((level) => {
+  const rows = levels.map((level) => {
     const saved = record(progress, level.id)
     const started = saved.started || saved.passed
     const details: string[] = [saved.passed ? text.passed : started ? text.unfinished : text.notStarted]
@@ -53,7 +51,7 @@ export function buildReport(progress: Progress, { note, pushed, device }: Answer
       const minutes = minutesTaken(saved)
       if (minutes !== null) details.push(`${text.took} ${text.minutes(minutes)}`)
     }
-    return `${levelTag(level)}. ${shortTitle(level.title)} | ${details.join(' | ')}`
+    return `${level.id}. ${shortTitle(level.title)} | ${details.join(' | ')}`
   })
   const t = text.testers
   // Their words come before the numbers: they are what the reader acts on.
@@ -62,7 +60,7 @@ export function buildReport(progress: Progress, { note, pushed, device }: Answer
   const said = [
     typed && `${t.said.note}: ${typed}`,
     pushed && `${t.said.pushed}: ${pushed}`,
-    stalled && `${t.said.stuck}: ${levelTag(stalled)}. ${shortTitle(stalled.title)}`,
+    stalled && `${t.said.stuck}: ${stalled.id}. ${shortTitle(stalled.title)}`,
     device && `${t.said.device}: ${device}`,
   ].filter((line): line is string => Boolean(line))
   return [

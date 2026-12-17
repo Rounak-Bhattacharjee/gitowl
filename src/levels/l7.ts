@@ -38,7 +38,6 @@ function mergePricing(state: ShellState): Step {
 
 export const l7: Level = {
   id: 7,
-  set: 'rookie',
   chapter: 2,
   title: text.title,
   report: text.report,

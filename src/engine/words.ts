@@ -12,7 +12,7 @@ export type Word = {
 }
 
 export const MESSAGE = '""'
-const split = (line: string): string[] => line.match(/"[^"]*"?|'[^']*'?|\S+/g) ?? []
+const split = (line: string): string[] => line.match(/"[^"]*"?|\S+/g) ?? []
 const isUrl = (word: string) => word.includes('://')
 
 /** The finished words and the one still being typed. */
@@ -45,7 +45,7 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
     if (isUrl(chip)) continue
     const parts = split(chip)
     const next = parts[words.length]
-    if (next !== undefined && words.every((word, at) => parts[at] === word || (parts[at] === MESSAGE && word.startsWith('"')))) found.set(next, { text: next, type: next === MESSAGE })
+    if (next !== undefined && words.every((word, at) => parts[at] === word)) found.set(next, { text: next, type: next === MESSAGE })
   }
 
   const entries = (kind?: 'dir') =>
@@ -68,33 +68,15 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
     const plain = words.slice(2).filter((word) => !word.startsWith('-'))
     if (sub === 'add') add('.', ...entries())
     else if (sub === 'diff' || sub === 'restore') add(...entries())
-    else if (sub === 'commit' && (last === '-m' || last === '-am')) message()
-    else if (sub === 'commit' && words.length === 2) add('-m', '-am')
+    else if (sub === 'commit' && last === '-m') message()
     else if ((sub === 'switch' || sub === 'checkout') && !words.includes('-c') && !words.includes('-b') && !plain.length) add(...branches)
     else if (sub === 'merge' && !plain.length) add(...branches)
-    else if (sub === 'reset' && !plain.length) add(...(words.includes('--hard') ? [] : ['--hard']), 'HEAD~1', 'HEAD~2', ...branches, ...remotes.map((remote) => `${remote}/main`))
-    else if (sub === 'branch') {
-      if (words.length === 2) add('-d', '-D', '-a')
-      else if (last === '-d' || last === '-D') add(...branches)
-    }
+    else if (sub === 'reset' && !plain.length) add('HEAD~1', 'HEAD~2', ...branches, ...remotes.map((remote) => `${remote}/main`))
     else if (sub === 'push') {
       if (!words.includes('-u')) add('-u')
-      if (plain.length === 1 && !words.includes('--delete')) add('--delete')
       add(...(plain.length ? (plain.length === 1 ? branches : []) : remotes))
-    } else if (sub === 'clone' && words.length === 2) add(...chips.filter(isUrl))
-    else if (sub === 'remote' && words[2] === 'add' && words.length === 4) add(...chips.filter(isUrl))
+    } else if (sub === 'remote' && words[2] === 'add' && words.length === 4) add(...chips.filter(isUrl))
     else if (sub === 'remote' && words.length === 2) add('-v')
-  }
-
-  // The host's command line: gh pr and glab mr.
-  if ((command === 'gh' && sub === 'pr') || (command === 'glab' && sub === 'mr')) {
-    const flags: Record<string, string[]> = {
-      create: command === 'gh' ? ['--fill'] : ['--fill', '--yes'],
-      view: ['--comments'],
-      merge: command === 'gh' ? ['--merge', '--squash', '--delete-branch'] : ['--remove-source-branch', '--yes'],
-    }
-    if (words.length === 2) add('create', 'view', 'list', 'merge')
-    else add(...(flags[words[2]] ?? []).filter((flag) => !words.includes(flag)))
   }
 
   return [...found.values()].filter((word) => word.text.startsWith(partial) && word.text !== partial)
