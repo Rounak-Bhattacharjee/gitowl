@@ -282,8 +282,9 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
-  // Raised by the command that ran into the shell's own behaviour; it takes the hint's place until closed.
-  const [lesson, setLesson] = useState<string>()
+  // The command that ran into the shell's own behaviour. The learning point is open until closed, then recalled.
+  const [hit, setHit] = useState<string>()
+  const [lessonOpen, setLessonOpen] = useState(false)
   // The clear card has been opened for this pass: the bar then offers the next level straight away.
   const [clearSeen, setClearSeen] = useState(false)
   // XP the last pass paid, for Level clear.
@@ -355,26 +356,28 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     setBefore((old) => Math.max(old, attemptsBefore(record(progress, level.id))))
     setStage(reset)
     setHintOpen(false)
-    setLesson(undefined)
+    setLessonOpen(false)
     setPicked(undefined)
     setCard(undefined)
     refocus()
   }
 
-  // Another shell is another computer, so the level starts again. Its note opens if that shell has something to warn about.
+  // Another shell is another computer, so the level starts again.
   const switchShell = (pick: ShellId) => {
     setStage((old) => ({ ...createStage(level, pick, old.setupDone), hintsShown: old.hintsShown }))
     onShell(pick)
     setHintOpen(false)
-    setLesson(undefined)
+    setLessonOpen(false)
+    setHit(undefined)
     setPicked(undefined)
-    setCard(level.shellNotes?.[pick]?.notice ? 'note' : undefined)
+    setCard(undefined)
     refocus()
   }
 
   // From Level clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
     restart()
+    setHit(undefined)
     setStage((old) => ({ ...old, hintsShown: 0 }))
   }
 
@@ -386,9 +389,10 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     // Only the typing field on a touch screen: a hardware keyboard keeps its focus.
     const field = document.activeElement
     if (phone && justFinished(stage, next) && field?.matches('input.term-input') && window.matchMedia?.('(pointer: coarse)').matches) (field as HTMLElement).blur()
-    const taught = level.shellNotes?.[shell]?.lesson
-    if (taught && next.session.history.length > stage.session.history.length && taught.after(next.session.shell, next.session.history.at(-1)!)) {
-      setLesson(taught.text)
+    const typed = next.session.history.at(-1)!
+    if (lesson && next.session.history.length > stage.session.history.length && lesson.after(next.session.shell, typed)) {
+      setHit(typed)
+      setLessonOpen(true)
       setHintOpen(false)
     }
     setStage(next)
@@ -401,7 +405,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     if (first) setPicked(viewFor(first, view.kind === 'repo'))
     setStage(next)
     setHintOpen(true)
-    setLesson(undefined)
+    setLessonOpen(false)
     setPane('terminal')
   }
 
@@ -439,8 +443,15 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   }
 
   const closeLesson = () => {
-    setLesson(undefined)
+    setLessonOpen(false)
     refocus()
+  }
+  const lesson = level.shellNotes?.[stage.session.shell.shell]?.lesson
+  const point = lesson && { lesson, shell: stage.session.shell.shell, typed: hit, used: stage.session.history.some(lesson.used) }
+  const livePoint = lessonOpen && hit !== undefined && point
+  const changeShell = () => {
+    setLessonOpen(false)
+    setCard('shell')
   }
 
   const openClear = () => {
@@ -472,7 +483,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
       if (event.key !== 'Escape' || card || event.defaultPrevented) return
       if (stage.checked) keepGoing()
       else if (picture) closePicture()
-      else if (lesson) closeLesson()
+      else if (livePoint) closeLesson()
       else if (hintShowing) closeHint()
       else if (full) setFull(false)
     }
@@ -548,7 +559,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
             chips={level.chips(shell)}
             where={showPath(shell, stage.session.shell.cwd)}
             tools={phone ? phoneTools : tools}
-            hint={phone ? undefined : lesson ? <LearningPoint text={lesson} onClose={closeLesson} /> : hintShowing ? hintPanel(false) : undefined}
+            hint={phone ? undefined : livePoint ? <LearningPoint {...livePoint} onClose={closeLesson} onSwitch={changeShell} /> : hintShowing ? hintPanel(false) : undefined}
             focusKey={focusKey}
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
@@ -616,16 +627,16 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           last={isLast}
         />
       )}
-      {card === 'note' && <LevelNote key={level.id} number={levelNumber(level)} level={level} shell={shell} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} number={levelNumber(level)} level={level} point={hit === undefined ? undefined : point} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {phone && hintShowing && !picture && !card && (
         <Dialog label={strings.hints.label} closeLabel={strings.hints.close} onClose={closeHint} className="card hint-card">
           {hintPanel(true)}
         </Dialog>
       )}
-      {phone && lesson && !picture && !card && (
+      {phone && livePoint && !picture && !card && (
         <Dialog label={strings.lesson.heading} closeLabel={strings.lesson.close} onClose={closeLesson} className="card hint-card">
-          <LearningPoint sheet text={lesson} onClose={closeLesson} />
+          <LearningPoint sheet {...livePoint} onClose={closeLesson} onSwitch={changeShell} />
         </Dialog>
       )}
       {card === 'reset' && (
@@ -645,7 +656,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           title={title}
           takeaway={level.takeaway}
           debrief={level.debrief}
-          lesson={level.shellNotes?.[shell]?.debrief}
+          point={point}
           steps={level.realWorld(shell)}
           hints={spent}
           earned={earned}

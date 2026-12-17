@@ -47,9 +47,24 @@ test('PowerShell ">" raises the learning point, and Got it puts it away', async 
   await run(page, 'echo ".env" > .gitignore')
   const lesson = page.getByRole('region', { name: 'Learning point' }).or(page.getByRole('alert', { name: 'Learning point' }))
   await expect(lesson).toContainText('UTF-16')
+  // It moves: the Enter that raised it must not count as the key that finishes it.
+  const moving = await page.evaluate(() => document.getAnimations().map((each) => (each as CSSAnimation).animationName))
+  expect(moving).toEqual(expect.arrayContaining(['point-fly', 'point-strike', 'point-type', 'point-nudge']))
   await shot(page, 'desk-lesson')
+  await expect(lesson).toContainText('Add-Content .gitignore ".env"')
+  // It says which terminal it is about, and the other path is one tap away.
+  await expect(lesson.locator('.point-chip')).toHaveText('PowerShell')
+  const other = lesson.getByRole('button', { name: 'Other terminals' })
+  await expect(other).toHaveAttribute('aria-expanded', 'false')
+  await other.click()
+  await expect(other).toHaveAttribute('aria-expanded', 'true')
+  await expect(lesson.getByRole('button', { name: 'Change terminal' })).toBeVisible()
   await lesson.getByRole('button', { name: 'Got it' }).click()
   await expect(lesson).toBeHidden()
+  // Recalled, open, when Mia's note is read again.
+  await page.getByRole('button', { name: /Mia|note|Goal/i }).first().click()
+  await expect(page.getByRole('dialog').locator('details.point-fold')).toHaveAttribute('open', '')
+  await shot(page, 'desk-note-after')
 })
 
 test('the set chooser switches the homepage, the Logbook and the level list', async ({ page }) => {
@@ -96,9 +111,8 @@ test('the terminal can be changed from a level, with the setup choices', async (
   await page.waitForTimeout(500)
   await shot(page, 'desk-picker')
   await picker(page).getByRole('button', { name: 'Change' }).click()
-  // PowerShell has something to warn about here, so the note opens again.
-  await expect(page.getByRole('dialog')).toContainText('Add-Content')
-  await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click()
+  // No warning up front: the lesson waits until it bites.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   expect((await saved(page)).shell).toBe('powershell')
   await shot(page, 'desk-shell')
 })

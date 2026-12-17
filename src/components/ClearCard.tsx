@@ -3,7 +3,7 @@ import { starsFor } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
-import { LearningPoint } from './LearningPoint'
+import { FoldedPoint, type Point } from './LearningPoint'
 import { Stars } from './Stars'
 
 type Props = {
@@ -12,8 +12,8 @@ type Props = {
   takeaway: string
   /** Why it worked, in full: inside Do it for real, so the first view stays one line. */
   debrief: string
-  /** What the player's own shell did differently here. */
-  lesson?: string
+  /** What the player's own shell does differently here, after a mistake or a clean run. */
+  point?: Point
   steps: readonly string[]
   hints: number
   /** XP this run actually paid: a replay pays only what a better result adds, so it can be 0. */
@@ -55,7 +55,7 @@ function useCountUp(total: number) {
 }
 
 /** Level clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
-export function ClearCard({ id, title, takeaway, debrief, lesson, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
+export function ClearCard({ id, title, takeaway, debrief, point, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
   const text = strings.result
   const stars = starsFor(hints)
   const xp = useCountUp(earned)
@@ -76,6 +76,7 @@ export function ClearCard({ id, title, takeaway, debrief, lesson, steps, hints, 
         </div>
         <div className="clear-real">
           <span className="clear-tear" aria-hidden="true" />
+          {point && <FoldedPoint {...point} />}
           <h3>{text.realSummary}</h3>
           <p>{takeaway}</p>
           <details>
@@ -84,7 +85,6 @@ export function ClearCard({ id, title, takeaway, debrief, lesson, steps, hints, 
               <Icon name="down" />
             </summary>
             <p>{debrief}</p>
-            {lesson && <LearningPoint text={lesson} />}
             <p>{text.realBody}</p>
             <ol>
               {steps.map((step) => (

@@ -103,9 +103,13 @@ export const l9: Level = {
   debrief: text.debrief,
   shellNotes: {
     powershell: {
-      notice: text.notice,
-      debrief: text.shellDebrief,
-      lesson: { text: text.lesson, after: (state, command) => />.*\.gitignore/i.test(command) && isUtf16(fileAt(state, `${ROOT}/.gitignore`) ?? '') },
+      lesson: {
+        ...text.lesson,
+        after: (state, command) => />.*\.gitignore/i.test(command) && isUtf16(fileAt(state, `${ROOT}/.gitignore`) ?? ''),
+        right: () => ['rm .gitignore', 'Add-Content .gitignore ".env"'],
+        example: 'echo ".env" > .gitignore',
+        used: (command) => /^\s*(add-content|ac)\b.*\.gitignore/i.test(command),
+      },
     },
   },
   start: (shell) =>

@@ -432,6 +432,40 @@ describe('shell differences', () => {
     const clone = l10.shellNotes!.powershell!.lesson!
     expect(clone.after(after(l10, 'powershell', []).state, 'rm -rf bakery')).toBe(true)
     expect(clone.after(after(l10, 'powershell', []).state, 'rm -Recurse -Force bakery')).toBe(false)
+    // -fr fails in PowerShell just the same, so it raises the card and gets the same fix.
+    expect(clone.after(after(l10, 'powershell', []).state, 'rm -fr bakery')).toBe(true)
+    expect(clone.right('rm -fr bakery')).toEqual(['rm -Recurse -Force bakery'])
+  })
+
+  // The structure every learning point must have, for the Pro and Master levels still to come and the Rookie ones later.
+  // The facts themselves (what each shell really does) are checked by hand against the real shell before a lesson ships.
+  describe.each(levels.flatMap((each) => Object.entries(each.shellNotes ?? {}).map(([shell, note]) => ({ each, shell, lesson: note.lesson! })).filter((row) => row.lesson)))(
+    'learning point in level $each.id, $shell',
+    ({ lesson }) => {
+      it('has every part, names the terminal as the cause, and leaves no placeholder', () => {
+        for (const text of [lesson.why, lesson.worked, lesson.other, lesson.otherClean, lesson.example]) {
+          expect(text.trim().length).toBeGreaterThan(0)
+          expect(text).not.toMatch(/<[a-z-]+>/i)
+        }
+        expect(lesson.why).toContain('This happens because of your terminal.')
+      })
+      it('only fires on the mistake, and its fix counts as the right way', () => {
+        const fix = lesson.right(lesson.example)
+        expect(fix.length).toBeGreaterThan(0)
+        expect(fix.every((line) => line.trim().length > 0)).toBe(true)
+        expect(lesson.used(lesson.example)).toBe(false)
+        expect(fix.some((line) => lesson.used(line))).toBe(true)
+      })
+    },
+  )
+
+  it('a learning point gives back what to type instead, and knows the right way when it sees it', () => {
+    const ignore = l9.shellNotes!.powershell!.lesson!
+    const clone = l10.shellNotes!.powershell!.lesson!
+    expect(ignore.right(ignore.example)).toEqual(['rm .gitignore', 'Add-Content .gitignore ".env"'])
+    expect(clone.right('rm -rf juniper-bakery')).toEqual(['rm -Recurse -Force juniper-bakery'])
+    expect([ignore.used('Add-Content .gitignore ".env"'), ignore.used('git status')]).toEqual([true, false])
+    expect([clone.used('rm -Recurse -Force old'), clone.used('rm -rf old')]).toEqual([true, false])
   })
 
   it('Pro 1: PowerShell ">" leaves .env listed, the hint says why, and the fix works', () => {
@@ -440,7 +474,6 @@ describe('shell differences', () => {
     const step = l9.step(state)
     expect(step.say).toContain('UTF-16')
     expect(step.commands?.slice(0, 2)).toEqual(['rm .gitignore', 'Add-Content .gitignore ".env"'])
-    expect(l9.shellNotes?.powershell?.notice).toContain('Add-Content')
     expect(l9.shellNotes?.gitbash).toBeUndefined()
   })
 

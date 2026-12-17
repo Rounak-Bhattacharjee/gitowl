@@ -74,6 +74,14 @@
   /* the header bar and sticker outlines */
   --bar-bg: #1F1B16; --bar-text: #F2ECE3; --bar-soft: #C2BDB5; --bar-line: #413C36; --bar-hover: #312D27;
   --sticker-line: #1F1B16; --sticker-shadow: #1F1B16;
+  /* the learning point: warm ink, the same in both themes because it sits on the dark terminal (owner 2026-12-17) */
+  --point-tint: color-mix(in srgb, var(--term-text) 6%, transparent);
+  --point-chip: color-mix(in srgb, var(--term-text) 10%, transparent);
+  --point-warm: color-mix(in srgb, var(--t-path) 20%, transparent);
+  --point-ring: color-mix(in srgb, var(--t-path) 40%, transparent);
+  --point-no: color-mix(in srgb, var(--t-red) 25%, transparent);
+  --point-ok: color-mix(in srgb, var(--t-green) 25%, transparent);
+  --point-spark: 14px; --point-burst: 14px; --point-shake: 5px;
   /* level art tiles: tint behind, ink for the pixel icon */
   --art-1: #FFF4D6; --art-1-ink: #E0A500;
   --art-2: #E8EEFC; --art-2-ink: #2D5BD3;

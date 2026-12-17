@@ -131,8 +131,6 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tip { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); margin: 0 var(--s-5) var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border: var(--line-2) solid var(--sticker-line); font: var(--type-body); border-radius: var(--r-panel); background: var(--tip-tint); color: var(--tip-text); }
 .term .tip :focus-visible { outline-color: var(--tip-text); }
 /* A learning point outside the terminal: in a note, the debrief or its own sheet. */
-.card .lesson, .slip .lesson { flex: none; margin-inline: 0; overflow: visible; }
-.card .lesson code, .term .lesson code { font: var(--type-code-sm); }
 .tip-badge { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: var(--badge); block-size: var(--badge); border-radius: var(--r-chip); background: var(--tip-solid); color: var(--on-tip); }
 .tip h3 { font: var(--type-ui); }
 .tip-side { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-3); }
@@ -1896,3 +1894,112 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .set-drop option:disabled { color: var(--text-soft); cursor: default; background: transparent; }
   .set-drop option::after { content: attr(data-count); margin-inline-start: auto; font: var(--type-caption); color: var(--text-soft); }
 }
+
+/* Learning point: the correction. One core for the terminal, the sheet, Mia's note and Level clear. A soft tint, no edges: it must not read as the hint. */
+.point, .point-fold { --p-text: var(--text); --p-soft: var(--text-soft); --p-bad: var(--no-text); --p-good: var(--ok-text); --p-accent: var(--text); }
+.term .point:not(.is-sheet) { --p-text: var(--term-text); --p-soft: var(--term-soft); --p-bad: var(--t-red); --p-good: var(--t-green); --p-accent: var(--t-path); }
+.point { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; margin: var(--s-4) var(--s-3) var(--s-3); padding: var(--s-4) var(--s-5) var(--s-2); border-radius: var(--r-panel); background: var(--point-tint); color: var(--p-text); font: var(--type-body); }
+.term .point :focus-visible { outline-color: var(--p-accent); }
+.term:has(.point) .term-screen { flex: 1 1 0; min-block-size: calc(var(--fs-term) * var(--leading-term) + var(--s-2)); padding-block-start: var(--s-2); }
+.point-head { display: flex; align-items: center; gap: var(--s-2); margin-block-end: var(--s-2); color: var(--p-accent); }
+.point-head h3 { font: var(--type-label); }
+.point-chip { margin-inline-start: auto; padding: var(--line) var(--s-2); border-radius: var(--r-chip); background: var(--point-chip); color: var(--p-text); font: var(--type-code-sm); white-space: nowrap; }
+.point-spark { position: relative; flex: none; display: grid; place-items: center; inline-size: var(--point-spark); block-size: var(--point-spark); }
+.point-spark svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+.point-spark i { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--s-1); block-size: var(--s-1); margin: calc(var(--s-1) / -2); border-radius: 50%; background: currentColor; opacity: 0; }
+.point-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-1) 0; border-radius: var(--r-chip); }
+.point-row .icon { flex: none; inline-size: var(--icon-s); block-size: var(--icon-s); }
+.point-row code, .point-row div { min-inline-size: 0; overflow-wrap: anywhere; font: var(--type-code-sm); }
+.point-row div { display: flex; flex-wrap: wrap; column-gap: var(--s-6); }
+.point-bad { color: var(--p-soft); }
+.point-bad .icon { color: var(--p-bad); }
+.point-bad code { position: relative; }
+.point-bad code::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: var(--line-2); background: currentColor; transform-origin: left; }
+.point-good .icon { color: var(--p-good); }
+.point-why { padding: var(--s-2) 0 var(--s-1); text-wrap: pretty; }
+.point code { overflow-wrap: anywhere; }
+.point-why code, .point-more code, .point-other code, .point-fold p code { padding-inline: var(--s-1); border-radius: var(--s-1); background: var(--point-chip); font: var(--type-code-sm); }
+.point-more { padding-block-end: var(--s-2); color: var(--p-soft); }
+.point-more p { margin: 0; }
+.point-more .text-link { min-block-size: var(--target-min); color: var(--p-text); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
+.point-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.point:not(.is-sheet) .point-done { min-block-size: var(--target-min); padding-inline: var(--s-1); background: none; border: 0; color: var(--p-text); font: var(--type-ui); font-weight: var(--fw-bold); text-decoration: underline; text-underline-offset: var(--s-1); }
+.point:not(.is-sheet) .point-toggle { display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--target-min); padding-inline: var(--s-1); background: none; border: 0; color: var(--p-soft); font: var(--type-ui); }
+.point-toggle .icon { transition: rotate var(--d-quick) var(--ease-out); }
+.point-toggle[aria-expanded="true"] .icon { rotate: 180deg; }
+.point.is-sheet { display: grid; gap: var(--s-3); margin: 0; padding: 0; overflow: visible; border-radius: 0; background: none; color: var(--text); }
+.point.is-sheet .point-head { display: grid; gap: var(--s-1); margin: 0; }
+.point.is-sheet .point-chip { margin: 0; background: var(--surface-2); color: var(--text); }
+.point.is-sheet .point-chip { align-self: start; justify-self: start; }
+/* The same visuals as the card over the terminal, in a small dark panel: struck ✗ line, green ✓ lines, the amber spark in the corner. */
+.point.is-sheet .point-fix, details.point-fold .point-fix { --p-text: var(--term-text); --p-soft: var(--term-soft); --p-bad: var(--t-red); --p-good: var(--t-green); position: relative; padding: var(--s-3) var(--s-4); border-radius: var(--r-ctl); background: var(--term); color: var(--term-text); }
+.point.is-sheet .point-fix .point-spark, details.point-fold .point-fix .point-spark { position: absolute; inset-block-start: var(--s-3); inset-inline-end: var(--s-3); color: var(--t-path); }
+.point.is-sheet .point-row, details.point-fold .point-row { padding-block: var(--s-1); }
+.point.is-sheet .point-row code, .point.is-sheet .point-row div, details.point-fold .point-row code, details.point-fold .point-row div { font: var(--type-code); }
+.point.is-sheet .point-why { padding: 0; font: var(--type-lead); }
+.point.is-sheet .point-why code, .point.is-sheet .point-more code { padding: 0 var(--s-1); border-radius: var(--r-small); background: var(--surface-2); font: var(--type-code); overflow-wrap: anywhere; }
+.point.is-sheet .point-toggle { display: inline-flex; justify-self: start; align-items: center; min-block-size: var(--target-min); padding: 0; background: none; border: 0; color: var(--text); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
+.point.is-sheet .point-more { display: grid; gap: var(--s-1); font: var(--type-lead); }
+.point.is-sheet .point-more .text-link { justify-self: start; }
+
+/* Afterwards: a full-width section of the card it sits in. */
+details.point-other { border-block-start: var(--line) solid var(--border); }
+details.point-other > summary, details.point-fold > summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--s-2); min-block-size: var(--tab-h); margin: 0; padding-inline: var(--s-4); border: 0; font: var(--type-ui); list-style: none; cursor: pointer; }
+.point-other > summary::-webkit-details-marker, .point-fold > summary::-webkit-details-marker { display: none; }
+details.point-other > summary::before, details.point-fold > summary::before { content: "\25B8" / ""; }
+details.point-other[open] > summary::before, details.point-fold[open] > summary::before { content: "\25BE" / ""; }
+details.point-other > p { margin: 0; padding: 0 var(--s-4) var(--s-3); color: var(--text-soft); text-align: start; }
+details.point-fold { --bleed: var(--s-5); margin-inline: calc(var(--bleed) * -1); border-block: var(--line) solid var(--border); text-align: start; }
+details.point-fold > summary { padding-block: var(--s-2); padding-inline: var(--bleed); font: var(--type-card); }
+details.point-fold .point-chip { margin-inline-start: var(--s-2); background: var(--surface-2); color: var(--text); font: var(--type-code-sm); }
+details.point-fold .point-fix { margin: var(--s-1) var(--bleed) var(--s-3); }
+details.point-fold .point-why { margin: 0; padding: 0 var(--bleed) var(--s-2); font: var(--type-lead); }
+details.point-fold .point-why code, details.point-fold .point-other code { padding-inline: var(--s-1); border-radius: var(--r-small); background: var(--surface-2); font: var(--type-code); }
+details.point-fold details.point-other { border: 0; }
+details.point-fold .point-other > summary { min-block-size: var(--target-min); padding-inline: var(--bleed); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
+details.point-fold .point-other > summary::before { content: none; }
+details.point-fold .point-other > p { padding-inline: var(--bleed); font: var(--type-lead); color: var(--text); }
+.clear-real details.point-fold { margin-block-end: var(--s-5); }
+
+/* The moment, once, in play only (about two seconds): the card flies up and glows, the wrong line flashes, shakes and is struck,
+   the fix sweeps green and types in, the reason lands as the spark bursts, then "Change" points the way. */
+@media (prefers-reduced-motion: no-preference) {
+  .app:has(.point.is-live:not(.is-sheet)) .term { animation: shake var(--d-base) var(--ease-out); }
+  .point.is-live:not(.is-sheet) { animation: point-fly var(--d-move) var(--ease-pop) both, point-ring var(--d-slow) var(--ease-out) var(--d-quick), point-warm var(--d-slow) var(--ease-out) var(--d-quick); }
+  .point.is-live .point-chip { animation: point-bounce var(--d-move) var(--ease-pop) var(--d-quick) both; }
+  .point.is-live .point-bad { animation: point-flash-no var(--d-base) var(--ease-out) var(--d-move); }
+  .point.is-live .point-bad code { animation: point-shake var(--d-move) var(--ease-out) var(--d-move); }
+  .point.is-live .point-bad code::after { animation: point-strike var(--d-quick) var(--ease-out) calc(var(--d-move) + var(--d-press)) both; }
+  .point.is-live .point-good { animation: point-flash-ok var(--d-slow) var(--ease-out) calc(var(--d-slow) + var(--d-base)); }
+  .point.is-live .point-good .icon { animation: point-tick var(--d-move) var(--ease-pop) calc(var(--d-slow) + var(--d-base)) both; }
+  .point.is-live .ch { animation: point-type 1ms both; animation-delay: calc(var(--d-slow) + var(--d-base) + var(--i) * var(--d-press) / 4); }
+  .point.is-live .point-later { animation: point-type var(--d-base) var(--ease-out) calc(var(--d-slow) * 2) both; }
+  .point.is-live .point-spark svg { animation: point-glint var(--d-slow) var(--ease-pop) calc(var(--d-slow) * 2) both; }
+  .point.is-live .point-spark i { animation: point-burst var(--d-slow) var(--ease-out) calc(var(--d-slow) * 2) both; }
+  .app:has(.point.is-live) .term-change { animation: point-nudge var(--d-move) var(--ease-pop) calc(var(--d-slow) * 2 + var(--d-base)); }
+}
+.point-spark i { transform: rotate(calc(var(--a) * 1deg)); }
+@keyframes point-fly { 0% { opacity: 0; translate: 0 var(--s-5); scale: .92; } 60% { opacity: 1; translate: 0 calc(var(--s-1) * -1); scale: 1.015; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes point-ring { from { box-shadow: 0 0 0 0 var(--point-ring); } to { box-shadow: 0 0 0 var(--s-3) transparent; } }
+@keyframes point-warm { from { background: var(--point-warm); } }
+@keyframes point-bounce { from { scale: .4; opacity: 0; } }
+@keyframes point-flash-no { from { background: var(--point-no); } }
+@keyframes point-flash-ok { from { background: var(--point-ok); } }
+@keyframes point-shake { 20% { translate: calc(var(--point-shake) * -1) 0; } 45% { translate: var(--point-shake) 0; } 70% { translate: calc(var(--point-shake) * -.6) 0; } }
+@keyframes point-tick { from { scale: .2; rotate: -25deg; opacity: 0; } }
+@keyframes point-glint { 0% { scale: .4; rotate: -40deg; opacity: 0; } 55% { scale: 1.7; rotate: 0deg; opacity: 1; } }
+@keyframes point-burst { from { opacity: 1; transform: rotate(calc(var(--a) * 1deg)) translateX(0); } to { opacity: 0; transform: rotate(calc(var(--a) * 1deg)) translateX(var(--point-burst)); } }
+@keyframes point-strike { from { transform: scaleX(0); } }
+@keyframes point-type { from { opacity: 0; } }
+@keyframes point-nudge { 50% { scale: 1.18; } }
+
+/* Under 64rem an open learning point gets the room, as the hint does. */
+@media (max-width: 64rem) {
+  .app:has(.point:not(.is-sheet)) .brief { display: none; }
+}
+@media (max-width: 40rem) {
+  details.point-fold { --bleed: var(--s-4); }
+}
+
+/* The fold already ends in a line; the next section adds none. */
+.level-note .point-fold + * { border-block-start: 0; padding-block-start: 0; }

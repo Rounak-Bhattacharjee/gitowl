@@ -129,7 +129,17 @@ export const l10: Level = {
   note: text.note,
   learn: text.learn,
   pills: onePerGoal(text.pills),
-  shellNotes: { powershell: { lesson: { text: text.lesson, after: (_, command) => /^\s*rm\s+-rf\b/i.test(command) } } },
+  shellNotes: {
+    powershell: {
+      lesson: {
+        ...text.lesson,
+        after: (_, command) => /^\s*rm\s+-(rf|fr)\b/i.test(command),
+        right: (typed) => [typed.trim().replace(/-(rf|fr)\b/i, '-Recurse -Force')],
+        example: 'rm -rf old',
+        used: (command) => /^\s*(rm|remove-item|ri)\b.*-recurse/i.test(command),
+      },
+    },
+  },
   debrief: text.debrief,
   start: (shell) => {
     // The old laptop's history fills the team repository; this laptop starts without the folder.

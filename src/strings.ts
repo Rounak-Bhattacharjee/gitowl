@@ -8,7 +8,7 @@ export const strings = {
     soon: 'Soon',
     done: (name: string, count: number, of: number) => `${name}, ${count} of ${of} done`,
   },
-  lesson: { heading: 'Learning point', close: 'Close', done: 'Got it' },
+  lesson: { heading: 'Learning point', worked: 'Why that worked', know: 'Good to know', other: 'Other terminals', wrong: 'Didn’t work', right: 'Use this', switch: 'Change terminal', close: 'Close', done: 'Got it' },
   header: {
     logoAlt: 'GitOwl',
     xp: 'XP',
@@ -1031,9 +1031,12 @@ export const strings = {
       learn: 'a `.gitignore` file lists what git should leave alone.',
       welcome: 'Type git status to see what the assistant added.',
       goals: ['git ignores .env, and the file is still in your folder', 'The order code and .gitignore are in a commit', 'The key is in no commit'],
-      notice: 'Using PowerShell? **Don’t create `.gitignore` with `>`**: Windows PowerShell saves it as UTF-16, which git can’t read, so nothing gets ignored. `Add-Content` saves plain text git can read.',
-      lesson: 'git still sees `.env`. **Windows PowerShell’s `>` saves files as UTF-16, which git can’t read**, so your ignore rule is lost. `Add-Content` saves plain text: run `rm .gitignore`, then write it again.',
-      shellDebrief: 'Your shell matters too: Windows PowerShell’s > saves files as UTF-16, which git can’t read, so a .gitignore made that way ignores nothing. Add-Content saves plain text. PowerShell 7 doesn’t have this problem.',
+      lesson: {
+        why: '**This happens because of your terminal.** Windows PowerShell’s `>` saves files as UTF-16, two bytes a letter. git expects plain text, so it can’t read your rule and still sees `.env`. Delete the file first: `Add-Content` keeps the encoding of a file that already exists.',
+        worked: '`Add-Content` saves plain text, which git can read. `rm .gitignore` goes first because `Add-Content` would keep adding UTF-16 to the old file. Windows PowerShell’s `>` saves UTF-16, which git can’t read.',
+        other: '`echo ".env" > .gitignore` works in Git Bash, on a Mac and in PowerShell 7, where `>` saves plain text.',
+        otherClean: '`echo ".env" > .gitignore` would have been lost: Windows PowerShell saves it as UTF-16.',
+      },
       step: {
         done: 'Committed, and the key stayed home. Press Check it.',
         then: 'These commands finish the level from where you are:',
@@ -1077,7 +1080,12 @@ export const strings = {
       ],
     },
     l10: {
-      lesson: '**`rm -rf` doesn’t work in PowerShell**: there `rm` is another command, `Remove-Item`, which doesn’t know `-rf`. Use `rm -Recurse -Force`.',
+      lesson: {
+        why: '**This happens because of your terminal.** In Git Bash and on a Mac, `rm` takes `-rf`. In PowerShell, `rm` is a nickname for `Remove-Item`, which doesn’t know `-rf`.',
+        worked: 'PowerShell’s `rm` is `Remove-Item`. To delete a folder it takes `-Recurse -Force`.',
+        other: '`rm -rf` works in Git Bash and on a Mac. It deletes the folder and everything in it without asking.',
+        otherClean: '`rm -rf` fails in PowerShell. In Git Bash and on a Mac it deletes without asking.',
+      },
       title: 'Level 2: Fresh copy',
       report: 'New laptop, empty projects folder. Mia is ready to review your newsletter, and the whole site lives in the team repository.',
       takeaway: 'Clone once per computer, then pull. A second clone is a second copy that drifts apart.',
