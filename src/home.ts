@@ -2,16 +2,16 @@
 import { gitCommands } from './engine/git'
 import { createSession, enter, setInput } from './engine/session'
 import type { Line, ShellId } from './engine/types'
-import { inSet, levelNumber, levels, type Level, type SetId } from './levels'
+import { levels, type Level } from './levels'
 import { record, type Progress } from './progress'
 import { strings } from './strings'
+
+export const TOTAL_LEVELS = 8
 
 export type CardStatus = 'done' | 'next' | 'progress' | 'fresh' | 'locked'
 
 export type LevelCard = {
   id: number
-  /** Where the level stands in its own set, counting from 1: what the card shows. */
-  number: number
   title: string
   chapter: string
   tags: string
@@ -25,14 +25,13 @@ export type LevelCard = {
 
 export const shortTitle = (title: string) => title.replace(/^Level \d+: /, '')
 
-export function levelCards(progress: Progress, next: number | undefined, set: SetId): LevelCard[] {
+export function levelCards(progress: Progress, next: number | undefined): LevelCard[] {
   const text = strings.home.path
-  return inSet(levels, set).map((level) => {
+  return levels.map((level) => {
     const saved = record(progress, level.id)
     const status: CardStatus = saved.passed ? 'done' : level.id === next ? 'next' : saved.started ? 'progress' : 'fresh'
     return {
       id: level.id,
-      number: levelNumber(level),
       title: shortTitle(level.title),
       chapter: strings.header.chapters[level.chapter],
       tags: text.tags[level.id - 1],

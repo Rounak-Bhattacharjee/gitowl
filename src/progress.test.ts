@@ -1,4 +1,3 @@
-import { levels } from './levels'
 import { describe, expect, it } from 'vitest'
 import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
 
@@ -31,7 +30,7 @@ describe('reading saved progress', () => {
       levels: { 1: { started: true, passed: true, stars: 9, hintsUsed: 1.7 }, 2: 'oops', 99: { passed: true }, x: {} },
     })
     const progress = parse(raw)
-    expect(progress.currentLevel).toBe(levels.length)
+    expect(progress.currentLevel).toBe(8)
     expect(progress.streak).toBe(0)
     expect(progress.lastActiveDate).toBeNull()
     expect(progress.setupDone).toBe(false)
@@ -207,14 +206,14 @@ describe('export and import', () => {
     for (const raw of [null, '', '{', 'null', '[]', '{"version":99}', '{"levels":{}}', 'x'.repeat(100_001)]) expect(tryParse(raw)).toBeNull()
   })
   it('keeps only valid fields from an edited file', () => {
-    const raw = JSON.stringify({ version: 1, xp: -4, streak: 'many', shell: 'fish', levels: { 1: { passed: true, stars: 9 }, 99: { passed: true } } })
+    const raw = JSON.stringify({ version: 1, xp: -4, streak: 'many', shell: 'fish', levels: { 1: { passed: true, stars: 9 }, 12: { passed: true } } })
     const result = tryParse(raw)
     expect(result).toMatchObject({ xp: 0, streak: 0, shell: null })
     expect(record(result!, 1)).toMatchObject({ passed: true, stars: 3 })
-    expect(result!.levels[99]).toBeUndefined()
+    expect(result!.levels[12]).toBeUndefined()
   })
   it('exports no typed commands or names', () => {
-    expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'host', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
+    expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
   })
 })
 
@@ -234,8 +233,8 @@ describe('attempts', () => {
 describe('limits on imported numbers', () => {
   const file = (extra: object) => JSON.stringify({ version: 1, ...extra })
 
-  it('caps XP at what every level can pay, so a made-up file cannot show a huge number', () => {
-    expect(tryParse(file({ xp: 999_999_999 }))?.xp).toBe(levels.length * 100)
+  it('caps XP at what 8 levels can pay, so a made-up file cannot show a huge number', () => {
+    expect(tryParse(file({ xp: 999_999_999 }))?.xp).toBe(800)
     expect(tryParse(file({ xp: 450 }))?.xp).toBe(450)
   })
 

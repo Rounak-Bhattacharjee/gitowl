@@ -55,7 +55,6 @@ function moveCommits(state: ShellState): Step {
 
 export const l6: Level = {
   id: 6,
-  set: 'rookie',
   chapter: 2,
   title: text.title,
   report: text.report,

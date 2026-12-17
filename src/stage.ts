@@ -1,6 +1,6 @@
 // One level in play: the terminal session, which goals are met, hints shown, and what the repo panel shows.
 // Pure functions, so tests can play a level exactly as the screen does.
-import { HOME, list, joinPath, writeFile, type FileSystem } from './engine/fs'
+import { HOME, list, joinPath, type FileSystem } from './engine/fs'
 import { gitCommands } from './engine/git'
 import { inspect } from './engine/git/local'
 import { sameTree } from './engine/git/diff'
@@ -8,7 +8,7 @@ import { ancestors, findRepo, newestFirst, short, subject, type Repo } from './e
 import { suggest } from './engine/suggest'
 import { createSession, enter, promptLines, type Session } from './engine/session'
 import { lineText, type ShellState } from './engine/shell'
-import type { HostId, ShellId } from './engine/types'
+import type { ShellId } from './engine/types'
 import { goalStatus, type Level } from './levels'
 import { showPath } from './levels/setup'
 import { strings } from './strings'
@@ -17,8 +17,6 @@ export type Stage = {
   level: Level
   session: Session
   setupDone: boolean
-  /** Where the team repository lives. Only levels with `forHost` read it. */
-  host: HostId
   /** One per goal, in order. */
   goals: boolean[]
   /** 0 to 3. */
@@ -39,13 +37,11 @@ export type Stage = {
   checked?: 'clear' | 'open'
 }
 
-export function createStage(listed: Level, shell: ShellId, setupDone = false, host: HostId = 'github'): Stage {
-  // A level that depends on the host is played as its GitHub or GitLab version.
-  const level = listed.forHost ? listed.forHost(host) : listed
+export function createStage(level: Level, shell: ShellId, setupDone = false): Stage {
   const state = level.start(shell, setupDone)
   // A real terminal often greets you; this line says what to try first.
   const session = { ...createSession(state), scrollback: [[level.welcome]] }
-  return { level, session, setupDone, host, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
+  return { level, session, setupDone, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
 /** "git add" for "git add .", "mkdir" for "mkdir notes". Undefined for an empty line. */
@@ -78,26 +74,6 @@ export function run(stage: Stage, nudges = false): Stage {
     changed: describeChanges(stage.session.shell, session.shell),
     said: printed.map(lineText).join('\n'),
     fresh: freshPaths(stage.session.shell.fs, session.shell.fs),
-    checked: undefined,
-  }
-}
-
-/** Saving a file from the editor sheet: the file changes, the goals are checked again, and nothing is printed. */
-export function saveFile(stage: Stage, path: string, content: string): Stage {
-  const before = stage.session.shell
-  const written = writeFile(before.fs, path, content)
-  const old = before.fs.get(path)
-  if (!written.ok || (old?.kind === 'file' && old.content === content)) return stage
-  const shell = { ...before, fs: written.fs }
-  const goals = goalStatus(stage.level, shell)
-  return {
-    ...stage,
-    session: { ...stage.session, shell, opening: undefined },
-    goals,
-    clearedHints: goals.every(Boolean) ? (stage.clearedHints ?? stage.hintsShown) : undefined,
-    changed: describeChanges(before, shell),
-    said: '',
-    fresh: freshPaths(before.fs, shell.fs),
     checked: undefined,
   }
 }
@@ -135,7 +111,7 @@ export const hintsSpent = (stage: Stage) => stage.clearedHints ?? stage.hintsSho
 
 /** A fresh start for the same level. Hints already shown and typed history stay. */
 export function reset(stage: Stage): Stage {
-  const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone, stage.host)
+  const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone)
   return { ...fresh, hintsShown: stage.hintsShown, session: { ...fresh.session, history: stage.session.history } }
 }
 
@@ -217,7 +193,6 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
     const wasHead = 'branch' in was.head ? was.head.branch : undefined
     if (head !== wasHead && head) out.push(text.switched(head))
     if (!sameTree(repo.index, was.index)) out.push(text.staging)
-    for (const [name, id] of repo.tracking) if (was.tracking.get(name) !== id) out.push(text.trackingMoved(name, subject(after.git.commits.get(id)!)))
   }
   for (const root of old.keys()) if (!now.has(root)) out.push(text.removedRepo(show(root)))
   return out
@@ -228,16 +203,12 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
 /** A folder or file in the folder map. Folders on the way to where you stand start open; the others start closed and open on a tap, so looking inside is the player's choice. */
 export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[]; state?: FileState }
 /** How a file in a repository stands: not staged, in the next commit, or the same as the last one. */
-export type FileState = 'changed' | 'staged' | 'saved' | 'ignored'
+export type FileState = 'changed' | 'staged' | 'saved'
 export type FileKind = 'clean' | 'new' | 'modified' | 'deleted' | 'renamed' | 'untracked'
 /** A file in one of the three git zones. `path` is relative to the repository. */
 export type FileChip = { path: string; kind: FileKind }
 export type Point = { col: number; row: number }
-export type GraphNode = Point & { id: string; subject: string; incoming?: boolean }
-/** A branch name shown on a commit: the one you are on, another of yours, or your copy's note of a hosted one ("origin/main"). */
-export type Ref = { name: string; kind: 'head' | 'branch' | 'remote' }
-/** `who` is a teammate's name; left out for your own commits. */
-export type LogEntry = { id: string; subject: string; refs: Ref[]; who?: string }
+export type GraphNode = Point & { id: string; subject: string }
 /** One row per branch. A branch with no commits of its own is drawn as a label joined to its tip. */
 export type Lane = { branch: string; head: boolean; row: number; tip?: Point }
 
@@ -248,29 +219,20 @@ export type RepoView =
       path: string
       tree: TreeNode
       /** The commits on the branch you are on, newest first. */
-      log: LogEntry[]
-      /** Commits fetched from the upstream branch that yours does not have yet. */
-      incoming: LogEntry[]
-      /** Remote-tracking names, such as "origin/main". */
-      remotes: { name: string; tip?: Point }[]
-      /** Files .gitignore keeps out of git, relative to the repository. */
-      ignored: string[]
+      log: { id: string; subject: string }[]
       /** Absolute path of the repository folder. */
       root: string
       head: string
       /** Oldest first. */
       commits: GraphNode[]
-      /** `merge`: the parent is the branch that was merged in, not the one you were on. */
-      edges: { from: Point; to: Point; merge?: boolean }[]
+      edges: { from: Point; to: Point }[]
       lanes: Lane[]
       working: FileChip[]
       staged: FileChip[]
     }
 
-/** The repo panel's commit list is capped so it stays short. */
+/** Shown commits are capped so the graph stays readable on a phone. */
 export const MAX_COMMITS = 6
-/** The graph shows more, enough for every level's whole history: a cut branch would float with nothing under it. */
-export const MAX_GRAPH = 12
 
 const isInside = (path: string, folder: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`)
 
@@ -281,8 +243,7 @@ function folderTree(state: ShellState, stateOf: (path: string) => FileState | un
     const open = dir && isInside(cwd, path)
     const children = dir
       ? list(fs, path)
-          // ".env" and ".gitignore" matter to git, so dot files show. The repository folder is drawn separately.
-          .filter((child) => child !== '.git')
+          .filter((child) => !child.startsWith('.'))
           .map((child) => node(joinPath(path, child), child))
       : []
     return { path, name, dir, here: path === cwd, open, children, state: dir ? undefined : stateOf(path) }
@@ -301,34 +262,18 @@ export function repoView(state: ShellState): RepoView {
   const { root, repo } = found
   const { git } = state
   const names = laneOrder([...repo.branches.keys()])
-  const own = names.map((name) => ancestors(git, repo.branches.get(name)))
-  const mine = new Set(own.flatMap((ids) => [...ids]))
-  // A fetched commit that is on no branch of yours gets a column of its own.
-  const fetched = [...repo.tracking.keys()].sort().map((name) => ancestors(git, repo.tracking.get(name)))
-  const reach = [...own, ...fetched.filter((ids) => [...ids].some((id) => !mine.has(id)))]
+  const reach = names.map((name) => ancestors(git, repo.branches.get(name)))
   const all = new Set(reach.flatMap((ids) => [...ids]))
-  const ordered = newestFirst(git, all).slice(0, MAX_GRAPH).reverse()
-  // Columns, as `git log --graph` lays them: each branch follows its first parents down, and a merged-in line keeps its own.
-  const lane = new Map<string, number>()
-  let used = 0
-  const claim = (from: string | undefined) => {
-    let id = from
-    if (id === undefined || lane.has(id)) return
-    for (; id !== undefined && !lane.has(id); id = git.commits.get(id)!.parents[0]) lane.set(id, used)
-    used++
-  }
-  names.forEach((name) => claim(repo.branches.get(name)))
-  ;[...repo.tracking.keys()].sort().forEach((name) => claim(repo.tracking.get(name)))
-  // What is left was merged in from a branch that is gone.
-  for (const commit of [...ordered].reverse()) commit.parents.forEach(claim)
+  const ordered = newestFirst(git, all).slice(0, MAX_COMMITS).reverse()
   const place = new Map<string, Point>()
   const commits = ordered.map((commit, col) => {
-    const row = lane.get(commit.id) ?? 0
+    // A commit sits on the first lane that reaches it, so shared history is drawn once.
+    const row = Math.max(0, reach.findIndex((ids) => ids.has(commit.id)))
     place.set(commit.id, { col, row })
-    return { id: short(commit.id), subject: subject(commit), col, row, ...(!mine.has(commit.id) && { incoming: true }) }
+    return { id: short(commit.id), subject: subject(commit), col, row }
   })
   const edges = ordered.flatMap((commit) =>
-    commit.parents.flatMap((parent, at) => (place.has(parent) ? [{ from: place.get(parent)!, to: place.get(commit.id)!, ...(at > 0 && { merge: true }) }] : [])),
+    commit.parents.filter((parent) => place.has(parent)).map((parent) => ({ from: place.get(parent)!, to: place.get(commit.id)! })),
   )
   const head = 'branch' in repo.head ? repo.head.branch : short(repo.head.detached)
   const lanes = names.map((branch, row) => ({ branch, head: head === branch, row, tip: place.get(repo.branches.get(branch)!) }))
@@ -336,29 +281,17 @@ export function repoView(state: ShellState): RepoView {
   const seen = inspect({ git, fs: state.fs, root, repo })
   const unstaged = new Map(seen.unstaged.map((change) => [change.path, change.kind as FileKind]))
   const untracked = new Set(seen.untracked)
-  const ignored = new Set(seen.ignored)
-  // Ignored files are listed apart: they are neither changes nor anything to add.
-  const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].filter((path) => !ignored.has(path)).sort()
+  const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].sort()
   const working = paths.map((path) => ({ path, kind: untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
   const staged = seen.staged.map((change) => ({ path: change.path, kind: change.kind as FileKind }))
   const changed = new Set(working.filter((file) => file.kind !== 'clean').map((file) => `${root}/${file.path}`))
   const ready = new Set(staged.map((file) => `${root}/${file.path}`))
-  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : ignored.has(file.slice(root.length + 1)) ? 'ignored' : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
+  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
   const tip = 'branch' in repo.head ? repo.branches.get(repo.head.branch) : repo.head.detached
-  const refsAt = (id: string): Ref[] => [
-    ...names.filter((name) => repo.branches.get(name) === id).map((name): Ref => ({ name, kind: name === head ? 'head' : 'branch' })),
-    ...[...repo.tracking.keys()].sort().filter((name) => repo.tracking.get(name) === id).map((name): Ref => ({ name, kind: 'remote' })),
-  ]
-  const entries = (ids: Iterable<string>): LogEntry[] =>
-    newestFirst(git, ids)
-      .slice(0, MAX_COMMITS)
-      .map((commit) => ({ id: short(commit.id), subject: subject(commit), refs: refsAt(commit.id), ...(commit.author && { who: commit.author.split(' <')[0] }) }))
-  const onHead = ancestors(git, tip)
-  const upstream = 'branch' in repo.head ? repo.upstream.get(repo.head.branch) : undefined
-  const theirs = upstream && repo.tracking.get(`${upstream.remote}/${upstream.branch}`)
-  const incoming = entries([...ancestors(git, theirs)].filter((id) => !onHead.has(id)))
-  const remotes = [...repo.tracking.keys()].sort().map((name) => ({ name, tip: place.get(repo.tracking.get(name)!) }))
-  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log: entries(onHead), incoming, remotes, ignored: [...ignored].sort(), commits, edges, lanes, working, staged }
+  const log = newestFirst(git, ancestors(git, tip))
+    .slice(0, MAX_COMMITS)
+    .map((commit) => ({ id: short(commit.id), subject: subject(commit) }))
+  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log, commits, edges, lanes, working, staged }
 }
 
 /** One line for the closed phone sheet, and the graph's screen-reader text. */

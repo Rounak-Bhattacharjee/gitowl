@@ -3,17 +3,11 @@ import { strings } from '../strings'
 import { ConceptCard } from './ConceptCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
-import { FoldedPoint, type Point } from './LearningPoint'
-import { Marked } from './Marked'
 import { Stars } from './Stars'
 
 /** Mia's note, as the level opens: the ask, the idea behind it, and what counts as done. */
 type Props = {
   level: Level
-  /** Its number within its set. */
-  number: number
-  /** Set once the player has run into their shell's own behaviour here: the note then recalls it. */
-  point?: Point
   title: string
   attempt?: number
   /** Which goals are met right now, in the level's order. Only while playing. */
@@ -25,7 +19,7 @@ type Props = {
   reading?: boolean
 }
 
-export function LevelNote({ number, level, point, title, attempt, met, passedStars, onClose, reading }: Props) {
+export function LevelNote({ level, title, attempt, met, passedStars, onClose, reading }: Props) {
   const text = strings.note
   const passed = passedStars !== undefined
   const groups = [
@@ -33,10 +27,10 @@ export function LevelNote({ number, level, point, title, attempt, met, passedSta
     { heading: text.keep, rows: level.goals.map((goal, index) => ({ ...goal, done: !!met?.[index] })).filter((goal) => goal.keep) },
   ]
   return (
-    <Dialog label={text.label(number)} closeLabel={text.close} onClose={onClose} className="card level-note">
+    <Dialog label={text.label(level.id)} closeLabel={text.close} onClose={onClose} className="card level-note">
       {/* The same band as the homepage's "Where you left off" card. */}
       <p className="note-band">
-        <span>{text.band(number)}</span>
+        <span>{text.band(level.id)}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
         {!passed && attempt && <span>{text.attempt(attempt)}</span>}
       </p>
@@ -52,14 +46,14 @@ export function LevelNote({ number, level, point, title, attempt, met, passedSta
       <div className="from">
         <div className="bubble">
           <small>{text.from}</small>
-          <p><Marked text={level.note} /></p>
+          <p>{level.note}</p>
         </div>
       </div>
-      {level.concept && <ConceptCard id={level.concept} />}
-      {point && <FoldedPoint {...point} open />}
+      {/* Open when the level starts, since this is where the idea is first used; folded when read again mid-level. */}
+      {level.concept && <ConceptCard id={level.concept} open={!reading} />}
       {level.learn && (
         <p className="learn">
-          {text.learn} <b><Marked text={level.learn} /></b>
+          {text.learn} <b>{level.learn}</b>
         </p>
       )}
       {groups.map(

@@ -1,16 +1,14 @@
 // Saved progress. It lives only in this browser's localStorage: no account, no server, nothing typed is kept.
 // Reading never throws: missing, old or broken data gives a fresh start.
-import type { HostId, ShellId } from './engine/types'
-import { levels as allLevels } from './levels'
+import type { ShellId } from './engine/types'
 
 export const STORAGE_KEY = 'gitowl.progress'
 const VERSION = 1
 /** An export is well under 5 KB; a much bigger file is not ours. */
 const MAX_FILE = 100_000
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
-const HOST_IDS: readonly HostId[] = ['github', 'gitlab']
-/** What every level can pay at 100 XP each (see xpFor), and 100 years of days. A bigger number in a file is made up. */
-const MAX_XP = allLevels.length * 100
+/** What 8 levels can pay at 100 XP each (see xpFor), and 100 years of days. A bigger number in a file is made up. Raise it with the level count. */
+const MAX_XP = 800
 const MAX_STREAK = 36_500
 
 /** What one level left behind. The Logbook shows this later. */
@@ -52,8 +50,6 @@ export type Progress = {
   xp: number
   theme: Theme | null
   shell: ShellId | null
-  /** The host the Pro levels about pull requests use: GitHub unless the player switched. Null until they do. */
-  host: HostId | null
   levels: Record<number, LevelRecord>
 }
 
@@ -68,7 +64,6 @@ export const fresh = (): Progress => ({
   xp: 0,
   theme: null,
   shell: null,
-  host: null,
   levels: {},
 })
 
@@ -115,19 +110,18 @@ export function tryParse(raw: string | null): Progress | null {
   if (isObject(data.levels)) {
     for (const [key, value] of Object.entries(data.levels)) {
       const id = Number(key)
-      if (Number.isInteger(id) && id >= 1 && id <= allLevels.length) levels[id] = readRecord(value)
+      if (Number.isInteger(id) && id >= 1 && id <= 8) levels[id] = readRecord(value)
     }
   }
   return {
     version: VERSION,
-    currentLevel: Math.min(allLevels.length, Math.max(1, count(data.currentLevel))),
+    currentLevel: Math.min(8, Math.max(1, count(data.currentLevel))),
     streak: count(data.streak, MAX_STREAK),
     lastActiveDate: isDate(data.lastActiveDate) ? data.lastActiveDate : null,
     setupDone: data.setupDone === true,
     xp: count(data.xp, MAX_XP),
     theme: data.theme === 'light' || data.theme === 'dark' ? data.theme : null,
     shell: SHELLS.includes(data.shell as ShellId) ? (data.shell as ShellId) : null,
-    host: HOST_IDS.includes(data.host as HostId) ? (data.host as HostId) : null,
     levels,
   }
 }

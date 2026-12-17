@@ -49,7 +49,6 @@ function commitTwo(state: ShellState): Step {
 
 export const l4: Level = {
   id: 4,
-  set: 'rookie',
   chapter: 1,
   title: text.title,
   report: text.report,

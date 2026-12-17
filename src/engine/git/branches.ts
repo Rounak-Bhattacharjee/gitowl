@@ -4,10 +4,8 @@ import type { CommandResult } from '../commands'
 import type { FileSystem } from '../fs'
 import type { Line } from '../types'
 import { paths, summary } from './diff'
-import { ignorer } from './ignore'
 import { checkoutFiles, copy, error, gitPath, options, print, type RepoCommand, type RepoContext } from './context'
-import { commit, inspect, unresolved, upstreamLines } from './local'
-import { merge3 } from './merge3'
+import { inspect, upstreamLines } from './local'
 import { addCommit, ancestors, headId, mergeBase, resolveRev, saveRepo, short, treeOf, workingTree, type Repo, type Tree } from './model'
 
 /** A simplified check-ref-format. */
@@ -37,15 +35,13 @@ function moveTo(context: RepoContext, repo: Repo, target: Tree, action: 'checkou
   const local: string[] = []
   const untracked: string[] = []
   const update: string[] = []
-  // Like git, an ignored file is overwritten without asking.
-  const skip = ignorer(work)
   for (const path of paths(head, target)) {
     if (head.get(path) === target.get(path)) continue
     const index = repo.index.get(path)
     const changed = index !== head.get(path) || (repo.index.has(path) && work.get(path) !== index)
     if (changed) {
       if (index !== target.get(path) || work.get(path) !== target.get(path)) local.push(path)
-    } else if (!repo.index.has(path) && work.has(path) && work.get(path) !== target.get(path) && !skip(path)) untracked.push(path)
+    } else if (!repo.index.has(path) && work.has(path) && work.get(path) !== target.get(path)) untracked.push(path)
     else update.push(path)
   }
   const where = action === 'checkout' ? 'switch branches' : 'merge'
@@ -123,22 +119,9 @@ function switchExisting(context: RepoContext, name: string): CommandResult {
   return error(`fatal: invalid reference: ${name}`)
 }
 
-/** Git will not change branches until the merge is finished or abandoned. */
-const midMerge = (repo: Repo, how: 'switch' | 'checkout'): CommandResult | undefined => {
-  if (!repo.merging) return undefined
-  if (how === 'checkout' && repo.merging.conflicts.length) {
-    return error('error: you need to resolve your current index first', ...repo.merging.conflicts.map((path) => `${path}: needs merge`))
-  }
-  return error('fatal: cannot switch branch while merging', 'Consider "git merge --quit" or "git worktree add".')
-}
-
 export const switchCommand: RepoCommand = (context) => {
   const { values, operands, failure } = options(context, {}, { '-c': 'create', '--create': 'create', '-C': 'force', '--force-create': 'force' })
   if (failure) return failure
-  if (operands.length || values.size) {
-    const stuck = midMerge(context.repo, 'switch')
-    if (stuck) return stuck
-  }
   const name = values.get('create')?.[0] ?? values.get('force')?.[0]
   if (name !== undefined) {
     if (operands.length > 1) return error(strings.simulator.gitOptions('switch'))
@@ -153,10 +136,6 @@ export const switchCommand: RepoCommand = (context) => {
 export const checkout: RepoCommand = (context) => {
   const { values, operands, afterDashes, failure } = options(context, {}, { '-b': 'create', '-B': 'force' })
   if (failure) return failure
-  if (operands.length || values.size) {
-    const stuck = midMerge(context.repo, 'checkout')
-    if (stuck) return stuck
-  }
   const name = values.get('create')?.[0] ?? values.get('force')?.[0]
   if (name !== undefined) {
     if (operands.length > 1 || afterDashes) return error(strings.simulator.checkoutBranches)
@@ -276,37 +255,15 @@ const DIVERGING = [
   'fatal: Not possible to fast-forward, aborting.',
 ]
 
-/** git merge --abort: puts back every file the stopped merge touched, and forgets the merge. */
-function abort(context: RepoContext): CommandResult {
-  const { repo, git, fs, root } = context
-  if (!repo.merging) return error('fatal: There is no merge to abort (MERGE_HEAD missing).')
-  const head = treeOf(git, headId(repo))
-  const files = repo.merging.touched
-  const restored = checkoutFiles(context, fs, head, files)
-  return { fs: saveRepo(restored, root, { ...repo, index: copy(repo.index, head, files), merging: undefined }) }
-}
-
-/**
- * `fallback` is the commit message to use when none is typed, as git pull has its own.
- * `pulled` is the commit a pull downloaded: git names it in conflict markers by its id, not by a branch name.
- */
-export const merge = (context: RepoContext, fallback?: string, pulled?: string): CommandResult => {
+export const merge: RepoCommand = (context) => {
   const { flags, values, operands, failure } = options(
     context,
-    { '--no-ff': 'noFf', '--ff-only': 'ffOnly', '--ff': 'ff', '--abort': 'abort', '--continue': 'continue', '--no-edit': 'noEdit' },
+    { '--no-ff': 'noFf', '--ff-only': 'ffOnly', '--ff': 'ff', '--abort': 'abort', '--no-edit': 'noEdit' },
     { '-m': 'message', '--message': 'message' },
   )
   if (failure) return failure
-  if (flags.has('abort')) return abort(context)
+  if (flags.has('abort')) return error('fatal: There is no merge to abort (MERGE_HEAD missing).')
   const { repo, git, root } = context
-  if (flags.has('continue')) {
-    if (!repo.merging) return error('fatal: There is no merge in progress (MERGE_HEAD missing).')
-    return commit({ ...context, sub: 'commit', args: [] })
-  }
-  if (repo.merging) {
-    if (repo.merging.conflicts.length) return unresolved(pulled ? 'Pulling' : 'Merging', repo.merging.conflicts)
-    return error('fatal: You have not concluded your merge (MERGE_HEAD exists).', 'Please, commit your changes before you merge.')
-  }
   if (operands.length > 1) return error(strings.simulator.gitOptions('merge'))
   let rev = operands[0]
   if (rev === undefined) {
@@ -337,52 +294,23 @@ export const merge = (context: RepoContext, fallback?: string, pulled?: string):
   }
   if (flags.has('ffOnly')) return error(...DIVERGING)
 
-  // A true merge: each file takes the side that changed it. A file both sides changed is merged line by line.
-  const name = rev.replace(/^refs\/(heads|remotes)\//, '')
+  // A true merge: take each file from whichever side changed it.
   const base = treeOf(git, mergeBase(git, ours!, theirs))
   const theirTree = treeOf(git, theirs)
   const merged = new Map<string, string>()
-  const conflicted: string[] = []
-  const bothAdded: string[] = []
-  const stuck: string[] = []
-  const notes: Line[] = []
-  for (const path of paths(base, ourTree, theirTree).sort()) {
+  const clashes: string[] = []
+  for (const path of paths(base, ourTree, theirTree)) {
     const [b, o, t] = [base.get(path), ourTree.get(path), theirTree.get(path)]
-    const pick = o === t || b === t ? o : b === o ? t : undefined
-    if (o === t || b === t || b === o) {
-      if (pick !== undefined) merged.set(path, pick)
-    } else if (o === undefined || t === undefined) stuck.push(path)
-    else {
-      const result = merge3(b ?? '', o, t, 'HEAD', pulled ?? name)
-      merged.set(path, result.text)
-      notes.push([`Auto-merging ${path}`])
-      if (result.conflicts) {
-        const added = b === undefined
-        conflicted.push(path)
-        if (added) bothAdded.push(path)
-        notes.push([`CONFLICT (${added ? 'add/add' : 'content'}): Merge conflict in ${path}`])
-      }
-    }
+    if (o !== t && b !== o && b !== t) clashes.push(path)
+    const pick = b === o ? t : o
+    if (pick !== undefined) merged.set(path, pick)
   }
-  // Deleting a file one side changed is not simulated: stop before touching anything.
-  if (stuck.length) return error(strings.simulator.mergeConflict(stuck))
+  if (clashes.length) return error(strings.simulator.mergeConflict(clashes))
 
+  const name = rev.replace(/^refs\/(heads|remotes)\//, '')
   const into = current(repo) && !['main', 'master'].includes(current(repo)!) ? ` into ${current(repo)}` : ''
   const kind = repo.tracking.has(name) ? 'remote-tracking branch' : repo.branches.has(name) ? 'branch' : 'commit'
-  const message = values.get('message')?.join('\n\n') ?? fallback ?? `Merge ${kind} '${name}'${into}`
-
-  if (conflicted.length) {
-    // Stop halfway, as git does: the files hold the markers, and nothing is committed until you finish.
-    const moved = moveTo(context, repo, merged, 'merge')
-    if ('failure' in moved) return moved.failure
-    const touched = paths(ourTree, merged).filter((path) => ourTree.get(path) !== merged.get(path))
-    const merging = { theirs, message, conflicts: conflicted, bothAdded, touched }
-    return {
-      fs: saveRepo(moved.fs, root, { ...repo, index: copy(moved.index, ourTree, conflicted), merging }),
-      out: [...notes, ['Automatic merge failed; fix conflicts and then commit the result.']],
-    }
-  }
-
+  const message = values.get('message')?.join('\n\n') ?? `Merge ${kind} '${name}'${into}`
   const made = addCommit(git, [ours!, theirs], message, merged)
   const done = advance(made.id, merged)
   if ('failure' in done) return done.failure
@@ -390,7 +318,7 @@ export const merge = (context: RepoContext, fallback?: string, pulled?: string):
   return {
     fs: saveRepo(done.fs, root, done.repo),
     git: made.world,
-    out: [...note, ...notes, ["Merge made by the 'ort' strategy."], ...summary(ourTree, merged, true)],
+    out: [...note, ["Merge made by the 'ort' strategy."], ...summary(ourTree, merged, true)],
   }
 }
 

@@ -112,7 +112,6 @@ function tidy(state: ShellState, last = ''): Step {
 
 export const l2: Level = {
   id: 2,
-  set: 'rookie',
   chapter: 0,
   title: text.title,
   report: text.report,

@@ -1,6 +1,5 @@
 import type { ShellState } from '../engine/shell'
-import type { HostId, ShellId } from '../engine/types'
-import type { SetId } from './sets'
+import type { ShellId } from '../engine/types'
 
 /** A hint's words, and the commands it shows. Tests type these commands to prove each hint works. */
 export type Hint = { text: string; commands?: readonly string[] }
@@ -28,35 +27,10 @@ export type Pill = { label: string; goals: readonly number[] }
 
 export const onePerGoal = (labels: readonly string[]): readonly Pill[] => labels.map((label, index) => ({ label, goals: [index] }))
 
-/**
- * A mistake one shell invites, taught the moment it happens and recalled afterwards.
- * Before one ships: run the mistake and the fix in the real shell and state which versions it holds for (Windows PowerShell 5.1
- * is not PowerShell 7); open `why` with "This happens because of your terminal."; give the other terminals' behaviour in `other`
- * and `otherClean`; cover every spelling of the mistake in `after`. `levels.test.ts` checks the structure; the facts are checked by hand.
- */
-export type Lesson = {
-  after: (state: ShellState, command: string) => boolean
-  /** What to type instead of what bit, one command a line. */
-  right: (typed: string) => readonly string[]
-  /** Stands in for the typed command when the player never fell for it. */
-  example: string
-  /** Whether a command was the right way, so a clean run can say why it worked. */
-  used: (command: string) => boolean
-  why: string
-  worked: string
-  /** The other path: said after the mistake, and after a clean run. */
-  other: string
-  otherClean: string
-}
-
-/** Where one shell behaves differently. */
-export type ShellNote = { lesson?: Lesson }
-
 export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
 
 export type Level = {
   id: number
-  set: SetId
   chapter: number
   title: string
   /** The report shown before the level: two sentences, about 25 words at most. */
@@ -86,15 +60,8 @@ export type Level = {
    * `last`: the last command that was more than looking around, so a hint can follow what the player is trying.
    */
   step: (state: ShellState, last?: string) => Step
-  /** Where a shell differs: taught when it bites, or on Level clear after a clean run. */
-  shellNotes?: Partial<Record<ShellId, ShellNote>>
   /** A new idea this level introduces: a short card opens with the level. */
   concept?: ConceptId
   /** "Do it for real" steps on the player's own machine. */
   realWorld: (shell: ShellId) => readonly string[]
-  /**
-   * Only for levels whose words and starting state depend on where the team repository lives (GitHub or GitLab).
-   * Gives the same level for the other host. The level in the list is the GitHub one.
-   */
-  forHost?: (host: HostId) => Level
 }

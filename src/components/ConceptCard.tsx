@@ -57,11 +57,11 @@ function Picture({ id }: { id: ConceptId }) {
 }
 
 /** Part of the note on a level that first uses an idea: three plain sentences and a picture. */
-export function ConceptCard({ id }: { id: ConceptId }) {
+export function ConceptCard({ id, open }: { id: ConceptId; open?: boolean }) {
   const text = strings.concepts[id]
   return (
     // Folded away, so the note stays short; one press opens the lesson.
-    <details className="concept">
+    <details className="concept" open={open}>
       <summary>
         <h3>{text.title}</h3>
         <Icon name="down" />
