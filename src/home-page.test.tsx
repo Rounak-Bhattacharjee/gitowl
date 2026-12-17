@@ -4,7 +4,7 @@ import { Home } from './components/Home'
 import { fresh, passLevel, setGoals, startLevel, type Progress } from './progress'
 
 const render = (progress: Progress) =>
-  renderToStaticMarkup(<Home progress={progress} theme="light" shell="gitbash" onTheme={() => {}} onShell={() => {}} onOpen={() => {}} />)
+  renderToStaticMarkup(<Home progress={progress} theme="light" shell="gitbash" set="rookie" onSet={() => {}} onTheme={() => {}} onShell={() => {}} onOpen={() => {}} />)
 
 describe('homepage hero', () => {
   it('shows the sample incident on a first visit', () => {
