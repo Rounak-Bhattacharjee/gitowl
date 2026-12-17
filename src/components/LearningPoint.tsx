@@ -167,8 +167,9 @@ export function FoldedPoint({ open, ...point }: Point & { open?: boolean }) {
   return (
     <details className="point-fold" open={open}>
       <summary>
-        {point.typed !== undefined ? words.heading : point.used ? words.worked : words.know}
+        <h3>{point.typed !== undefined ? words.heading : point.used ? words.worked : words.know}</h3>
         <Chip shell={point.shell} />
+        <Icon name="down" />
       </summary>
       <Lines {...point} sheet />
       <details className="point-other point-later">

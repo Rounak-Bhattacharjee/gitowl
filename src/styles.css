@@ -1942,24 +1942,27 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .point.is-sheet .point-more { display: grid; gap: var(--s-1); font: var(--type-lead); }
 .point.is-sheet .point-more .text-link { justify-self: start; }
 
-/* Afterwards: a full-width section of the card it sits in. */
-details.point-other { border-block-start: var(--line) solid var(--border); }
-details.point-other > summary, details.point-fold > summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--s-2); min-block-size: var(--tab-h); margin: 0; padding-inline: var(--s-4); border: 0; font: var(--type-ui); list-style: none; cursor: pointer; }
-.point-other > summary::-webkit-details-marker, .point-fold > summary::-webkit-details-marker { display: none; }
-details.point-other > summary::before, details.point-fold > summary::before { content: "\25B8" / ""; }
-details.point-other[open] > summary::before, details.point-fold[open] > summary::before { content: "\25BE" / ""; }
-details.point-other > p { margin: 0; padding: 0 var(--s-4) var(--s-3); color: var(--text-soft); text-align: start; }
-details.point-fold { --bleed: var(--s-5); margin-inline: calc(var(--bleed) * -1); border-block: var(--line) solid var(--border); text-align: start; }
-details.point-fold > summary { padding-block: var(--s-2); padding-inline: var(--bleed); font: var(--type-card); }
-details.point-fold .point-chip { margin-inline-start: var(--s-2); background: var(--surface-2); color: var(--text); font: var(--type-code-sm); }
-details.point-fold .point-fix { margin: var(--s-1) var(--bleed) var(--s-3); }
-details.point-fold .point-why { margin: 0; padding: 0 var(--bleed) var(--s-2); font: var(--type-lead); }
+/* Afterwards: a folded section like "What is a terminal?" in the note: same rules, same heading size, chevron on the right, body text at body size. */
+details.point-fold { padding-block: var(--s-1); border-block: var(--line) solid var(--border); text-align: start; font: var(--type-body); }
+details.point-fold[open] { padding-block-end: var(--s-3); }
+details.point-fold > summary { display: flex; align-items: center; gap: var(--s-3); min-block-size: var(--target-min); list-style: none; cursor: pointer; }
+details.point-fold > summary::-webkit-details-marker { display: none; }
+details.point-fold > summary h3 { font: var(--type-card); }
+details.point-fold > summary .icon { margin-inline-start: auto; }
+details.point-fold[open] > summary .icon { rotate: 180deg; }
+details.point-fold > :not(summary) { margin-block-start: var(--s-2); }
+details.point-fold .point-chip { margin-inline-start: 0; background: var(--surface-2); color: var(--text); font: var(--type-code-sm); }
+details.point-fold .point-why { padding: 0; font: var(--type-body); }
 details.point-fold .point-why code, details.point-fold .point-other code { padding-inline: var(--s-1); border-radius: var(--r-small); background: var(--surface-2); font: var(--type-code); }
 details.point-fold details.point-other { border: 0; }
-details.point-fold .point-other > summary { min-block-size: var(--target-min); padding-inline: var(--bleed); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); }
-details.point-fold .point-other > summary::before { content: none; }
-details.point-fold .point-other > p { padding-inline: var(--bleed); font: var(--type-lead); color: var(--text); }
-.clear-real details.point-fold { margin-block-end: var(--s-5); }
+details.point-fold .point-other > summary { display: flex; align-items: center; min-block-size: var(--target-min); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); list-style: none; cursor: pointer; }
+details.point-fold .point-other > summary::-webkit-details-marker { display: none; }
+details.point-fold .point-other > p { padding: 0; font: var(--type-body); color: var(--text); }
+.clear-real details.point-fold { margin-block-end: var(--s-5); border-block-start: 0; padding-block-start: 0; }
+.clear-real details.point-fold > summary { margin-block-start: 0; border-block: 0; min-block-size: var(--target-min); }
+/* One rule between neighbours: a section that follows another folded one leaves its top rule to it. */
+.level-note .concept + .point-fold { border-block-start: 0; }
+.level-note :is(.concept, .point-fold) + .learn { border-block-start: 0; padding-block-start: 0; }
 
 /* The moment, once, in play only (about two seconds): the card flies up and glows, the wrong line flashes, shakes and is struck,
    the fix sweeps green and types in, the reason lands as the spark bursts, then "Change" points the way. */

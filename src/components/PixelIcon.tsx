@@ -25,6 +25,10 @@ export const ART: Record<number, readonly string[]> = {
   10: ['............', '.#######....', '.#ooooo#....', '.#o########.', '.#o#oooooo#.', '.#o#o####o#.', '.#o#oooooo#.', '.#o#o####o#.', '.###oooooo#.', '...#o###oo#.', '...#oooooo#.', '...########.'],
   // Pro 3 Look first: binoculars
   11: ['............', '..##....##..', '.#oo#..#oo#.', '.#oo####oo#.', '#oooo##oooo#', '#oooo##oooo#', '############', '#oooo##oooo#', '#owoo##owoo#', '#oooo##oooo#', '.####..####.', '............'],
+  // Pro 4 Rejected: an arrow pushing up, stopped by a bar
+  12: ['............', '############', '#oooooooooo#', '############', '............', '.....##.....', '....#oo#....', '...#oooo#...', '..#oooooo#..', '..###oo###..', '....#oo#....', '....####....'],
+  // Pro 5 Both of us: two overlapping blocks, the shared part lit
+  13: ['............', '.#######....', '.#ooooo#....', '.#ooooo#....', '.#oo#######.', '.#oo#ww#oo#.', '.#######oo#.', '....#ooooo#.', '....#ooooo#.', '....#######.', '............', '............'],
 }
 
 // The homepage value cards and How it works cards.
