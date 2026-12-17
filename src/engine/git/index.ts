@@ -3,6 +3,7 @@ import { strings } from '../../strings'
 import type { Command, CommandResult } from '../commands'
 import { code } from '../code'
 import { gh, glab } from '../gh'
+import { requests } from '../pr'
 import { branchCommands } from './branches'
 import { configCommand } from './config'
 import { error, print, type RepoCommand } from './context'
@@ -79,4 +80,12 @@ export const git: Command = (context): CommandResult => {
 }
 
 /** Pass this to `execute` and `enter` as the extra commands. Includes gh and glab, for signing in before a push, and code, which opens a file in the editor sheet. */
-export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git], ['gh', gh], ['glab', glab], ['code', code]])
+const pullRequests = requests('gh', git)
+const mergeRequests = requests('glab', git)
+
+export const gitCommands: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ['git', git],
+  ['gh', (context) => (context.args[0] === 'pr' ? pullRequests(context) : gh(context))],
+  ['glab', (context) => (context.args[0] === 'mr' ? mergeRequests(context) : glab(context))],
+  ['code', code],
+])

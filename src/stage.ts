@@ -8,7 +8,7 @@ import { ancestors, findRepo, newestFirst, short, subject, type Repo } from './e
 import { suggest } from './engine/suggest'
 import { createSession, enter, promptLines, type Session } from './engine/session'
 import { lineText, type ShellState } from './engine/shell'
-import type { ShellId } from './engine/types'
+import type { HostId, ShellId } from './engine/types'
 import { goalStatus, type Level } from './levels'
 import { showPath } from './levels/setup'
 import { strings } from './strings'
@@ -17,6 +17,8 @@ export type Stage = {
   level: Level
   session: Session
   setupDone: boolean
+  /** Where the team repository lives. Only levels with `forHost` read it. */
+  host: HostId
   /** One per goal, in order. */
   goals: boolean[]
   /** 0 to 3. */
@@ -37,11 +39,13 @@ export type Stage = {
   checked?: 'clear' | 'open'
 }
 
-export function createStage(level: Level, shell: ShellId, setupDone = false): Stage {
+export function createStage(listed: Level, shell: ShellId, setupDone = false, host: HostId = 'github'): Stage {
+  // A level that depends on the host is played as its GitHub or GitLab version.
+  const level = listed.forHost ? listed.forHost(host) : listed
   const state = level.start(shell, setupDone)
   // A real terminal often greets you; this line says what to try first.
   const session = { ...createSession(state), scrollback: [[level.welcome]] }
-  return { level, session, setupDone, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
+  return { level, session, setupDone, host, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
 /** "git add" for "git add .", "mkdir" for "mkdir notes". Undefined for an empty line. */
@@ -131,7 +135,7 @@ export const hintsSpent = (stage: Stage) => stage.clearedHints ?? stage.hintsSho
 
 /** A fresh start for the same level. Hints already shown and typed history stay. */
 export function reset(stage: Stage): Stage {
-  const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone)
+  const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone, stage.host)
   return { ...fresh, hintsShown: stage.hintsShown, session: { ...fresh.session, history: stage.session.history } }
 }
 

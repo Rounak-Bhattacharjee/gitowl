@@ -10,7 +10,7 @@ type Shell = 'gitbash' | 'powershell' | 'zsh'
 const SHELLS: Shell[] = ['gitbash', 'powershell', 'zsh']
 const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
 
-/** A solving route per Pro level (internal ids 9 to 13). */
+/** A solving route per Pro level (internal ids 9 to 15). */
 const routes: Record<number, (shell: Shell) => string[]> = {
   9: (shell) => [shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore', 'git add .', 'git commit -m "Add orders"'],
   10: () => [`git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'],
@@ -24,6 +24,8 @@ const routes: Record<number, (shell: Shell) => string[]> = {
     'git add index.html',
     'git commit',
   ],
+  14: () => ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr view', 'gh pr merge --merge --delete-branch'],
+  15: () => ['gh pr view 8 --comments', 'git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push'],
 }
 
 /** Saves, then reloads at once, so the running page cannot write its own state back over it. */
@@ -46,9 +48,44 @@ async function play(page: Page, shell: Shell, id: number, size: string) {
   expect((await saved(page)).levels[id]).toMatchObject({ passed: true, stars: 3 })
 }
 
-for (const shell of SHELLS) for (const id of [9, 10, 11, 12, 13]) {
+for (const shell of SHELLS) for (const id of [9, 10, 11, 12, 13, 14, 15]) {
   test(`Pro level ${id - 8} plays through in ${shell}`, async ({ page }) => play(page, shell, id, 'desk'))
 }
+
+test('Pro 6 on GitLab: the host is remembered, the words follow it, and the level plays through with glab', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', host: 'gitlab', levels: {} })
+  await page.reload()
+  await openLevel(page, 14)
+  const host = page.getByRole('button', { name: /Team repository host: GitLab/ })
+  await expect(host).toBeVisible()
+  await expect(page.getByText('merge requests', { exact: false }).first()).toBeVisible()
+  for (const command of ['git push -u origin gift-cards', 'glab mr create --fill --yes', 'glab mr merge --remove-source-branch --yes', 'git switch main', 'git pull', 'git branch -d gift-cards']) await run(page, command)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
+  expect((await saved(page)).levels[14]).toMatchObject({ passed: true, stars: 3 })
+})
+
+test('Pro 6: the other host\'s tool offers one tap to its host, and switching asks once work has begun', async ({ page }) => {
+  await start(page, 'gitbash')
+  await openLevel(page, 14)
+  await run(page, 'glab mr list')
+  const tip = page.getByRole('status').filter({ hasText: 'This level is on GitHub. glab works on GitLab.' })
+  await expect(tip).toBeVisible()
+  await tip.getByRole('button', { name: 'Switch to GitLab' }).click()
+  await expect(page.getByRole('button', { name: /Team repository host: GitLab/ })).toBeVisible()
+  expect((await saved(page)).host).toBe('gitlab')
+  // With a command typed, the whisper asks first.
+  await run(page, 'git status')
+  await page.getByRole('button', { name: /Team repository host: GitLab/ }).click()
+  const ask = page.getByRole('dialog', { name: 'Switch to GitHub?' })
+  await expect(ask).toBeVisible()
+  await ask.locator('.sticker-btn', { hasText: 'Stay' }).click()
+  await expect(ask).toBeHidden()
+  await page.getByRole('button', { name: /Team repository host: GitLab/ }).click()
+  await page.getByRole('dialog', { name: 'Switch to GitHub?' }).getByRole('button', { name: 'Switch to GitHub' }).click()
+  await expect(page.getByRole('button', { name: /Team repository host: GitHub/ })).toBeVisible()
+})
 
 test('PowerShell ">" raises the learning point, and Got it puts it away', async ({ page }) => {
   await start(page, 'powershell')
@@ -81,7 +118,7 @@ test('the set chooser switches the homepage, the Logbook and the level list', as
   await page.reload()
   const sets = page.getByRole('combobox', { name: 'Level set' })
   await sets.selectOption('pro')
-  await expect(page.locator('.lv-grid button')).toHaveCount(5)
+  await expect(page.locator('.lv-grid button')).toHaveCount(7)
   await page.locator('#path').scrollIntoViewIfNeeded()
   await shot(page, 'desk-home-pro')
   await page.getByRole('link', { name: 'Logbook' }).first().click()
@@ -156,7 +193,7 @@ test('the two answers in a question are the same width', async ({ page }) => {
 
 test.describe('on a phone, 375 px wide', () => {
   test.use(PHONE)
-  for (const id of [9, 10, 11, 12, 13]) {
+  for (const id of [9, 10, 11, 12, 13, 14]) {
     test(`Pro level ${id - 8} plays through`, async ({ page }) => play(page, 'powershell', id, 'phone'))
   }
 

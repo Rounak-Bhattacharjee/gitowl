@@ -111,6 +111,17 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['git fetch', 'git merge origin/main', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html', 'git commit'],
     ['git pull --no-rebase', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git commit -am "Settle the hours"'],
   ],
+  14: () => [
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr view', 'gh pr merge --merge --delete-branch'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git switch main', 'git pull', 'git branch -d gift-cards', 'git push origin --delete gift-cards'],
+    ['git push -u origin gift-cards', 'gh pr create --title "Add gift card page"', 'gh pr merge -s -d'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git push origin --delete gift-cards', 'git switch main', 'git pull', 'git branch -d gift-cards'],
+  ],
+  15: () => [
+    ['gh pr view 8 --comments', 'git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push'],
+    ['git switch menu-prices', 'cat menu.html', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Fix prices"', 'git push origin menu-prices'],
+    ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push -u origin menu-prices'],
+  ],
 }
 
 /** Goals already met at the start. Only guard goals ("main is untouched") may be. */
@@ -248,6 +259,28 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     // Plain pull stops and changes nothing.
     { lines: ['git pull'], goals: [false, false] },
   ],
+  14: () => [
+    { lines: ['git status', 'git log --oneline'], goals: [false, false, false] },
+    { lines: ['git push -u origin gift-cards'], goals: [false, false, false] },
+    { lines: ['git push -u origin gift-cards', 'gh pr create --fill'], goals: [false, false, false] },
+    // Merged, nothing tidied.
+    { lines: ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge'], goals: [true, false, false] },
+    // Merged, then main brought up to date, branches left.
+    { lines: ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git switch main', 'git pull'], goals: [true, false, true] },
+    // Branches removed, but never switched to main and pulled.
+    { lines: ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git push origin --delete gift-cards'], goals: [true, false, false] },
+    // Straight to main: refused.
+    { lines: ['git switch main', 'git merge gift-cards', 'git push'], goals: [false, false, false] },
+  ],
+  15: () => [
+    { lines: ['gh pr view 8 --comments'], goals: [false, false] },
+    { lines: ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html"], goals: [false, false] },
+    { lines: ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"'], goals: [true, false] },
+    // Pushed before committing: git pushes commits, not edits.
+    { lines: ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git push'], goals: [false, false] },
+    // Fixed on main instead.
+    { lines: ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Use two decimals"'], goals: [false, false] },
+  ],
 }
 /** More ways testers go off course, on top of the wrong routes above. */
 const mistakes: Record<number, (shell: ShellId) => string[][]> = {
@@ -363,6 +396,41 @@ const mistakes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch -c try'],
     ['echo "x" >> index.html'],
     ['git config pull.rebase true', 'git pull'],
+    ['cd ~'],
+  ],
+  14: () => [
+    ['git switch main', 'git merge gift-cards', 'git push'],
+    ['git push origin gift-cards:main'],
+    ['git push --force'],
+    ['gh pr create --fill'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr create --fill'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --rebase'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'git push origin --delete gift-cards'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'git switch main'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --squash'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git switch main'],
+    ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge', 'git switch main', 'git pull'],
+    ['git switch main', 'git branch -D gift-cards'],
+    ['git switch main', 'git reset --hard HEAD~1'],
+    ['git switch main', 'git merge gift-cards'],
+    ['echo "x" >> gift.html'],
+    ['echo "x" >> gift.html', 'git add gift.html'],
+    ['glab mr create --fill --yes'],
+    ['gh pr list'],
+    ['cd ~'],
+  ],
+  15: () => [
+    ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Use two decimals"'],
+    ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html"],
+    ['git switch -c menu-fix', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push -u origin menu-fix'],
+    ['git switch menu-prices', 'gh pr create --fill'],
+    ['git push origin main'],
+    ['git switch menu-prices', 'git reset --hard HEAD~1', 'git push --force'],
+    ['git switch menu-prices', 'echo "x" >> notes.txt'],
+    ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'echo "x" >> style.css', 'git commit -am "Use two decimals"'],
+    ['git switch menu-prices', 'git push'],
+    ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push', 'git push'],
     ['cd ~'],
   ],
 }
@@ -700,5 +768,228 @@ describe('Pro 5: Both of us', () => {
   it('force push and a hard reset are named as losses', () => {
     expect(hint(at('gitbash', 'git push --force'))[0].text).toContain('Press Reset level')
     expect(hint(at('gitbash', 'git reset --hard HEAD~1'))[0].text).toContain('Press Reset level')
+  })
+})
+
+describe('Pro 6: Through the front door', () => {
+  const github = level(14)
+  const gitlab = github.forHost!('gitlab')
+  const hosts = [
+    ['GitHub', github, { tool: 'gh pr', noun: 'pull request', create: 'gh pr create --fill', merge: 'gh pr merge --merge --delete-branch' }],
+    ['GitLab', gitlab, { tool: 'glab mr', noun: 'merge request', create: 'glab mr create --fill --yes', merge: 'glab mr merge --remove-source-branch --yes' }],
+  ] as const
+  const out = (state: ShellState, line: string) => execute(state, line, gitCommands).output.map(lineText).join('\n')
+
+  it('starts on gift-cards with one unpushed commit, signed in, with origin on the host and main locked', () => {
+    for (const [, l, words] of hosts) {
+      const start = l.start('gitbash')
+      expect(out(start, 'git status')).toContain('On branch gift-cards')
+      expect(out(start, 'git log --oneline')).toContain('Add gift card page')
+      expect(out(start, 'git remote -v')).toContain(words.tool === 'gh pr' ? 'github.com' : 'gitlab.com')
+      expect(goalStatus(l, start)).toEqual([false, false, false])
+      expect(out(start, 'git push origin gift-cards:main')).toContain(words.tool === 'gh pr' ? 'GH006' : 'not allowed to push code to protected branches')
+    }
+  })
+
+  it('words follow the host: report, note, goals, pills and the debrief', () => {
+    expect(github.report).toContain('pull requests')
+    expect(gitlab.report).toContain('merge requests')
+    expect(github.goals[0].text).toContain('pull request')
+    expect(gitlab.goals[0].text).toContain('merge request')
+    expect(gitlab.pills[0].label).toBe('Merge request merged')
+    expect(github.debrief).toContain('gh pr merge')
+    expect(gitlab.debrief).toContain('glab mr merge')
+    for (const [, l] of hosts) {
+      expect(l.report.split(/\s+/).length).toBeLessThanOrEqual(25)
+      expect(l.realWorld('gitbash').join(' ')).toContain(l === github ? 'gh auth login' : 'glab auth login')
+    }
+  })
+
+  it('each host takes only its own tool, and says so the real way', () => {
+    expect(out(github.start('gitbash'), 'glab mr list')).toContain('point to a known GitLab host')
+    expect(out(gitlab.start('gitbash'), 'gh pr list')).toContain('point to a known GitHub host')
+  })
+
+  it('hints, position by position, for both hosts', () => {
+    for (const [, l, words] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+      const hint = (state: ShellState) => hintsOf(l.step(state))
+
+      // A: not pushed.
+      const a = hint(l.start('gitbash'))
+      expect(a[0].text).toContain(`${words.noun} lives on the team repository`)
+      expect(a[1].text).toContain('git push -u origin gift-cards')
+      expect(a[2].commands).toEqual(['git push -u origin gift-cards', words.create, words.merge, ...(l === gitlab ? ['git switch main', 'git pull', 'git branch -d gift-cards'] : [])])
+
+      // Elsewhere: on main, nothing sent yet.
+      const away = hint(at('git switch main'))
+      expect(away[0].text).toContain('You are on main')
+      expect(away[1].text).toContain('git switch gift-cards')
+      expect(away[2].commands?.[0]).toBe('git switch gift-cards')
+
+      // B: pushed, no request.
+      const b = hint(at('git push -u origin gift-cards'))
+      expect(b[0].text).toContain('no one has been asked to merge it')
+      expect(b[1].text).toContain(words.create)
+      expect(b[2].commands?.[0]).toBe(words.create)
+
+      // C: open.
+      const c = hint(at('git push -u origin gift-cards', words.create))
+      expect(c[0].text).toContain(`${words.tool} view`)
+      expect(c[1].text).toContain(l === github ? '--delete-branch' : '--remove-source-branch')
+      expect(c[2].commands?.[0]).toBe(words.merge)
+
+      // Local main merged and refused.
+      const ahead = hint(at('git switch main', 'git merge gift-cards', 'git push'))
+      expect(ahead[0].text).toContain('refuses direct pushes')
+      expect(ahead[1].text).toContain('git reset --hard origin/main')
+      expect(ahead[2].commands?.slice(0, 2)).toEqual(['git reset --hard origin/main', 'git switch gift-cards'])
+
+      // Uncommitted edit would block switching.
+      const dirty = hint(at('echo "x" >> gift.html'))
+      expect(dirty[0].text).toContain('aren’t committed')
+      expect(dirty[2].commands?.[0]).toBe('git restore gift.html')
+    }
+  })
+
+  it('D: merged without tidying, each hint lists only what is left', () => {
+    const merged = play(github.start('gitbash'), ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge']).state
+    const d = hintsOf(github.step(merged))
+    expect(d[0].text).toContain('your own copy of main, your branch, the branch on the team repository')
+    expect(d[1].text).toContain('git switch main, then git pull')
+    expect(d[1].text).toContain('git branch -d gift-cards')
+    expect(d[2].commands).toEqual(['git switch main', 'git pull', 'git branch -d gift-cards', 'git push origin --delete gift-cards'])
+
+    const halfway = play(merged, ['git switch main', 'git pull', 'git push origin --delete gift-cards']).state
+    const e = hintsOf(github.step(halfway))
+    expect(e[0].text).toContain('What is left: your branch.')
+    expect(e[2].commands).toEqual(['git branch -d gift-cards'])
+  })
+
+  it('GitLab: glab removes only the branch on the team repository, so your branch and main are left to tidy', () => {
+    const merged = play(gitlab.start('gitbash'), ['git push -u origin gift-cards', 'glab mr create --fill --yes', 'glab mr merge --remove-source-branch --yes']).state
+    expect(goalStatus(gitlab, merged)).toEqual([true, false, false])
+    const d = hintsOf(gitlab.step(merged))
+    expect(d[0].text).toContain('your own copy of main, your branch.')
+    expect(d[2].commands).toEqual(['git switch main', 'git pull', 'git branch -d gift-cards'])
+  })
+
+  it('a squashed merge needs -D to remove the branch, and the hint says so', () => {
+    const squashed = play(github.start('gitbash'), ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --squash', 'git switch main', 'git pull']).state
+    expect(out(squashed, 'git branch -d gift-cards')).toContain('not fully merged')
+    const step = hintsOf(github.step(squashed))
+    expect(step[1].text).toContain('git branch -D gift-cards')
+    expect(step[2].commands).toEqual(['git branch -D gift-cards', 'git push origin --delete gift-cards'])
+  })
+
+  it('deleting the branch before the merge closes the request and, once the commit has no home, says to reset', () => {
+    const pushed = play(github.start('gitbash'), ['git push -u origin gift-cards', 'gh pr create --fill', 'git push origin --delete gift-cards']).state
+    expect(out(pushed, 'gh pr view')).toContain('Closed')
+    expect(goalStatus(github, pushed)).toEqual([false, false, false])
+    // The local branch still holds the commit, so it can be sent again and a new request opened.
+    expect(hintsOf(github.step(pushed))[2].commands).toEqual(['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr merge --merge --delete-branch'])
+    const gone = play(pushed, ['git switch main', 'git branch -D gift-cards']).state
+    expect(hintsOf(github.step(gone))[0].text).toContain('Press Reset level')
+  })
+
+  it('passes by what is in the repositories, not by the commands typed', () => {
+    for (const [, l] of hosts) {
+      const tool = l === github ? 'gh pr' : 'glab mr'
+      const create = l === github ? 'gh pr create --title "Add gift card page"' : 'glab mr create --title "Add gift card page" --yes'
+      const merge = l === github ? `${tool} merge 1 -m -d` : `${tool} merge 1 --yes -d`
+      const tidy = l === github ? [] : ['git switch main', 'git pull', 'git branch -d gift-cards']
+      expect(isSolved(l, play(l.start('zsh'), ['git push -u origin gift-cards', create, merge, ...tidy]).state)).toBe(true)
+    }
+  })
+
+  it('every hint on every position works for every shell', () => {
+    for (const shell of SHELLS) {
+      for (const [, l] of hosts) {
+        const state = l.start(shell)
+        for (const hint of hintsOf(l.step(state))) expect(hint.text.length).toBeGreaterThan(20)
+        expect(isSolved(l, play(state, l.step(state).commands ?? []).state)).toBe(true)
+      }
+    }
+  })
+})
+
+describe('Pro 7: Mia’s comment', () => {
+  const github = level(15)
+  const gitlab = github.forHost!('gitlab')
+  const FIX = ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html"]
+  const out = (state: ShellState, line: string) => execute(state, line, gitCommands).output.map(lineText).join('\n')
+  const hosts = [
+    ['GitHub', github, 'gh pr view', 'pull request'],
+    ['GitLab', gitlab, 'glab mr view', 'merge request'],
+  ] as const
+
+  it('starts on main with request 8 open, Mia’s review on it, and the branch on both sides', () => {
+    for (const [, l, view, noun] of hosts) {
+      const start = l.start('gitbash')
+      expect(out(start, 'git status')).toContain('On branch main')
+      expect(out(start, 'git branch -a')).toContain('menu-prices')
+      const read = out(start, `${view} 8 --comments`)
+      expect(read).toContain('Prices need two decimals everywhere')
+      expect(read).toContain('Changes requested')
+      expect(out(start, view.replace('view', l === github ? 'list' : 'list'))).toContain('Add menu prices')
+      expect(l.report).toContain(noun)
+      expect(goalStatus(l, start)).toEqual([false, false])
+    }
+  })
+
+  it('both hosts: fixing and pushing updates the same request and passes', () => {
+    for (const [, l, view] of hosts) {
+      const end = play(l.start('powershell'), ['git switch menu-prices', ...FIX, 'git commit -am "Use two decimals"', 'git push']).state
+      expect(isSolved(l, end)).toBe(true)
+      expect(out(end, 'git log --oneline origin/menu-prices')).toContain('Use two decimals')
+      expect(out(end, view.replace('view', 'list'))).toContain('Add menu prices')
+    }
+  })
+
+  it('hints, position by position', () => {
+    for (const [, l, view] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+      const hint = (state: ShellState) => hintsOf(l.step(state))
+
+      const a = hint(l.start('gitbash'))
+      expect(a[0].text).toContain('belongs on Mia’s branch, not on main')
+      expect(a[1].text).toContain(`${view} 8 --comments`)
+      expect(a[1].text).toContain('git switch menu-prices')
+      expect(a[2].commands).toEqual(['git switch menu-prices', ...FIX, 'git commit -am "Use two decimals"', 'git push'])
+
+      const edit = hint(at('git switch menu-prices'))
+      expect(edit[0].text).toContain('two decimals on every price')
+      expect(edit[1].text).toContain('Only the latte is wrong')
+      expect(edit[2].commands).toEqual([...FIX, 'git commit -am "Use two decimals"', 'git push'])
+
+      const commit = hint(at('git switch menu-prices', ...FIX))
+      expect(commit[0].text).toContain('git only pushes commits')
+      expect(commit[1].text).toContain('git commit -am')
+      expect(commit[2].commands).toEqual(['git commit -am "Use two decimals"', 'git push'])
+
+      const push = hint(at('git switch menu-prices', ...FIX, 'git commit -am "Use two decimals"'))
+      expect(push[0].text).toContain('Mia sees nothing until you push')
+      expect(push[1].text).toContain('plain git push')
+      expect(push[2].commands).toEqual(['git push'])
+
+      const wrong = hint(at(...FIX, 'git add menu.html', 'git commit -m "Use two decimals"'))
+      expect(wrong[0].text).toContain('not on Mia’s branch')
+      expect(wrong[1].text).toContain('git reset --hard origin/main')
+      expect(wrong[2].commands?.slice(0, 3)).toEqual(['git reset --hard origin/main', 'git switch menu-prices', ...FIX.slice(0, 1)])
+    }
+  })
+
+  it('a second branch, a second request or a rewritten branch is a loss that says to reset', () => {
+    for (const [, l] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+      const say = (state: ShellState) => hintsOf(l.step(state))[0].text
+      expect(say(at('git switch -c menu-fix', ...FIX, 'git commit -am "x"', 'git push -u origin menu-fix'))).toContain('second')
+      expect(say(at('git switch menu-prices', 'git reset --hard HEAD~1', 'git push --force'))).toContain('Press Reset level')
+    }
+  })
+
+  it('an extra change to another file is not "just what Mia asked"', () => {
+    const end = play(github.start('gitbash'), ['git switch menu-prices', ...FIX, 'echo "x" >> style.css', 'git commit -am "Use two decimals"', 'git push']).state
+    expect(goalStatus(github, end)).toEqual([false, false])
   })
 })

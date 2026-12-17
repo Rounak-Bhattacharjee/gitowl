@@ -39,13 +39,17 @@ type Props = {
   onEnter: () => void
   /** In a level: a "Change" link beside the shell's name in the title strip. */
   onChangeShell?: () => void
+  /** Beside the shell's name: the host switch, in the levels that depend on one. */
+  extra?: ReactNode
+  /** A line under the title strip with something to do about it: the other host's tool was typed. */
+  notice?: ReactNode
   /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
   phone?: boolean
   /** Setup: each chip is a whole command. */
   whole?: boolean
 }
 
-export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, phone, whole }: Props) {
+export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, extra, notice, phone, whole }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -247,9 +251,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
             {strings.starter.change}
           </button>
         )}
+        {extra}
         <span className="term-path">{where}</span>
         {tools}
       </div>
+      {notice}
       <div
         ref={screen}
         className="term-screen"

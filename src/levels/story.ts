@@ -1,5 +1,6 @@
 // One story across the levels: you are the new designer at a two-person studio, building the Juniper Bakery site with Mia.
 // Every level starts where the last one left the project, so the same folder and history carry through.
+import type { HostId } from '../engine/types'
 import { HOME } from './setup'
 
 export const SITE = `${HOME}/projects/juniper-bakery`
@@ -78,13 +79,16 @@ export const history = {
   team: Object.values(TEAM_URLS).flatMap((url) => [`git remote add origin ${url}`, 'git push -u origin main', 'git remote remove origin']),
 }
 
-/** Where the Pro levels begin: all of Rookie done, main and newsletter on both hosts, "origin" left on GitHub. */
-export const rookieDone = [
+/** Where the Pro levels begin: all of Rookie done, main and newsletter on both hosts, "origin" left on the host the player works with. */
+export const rookieDoneOn = (host: HostId) => [
   ...history.first, ...history.menu, ...history.pricing, ...history.newsletter, ...history.hours, ...history.merged,
-  ...[TEAM_URLS.gitlab, TEAM_URLS.github].flatMap((url, at) => [
+  ...(host === 'github' ? [TEAM_URLS.gitlab, TEAM_URLS.github] : [TEAM_URLS.github, TEAM_URLS.gitlab]).flatMap((url, at) => [
     ...(at ? ['git remote remove origin'] : []),
     `git remote add origin ${url}`,
     'git push -u origin main',
     'git push -u origin newsletter',
   ]),
 ]
+
+/** The default: origin on GitHub. */
+export const rookieDone = rookieDoneOn('github')

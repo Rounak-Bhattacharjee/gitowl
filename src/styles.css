@@ -88,6 +88,17 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* "Change" beside the shell's name: a text link in the dark title strip, as on the setup screen. */
 .term .term-bar b:has(+ .term-change) { margin-inline-end: 0; }
 .term-change { min-block-size: var(--target-min); margin-inline-end: auto; color: var(--term-text); font: var(--fw-strong) var(--fs-small)/var(--leading) var(--font-body); text-decoration: underline; text-underline-offset: var(--s-1); }
+/* The host's name beside Change: plain soft text, tappable. The dotted underline is the only hint that it is a control. */
+.host-whisper { min-block-size: var(--target-min); padding-inline: var(--s-2); color: var(--term-soft); font: var(--fw-regular) var(--fs-small)/var(--leading) var(--font-body); text-decoration: underline dotted; text-underline-offset: var(--s-1); }
+@media (hover: hover) { .host-whisper:hover { color: var(--term-text); } }
+/* On a phone it sits in the top bar, where there is room, not in the crowded terminal strip. */
+.phone-bar .host-whisper { flex: none; color: var(--bar-soft); }
+@media (hover: hover) { .phone-bar .host-whisper:hover { color: var(--bar-text); } }
+/* After a command for the other host: what is wrong, and one tap to move. A strip inside the terminal, under its title. */
+.host-tip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-1) var(--s-3) var(--s-1) var(--s-5); background: var(--term-bar); border-block-end: var(--line) solid var(--term-line); color: var(--term-text); font: var(--type-caption); }
+.host-tip span { flex: 1 1 12rem; min-inline-size: 0; }
+.host-go { min-block-size: var(--target-min); padding-inline: var(--s-3); border: var(--line-2) solid var(--term-text); border-radius: var(--r-chip); color: var(--term-text); font: var(--fw-strong) var(--fs-small)/var(--leading) var(--font-body); }
+@media (hover: hover) { .host-go:hover { background: var(--term-line); } }
 @media (max-width: 40rem) { .app:not(.is-setup) .phone-setup .term-tools { gap: 0; } }
 .term-path { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-inline-end: var(--s-2); font: var(--fs-label) var(--font-mono); }
 .term-screen { flex: 1 1 0; min-block-size: 0; display: flex; flex-direction: column; overflow-y: auto; padding: var(--s-5) var(--s-5) 0; cursor: text; }

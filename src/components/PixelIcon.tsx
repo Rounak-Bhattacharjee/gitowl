@@ -29,6 +29,10 @@ export const ART: Record<number, readonly string[]> = {
   12: ['............', '############', '#oooooooooo#', '############', '............', '.....##.....', '....#oo#....', '...#oooo#...', '..#oooooo#..', '..###oo###..', '....#oo#....', '....####....'],
   // Pro 5 Both of us: two overlapping blocks, the shared part lit
   13: ['............', '.#######....', '.#ooooo#....', '.#ooooo#....', '.#oo#######.', '.#oo#ww#oo#.', '.#######oo#.', '....#ooooo#.', '....#ooooo#.', '....#######.', '............', '............'],
+  // Pro 6 Through the front door: a door with its knob
+  14: ['............', '..########..', '..#oooooo#..', '..#o####o#..', '..#o#oo#o#..', '..#o####o#..', '..#oooooo#..', '..#oooowo#..', '..#oooooo#..', '..#oooooo#..', '..########..', '............'],
+  // Pro 7 Mia's comment: a speech bubble with a tick
+  15: ['............', '.##########.', '.#oooooooo#.', '.#ooooo#oo#.', '.#oooo#ooo#.', '.#o#o#oooo#.', '.#oo#ooooo#.', '.#oooooooo#.', '.####oo#####', '....#oo#....', '.....##.....', '............'],
 }
 
 // The homepage value cards and How it works cards.

@@ -214,7 +214,7 @@ describe('export and import', () => {
     expect(result!.levels[99]).toBeUndefined()
   })
   it('exports no typed commands or names', () => {
-    expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
+    expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'host', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])
   })
 })
 

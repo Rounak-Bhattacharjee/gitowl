@@ -12,13 +12,15 @@ import { l10 } from './l10'
 import { l11 } from './l11'
 import { l12 } from './l12'
 import { l13 } from './l13'
+import { l14 } from './l14'
+import { l15 } from './l15'
 import { numberIn } from './sets'
 import type { Level } from './types'
 
 export { inSet, isLastInSet, numberIn, type SetId } from './sets'
 export { hintsOf, type ConceptId, type Goal, type Hint, type Level, type Step } from './types'
 
-export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13]
+export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15]
 
 /** The number the player sees: each set counts from 1. */
 export const levelNumber = (level: Level) => numberIn(levels, level)

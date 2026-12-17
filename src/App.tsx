@@ -4,6 +4,7 @@ import { ClearCard } from './components/ClearCard'
 import { Dialog } from './components/Dialog'
 import { EditorSheet } from './components/EditorSheet'
 import { Header } from './components/Header'
+import { HostSwitch } from './components/HostSwitch'
 import { Home } from './components/Home'
 import { LearningPoint } from './components/LearningPoint'
 import { HintPanel } from './components/HintPanel'
@@ -26,11 +27,11 @@ import { detectShell } from './engine/profiles'
 import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
-import type { ShellId } from './engine/types'
+import type { HostId, ShellId } from './engine/types'
 import { hintsOf, inSet, isLastInSet, levelNumber, levels, type SetId } from './levels'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, saveFile, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
-import { strings } from './strings'
+import { hosts, strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
 
@@ -272,7 +273,7 @@ type PlayProps = {
 }
 
 function Play({ onPlaying, onShell, active, index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
-  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
+  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone, progress.host ?? 'github'))
   // The terminal and files are not saved, so coming back is a new attempt, and the note says which.
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
   // A level passed before this visit says so on its note. Passing it just now does not change the note.
@@ -283,6 +284,8 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
+  // The host the player tapped to switch to, until they confirm or stay.
+  const [askHost, setAskHost] = useState<HostId>()
   // The command that ran into the shell's own behaviour. The learning point is open until closed, then recalled.
   const [hit, setHit] = useState<string>()
   const [lessonOpen, setLessonOpen] = useState(false)
@@ -368,7 +371,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
 
   // Another shell is another computer, so the level starts again.
   const switchShell = (pick: ShellId) => {
-    setStage((old) => ({ ...createStage(level, pick, old.setupDone), hintsShown: old.hintsShown }))
+    setStage((old) => ({ ...createStage(level, pick, old.setupDone, old.host), hintsShown: old.hintsShown }))
     onShell(pick)
     setHintOpen(false)
     setLessonOpen(false)
@@ -378,6 +381,30 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     setCard(undefined)
     refocus()
   }
+
+  // Another host is another team repository, so the level starts again. Nothing to lose before the first command: no question.
+  const switchHost = (pick: HostId) => {
+    setAskHost(undefined)
+    setStage((old) => ({ ...createStage(level, old.session.shell.shell, old.setupDone, pick), hintsShown: old.hintsShown }))
+    setProgress((old) => ({ ...old, host: pick }))
+    setHintOpen(false)
+    setLessonOpen(false)
+    setEditing(undefined)
+    setHit(undefined)
+    setPicked(undefined)
+    setCard(undefined)
+    refocus()
+  }
+  const wantHost = (pick: HostId) => (stage.session.history.length ? setAskHost(pick) : switchHost(pick))
+  const hostSwitch = level.forHost && <HostSwitch host={stage.host} onSwitch={wantHost} />
+  // The last command was the other host's tool: say so, with one tap to the host it belongs to.
+  const wrongHost: HostId | undefined = !level.forHost
+    ? undefined
+    : stage.host === 'github' && /^\s*glab\s+mr\b/.test(stage.session.history.at(-1) ?? '')
+      ? 'gitlab'
+      : stage.host === 'gitlab' && /^\s*gh\s+pr\b/.test(stage.session.history.at(-1) ?? '')
+        ? 'github'
+        : undefined
 
   // From Level clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
@@ -551,6 +578,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           onTheme={onTheme}
           logbookHref={`#/logbook/${level.id}`}
           backHref="#/"
+          extra={hostSwitch}
           title={
             <h1 className="phone-title">
               <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(levelNumber(level), inSet(levels, level.set).length)}`} onClick={(event) => openLevels(event.currentTarget)}>
@@ -583,6 +611,17 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
             onChangeShell={() => setCard('shell')}
+            extra={phone ? undefined : hostSwitch}
+            notice={
+              wrongHost && (
+                <div className="host-tip" role="status">
+                  <span>{strings.terminal.hostWrong(hosts[stage.host].name, hosts[wrongHost].tool, hosts[wrongHost].name)}</span>
+                  <button type="button" className="host-go" onClick={() => (stage.goals.some(Boolean) ? setAskHost(wrongHost) : switchHost(wrongHost))}>
+                    {strings.terminal.hostYes(hosts[wrongHost].name)}
+                  </button>
+                </div>
+              )
+            }
             phone={phone}
           />
           {phone && (
@@ -674,6 +713,16 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           <div className="card-actions lb-confirm">
             <button type="button" className="sticker-btn is-primary" data-autofocus onClick={closeCard}>{strings.phone.resetNo}</button>
             <button type="button" className="sticker-btn" onClick={restart}>{strings.terminal.reset}</button>
+          </div>
+        </Dialog>
+      )}
+      {askHost && (
+        <Dialog label={strings.terminal.hostAsk(hosts[askHost].name)} closeLabel={strings.terminal.hostNo} onClose={() => { setAskHost(undefined); refocus() }} className="card is-ask">
+          <h2>{strings.terminal.hostAsk(hosts[askHost].name)}</h2>
+          <p>{strings.terminal.hostRestart}</p>
+          <div className="card-actions lb-confirm">
+            <button type="button" className="sticker-btn is-primary" data-autofocus onClick={() => { setAskHost(undefined); refocus() }}>{strings.terminal.hostNo}</button>
+            <button type="button" className="sticker-btn" onClick={() => switchHost(askHost)}>{strings.terminal.hostYes(hosts[askHost].name)}</button>
           </div>
         </Dialog>
       )}

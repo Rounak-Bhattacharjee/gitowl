@@ -1,5 +1,39 @@
 // All player-facing text. Output copied from real shells and git lives in src/engine, because it must match them word for word.
+// The words that change with the host the team repository lives on. Levels about pull requests read these.
+export const hosts = {
+  github: {
+    id: 'github',
+    name: 'GitHub',
+    site: 'github.com',
+    tool: 'gh',
+    pr: 'pull request',
+    prs: 'pull requests',
+    Pr: 'Pull request',
+    mark: '#',
+    view: 'gh pr view',
+    comments: 'gh pr view --comments',
+    create: 'gh pr create --fill',
+    merge: 'gh pr merge --merge --delete-branch',
+  },
+  gitlab: {
+    id: 'gitlab',
+    name: 'GitLab',
+    site: 'gitlab.com',
+    tool: 'glab',
+    pr: 'merge request',
+    prs: 'merge requests',
+    Pr: 'Merge request',
+    mark: '!',
+    view: 'glab mr view',
+    comments: 'glab mr view --comments',
+    create: 'glab mr create --fill --yes',
+    merge: 'glab mr merge --remove-source-branch --yes',
+  },
+} as const
+export type Words = (typeof hosts)[keyof typeof hosts]
+
 export const strings = {
+  hosts,
   sets: {
     label: 'Level set',
     names: { rookie: 'Rookie', pro: 'Pro' },
@@ -324,7 +358,7 @@ export const strings = {
       goals: (met: number, total: number) => `${met} of ${total} ${total === 1 ? 'goal' : 'goals'}`,
       label: (id: number, title: string, status: string, extra: string) => `Level ${id}, ${title}, ${status}${extra ? `, ${extra}` : ''}`,
       // The commands each level is about, shown on its card.
-      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add'],
+      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr'],
     },
     strip: {
       label: 'What you get',
@@ -588,6 +622,12 @@ export const strings = {
     pickRestart: 'This level starts again. Hints you used still count.',
     pickNo: 'Cancel',
     pickYes: 'Change',
+    hostSwitch: (now: string, to: string) => `Team repository host: ${now}. Switch to ${to}`,
+    hostAsk: (to: string) => `Switch to ${to}?`,
+    hostRestart: 'This level starts again, on the other host. Hints you used still count.',
+    hostNo: 'Stay',
+    hostYes: (to: string) => `Switch to ${to}`,
+    hostWrong: (now: string, tool: string, other: string) => `This level is on ${now}. ${tool} works on ${other}.`,
     full: 'Full screen terminal',
     exitFull: 'Exit full screen',
   },
@@ -720,6 +760,16 @@ export const strings = {
     authLogin: (tool: string) =>
       `Real ${tool} asks these questions one at a time, then opens your browser to finish signing in. gitowl picked the usual answers and signed in a made-up account. This is a simulation: no real sign-in happened and nothing was sent.`,
     authNoToken: (tool: string) => `gitowl never asks for a real token. Use ${tool} auth login, which signs in a made-up account.`,
+    requestScope: (tool: string, group: string) =>
+      `gitowl simulates ${tool} ${group} create, view, list and merge only. This is a simulation: nothing is sent to ${tool === 'gh' ? 'GitHub' : 'GitLab'}.`,
+    requestFill: (tool: string) =>
+      `Real ${tool} would now ask for a title and a description. gitowl cannot ask: add --fill to use your commit message, or --title "..." to write your own.`,
+    requestMethod: (tool: string, flag: string) =>
+      `Real ${tool} would now ask how to merge. gitowl cannot ask: add ${flag} to merge with a merge commit.`,
+    requestYes: (tool: string, action: string) =>
+      `Real ${tool} would now ask you to confirm. gitowl cannot ask: add --yes to ${action} without the questions.`,
+    requestRebase: () => `gitowl does not simulate a rebase merge. Use the merge commit, or --squash to make one commit.`,
+    requestPlaceholder: (text: string) => `${text} is a placeholder: type the real text instead.`,
   },
   concepts: {
     terminal: {
@@ -1273,6 +1323,114 @@ export const strings = {
         'Open the file in your editor, delete the marker lines and keep the text you want. VS Code offers Accept Current, Incoming or Both. If code is not found, open the file from your editor.',
         'Run git add on the file, then git commit (save and close the editor if git opens one).',
         'Unsure? Run git merge --abort to go back to before the pull.',
+      ],
+    },
+    l14: {
+      title: 'Level 6: Through the front door',
+      report: (w: Words) => `Team main now only takes changes through ${w.prs}. Your gift card page is committed on a branch, on your laptop only.`,
+      takeaway: (w: Words) => `Branch, push, ${w.pr}, merge, delete the branch. Never push straight to main.`,
+      pills: (w: Words) => [`${w.Pr} merged`, 'Branch tidied', 'main up to date'],
+      note: (w: Words) => `Main is locked: nobody pushes to it directly now. **Open a ${w.pr} for your gift card page and merge it**, then tidy up the branch.`,
+      learn: (w: Words) => `A ${w.pr} asks the team to merge your branch into main, and keeps the discussion in one place.`,
+      welcome: 'You are on gift-cards. Type git status to see where you are.',
+      goals: (w: Words) => [`A ${w.pr} for gift-cards is merged into main`, 'The gift-cards branch is gone, on the team repository and on your laptop', 'Your laptop is on main, up to date'],
+      step: {
+        done: 'Merged and tidied. Press Check it.',
+        then: 'These commands finish the level from where you are:',
+        repoGone: 'The repository is gone, and its history with it. Press Reset level.',
+        lostPage: 'The gift card commit is gone from your laptop and from the team repository. Press Reset level.',
+        elsewhere: (branch: string) => `You are on ${branch}. The gift card page is on gift-cards.`,
+        elsewhereHow: 'git switch gift-cards moves you onto it.',
+        leftovers: 'Your folder has changes that aren’t committed. Clear them first, so switching branches goes through.',
+        leftoversHow: 'git status lists them. git restore undoes an edit, and rm removes a new file.',
+        mainAhead: 'You merged on your own main, and the team’s main refuses direct pushes. The gift card page is still safe on gift-cards.',
+        mainAheadHow: 'git reset --hard origin/main puts your main back where the team’s is. Then send gift-cards instead.',
+        start: (w: Words) => `The ${w.pr} lives on the team repository, and gift-cards exists only on your laptop. Send the branch up first.`,
+        startHow: (w: Words) => `git push -u origin gift-cards sends it and links it to its copy. git prints a line offering to open a ${w.pr}.`,
+        pushed: 'The branch is on the team repository, but no one has been asked to merge it yet.',
+        pushedHow: (w: Words) => `${w.create} opens a ${w.pr} from the branch you are on, with the commit message as the title. ${w.view} shows it.`,
+        open: (w: Words) => `The ${w.pr} is open. Reading it first is a good habit: ${w.view}.`,
+        openHow: {
+          github: 'gh pr merge needs to know how to merge. --merge keeps your commits and --delete-branch tidies up afterwards. (Typed without a flag, real gh asks you questions; the game wants the flags.)',
+          gitlab: 'glab mr merge --yes merges without asking first, and --remove-source-branch deletes the branch on the team repository afterwards. (Real glab asks you to confirm; the game wants --yes.)',
+        },
+        merged: (w: Words, left: readonly string[]) => `The ${w.pr} is merged. What is left: ${left.join(', ')}.`,
+        mergedHow: {
+          main: 'git switch main, then git pull brings in the merge.',
+          branch: 'git branch -d gift-cards removes your branch.',
+          squashed: 'git branch -D gift-cards removes your branch (squashed, so git can’t see it as merged).',
+          hosted: 'git push origin --delete gift-cards removes the branch on the team repository.',
+        },
+        leftMain: 'your own copy of main',
+        leftBranch: 'your branch',
+        leftHosted: 'the branch on the team repository',
+      },
+      debrief: (w: Words) =>
+        w.id === 'github'
+          ? 'git push sent your branch to the team repository. gh pr create asked the team to merge it, and gh pr merge did, the same as the Merge button on github.com. Main is locked so every change gets a look first. Once merged, a branch is only clutter: --delete-branch removed it on both sides, and gh moved you back to main.'
+          : 'git push sent your branch to the team repository. glab mr create asked the team to merge it, and glab mr merge did, the same as the Merge button on gitlab.com. Main is locked so every change gets a look first. Once merged, a branch is only clutter: --remove-source-branch removed it from the team repository, and your own copy is yours to tidy: switch to main, pull, delete the branch.',
+      realWorld: (w: Words) =>
+        w.id === 'github'
+          ? [
+              'Install the GitHub command line from cli.github.com, then run gh auth login and follow the browser steps.',
+              'In a practice clone, run git switch -c gift-cards, edit a file, then git commit -am "Add gift card page".',
+              'git push -u origin gift-cards.',
+              'gh pr create --fill, then open the address it prints in your browser.',
+              'gh pr merge --merge --delete-branch (or press Merge on the page). Run git pull on main.',
+              'No command line? Do steps 4 and 5 on github.com: GitHub shows a “Compare & pull request” button after a push.',
+            ]
+          : [
+              'Install the GitLab command line (glab) from gitlab.com/gitlab-org/cli, then run glab auth login and follow the steps.',
+              'In a practice clone, run git switch -c gift-cards, edit a file, then git commit -am "Add gift card page".',
+              'git push -u origin gift-cards.',
+              'glab mr create --fill --yes, then open the address it prints in your browser.',
+              'glab mr merge --remove-source-branch --yes (or press Merge on the page). Then git switch main, git pull and git branch -d gift-cards.',
+              'No command line? Do steps 4 and 5 on gitlab.com: GitLab offers “Create merge request” after a push.',
+            ],
+    },
+    l15: {
+      title: 'Level 7: Mia’s comment',
+      report: (w: Words) => `Your menu ${w.pr} is open, and Mia asked for changes. Fix it on the same branch so the same ${w.pr} updates.`,
+      takeaway: 'Review feedback is just another commit on the same branch.',
+      pills: (w: Words) => ['Comment fixed', `Same ${w.pr}`],
+      note: (w: Words) => `I left a comment on your ${w.pr}. **Read it, fix it, and push to the same branch**: no new ${w.pr}.`,
+      learn: (w: Words) => `Pushing to a branch updates its open ${w.pr}, so review feedback stays in one place.`,
+      welcome: (w: Words) => `You are on main. ${w.view} 8 --comments shows what Mia wrote.`,
+      goals: (w: Words) => ['menu-prices has a commit with every price at two decimals', `The fix is pushed, on the same ${w.pr} (${w.mark}8)`],
+      review: 'Prices need two decimals everywhere: $4.50, not $4.5.',
+      step: {
+        done: 'Fixed and pushed to the same request. Press Check it.',
+        then: 'These commands finish the level from where you are. The echo lines write menu.html the way it should read; in real life you would edit it with code menu.html:',
+        repoGone: 'The repository is gone, and its history with it. Press Reset level.',
+        lostBranch: 'Your menu commit is no longer on Mia’s branch. Never rewrite a branch someone is reviewing. Press Reset level.',
+        second: (w: Words) => `That is a second branch or ${w.pr} for one change, and Mia is reviewing the first. Press Reset level.`,
+        elsewhere: (w: Words, here: string) => `The fix belongs on Mia’s branch, not on ${here}. Find out which branch the ${w.pr} uses.`,
+        elsewhereHow: (w: Words) => `${w.view} 8 --comments shows the comment and the branch. git switch menu-prices moves to it.`,
+        loose: 'You wrote menu.html where Mia’s branch isn’t. Git won’t switch branches over a loose copy of a file the branch already has.',
+        looseHow: 'rm menu.html removes it. Then git switch menu-prices, and make the fix there.',
+        leftovers: 'Your folder has other changes that aren’t committed. They would end up in the fix, and Mia asked for prices only.',
+        leftoversHow: 'git status lists them. git restore undoes an edit, and git restore --staged unstages one.',
+        spoiled: 'Your commit on menu-prices changes more than Mia asked for. A review fix should hold prices only.',
+        extra: 'The pushed commit changes more than the prices. It is on Mia’s branch now, and a rewrite there would hide it from her. Press Reset level.',
+        behind: 'Your copy of menu-prices is missing the menu commit Mia is reviewing. A push would be rejected.',
+        behindHow: 'git reset --hard origin/menu-prices makes your copy match the pushed one. Then make the fix again.',
+        mainFix: (w: Words) => `The fix is on your own main, not on Mia’s branch, so the ${w.pr} didn’t change.`,
+        mainFixHow: 'git reset --hard origin/main on main puts it back. Then git switch menu-prices and make the fix again.',
+        edit: 'Mia asked for two decimals on every price. Check each line of menu.html.',
+        editHow: 'cat menu.html lists them. Only the latte is wrong: the scone already has two decimals. code menu.html opens the editor.',
+        commit: 'The fix is in the file, but git only pushes commits.',
+        commitHow: 'git commit -am "Use two decimals" saves it on the branch. Then git push sends it.',
+        push: 'The fix is only on your laptop. Mia sees nothing until you push.',
+        pushHow: 'The branch is already linked to its copy, so a plain git push is enough.',
+      },
+      debrief: (w: Words) =>
+        `Mia’s ${w.pr} is its branch. Switching to menu-prices, committing and pushing added your fix to the same ${w.pr}, with no new one to open. The conversation and the code stay together. Fix what was asked, keep the commit small, push, and Mia sees it.`,
+      realWorld: (w: Words) => [
+        `Open a ${w.pr} on your practice repository and, on ${w.site}, leave a comment on one line as a reviewer (or ask a friend to).`,
+        `${w.comments} shows it in your terminal.`,
+        `git switch to the ${w.pr}’s branch, edit the file, commit.`,
+        `git push: the ${w.pr} page shows your new commit.`,
+        `Nobody to review you? Comment on your own ${w.pr}: it works the same.`,
       ],
     },
   },

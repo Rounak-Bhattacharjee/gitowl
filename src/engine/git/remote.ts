@@ -7,7 +7,7 @@ import { changes } from './diff'
 import { error, gitPath, options, print, type GitContext, type RepoCommand, type RepoContext } from './context'
 import { merge, validName } from './branches'
 import { configValue } from './config'
-import { ancestors, emptyRepo, findRepo, headId, HOSTS, resolveRev, saveRepo, serverKey, short, treeOf, type GitWorld, type Repo } from './model'
+import { ancestors, emptyRepo, findRepo, headId, HOSTS, pullsOf, resolveRev, saveRepo, serverKey, setPulls, short, treeOf, type GitWorld, type Repo } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
 
@@ -69,6 +69,51 @@ function requestLink(url: string, branch: string): Line[] {
   return []
 }
 
+/** What the host says when a branch only takes pull requests. Not checked against a real GitHub or GitLab. */
+const protectedLines = (url: string, branch: string): Line[] =>
+  serverKey(url)!.startsWith('gitlab.com')
+    ? [['remote: GitLab: You are not allowed to push code to protected branches on this project.']]
+    : [[`remote: error: GH006: Protected branch update failed for refs/heads/${branch}.`], ['remote: error: Changes must be made through a pull request.']]
+
+/** How many commits a hosted branch has that its base does not. */
+function carried(world: GitWorld, key: string, head: string, base: string) {
+  const known = ancestors(world, world.servers.get(key)?.get(base))
+  return [...ancestors(world, world.servers.get(key)?.get(head))].filter((id) => !known.has(id)).length
+}
+
+/** git push --delete: removes branches from the hosted repository. */
+function deleteRemote(context: RepoContext, remoteName: string, url: string, names: string[]): CommandResult {
+  const { repo, git, fs, root } = context
+  if (!names.length) return error('fatal: --delete doesn\'t make sense without any refs')
+  const blocked = unreachable(git, url)
+  if (blocked) return error(...blocked)
+  const key = serverKey(url)!
+  const server = new Map(git.servers.get(key)!)
+  const tracking = new Map(repo.tracking)
+  const lines: Line[] = []
+  const errors: string[] = []
+  for (const name of names) {
+    if (!server.has(name)) {
+      errors.push(`error: unable to delete '${name}': remote ref does not exist`, `error: failed to push some refs to '${url}'`)
+    } else if (git.protectedBranches?.get(key)?.includes(name)) {
+      lines.push(...protectedLines(url, name), [` ! [remote rejected] ${name} (protected branch hook declined)`])
+      errors.push(`error: failed to push some refs to '${url}'`)
+    } else {
+      server.delete(name)
+      tracking.delete(`${remoteName}/${name}`)
+      lines.push([` - [deleted]         ${name}`])
+    }
+  }
+  const remoteLines = lines.filter((line) => typeof line[0] === 'string' && line[0].startsWith('remote:'))
+  const refLines = lines.filter((line) => !remoteLines.includes(line))
+  let world: GitWorld = { ...git, servers: new Map(git.servers).set(key, server) }
+  // Like the real hosts: taking away the branch of an open pull request closes it, unmerged.
+  const gone = names.filter((name) => !server.has(name))
+  const open = pullsOf(world, key).filter((pull) => pull.state === 'open' && gone.includes(pull.head))
+  if (open.length) world = setPulls(world, key, pullsOf(world, key).map((pull) => (open.includes(pull) ? { ...pull, state: 'closed' as const, size: carried(git, key, pull.head, pull.base) } : pull)))
+  return { fs: saveRepo(fs, root, { ...repo, tracking }), git: world, out: [...remoteLines, [`To ${url}`], ...refLines, ...errors.map((line): Line => [line])] }
+}
+
 const isSsh = (url: string) => /^(git@|ssh:\/\/)/.test(url)
 
 function unreachable(world: GitWorld, url: string): string[] | undefined {
@@ -118,7 +163,7 @@ const currentBranch = (repo: Repo) => ('branch' in repo.head ? repo.head.branch 
 
 export const push: RepoCommand = (context) => {
   const { flags, operands, failure } = options(context, {
-    '-u': 'upstream', '--set-upstream': 'upstream', '-f': 'force', '--force': 'force',
+    '-u': 'upstream', '--set-upstream': 'upstream', '-f': 'force', '--force': 'force', '-d': 'delete', '--delete': 'delete',
   })
   if (failure) return failure
   const { repo, git, fs, root } = context
@@ -145,6 +190,8 @@ export const push: RepoCommand = (context) => {
   const named = repo.remotes.has(remoteName)
   const url = repo.remotes.get(remoteName) ?? remoteName
   if (!named && !serverKey(url)) return error(`fatal: '${remoteName}' does not appear to be a git repository`, ...COULD_NOT_READ)
+
+  if (flags.has('delete')) return deleteRemote(context, remoteName, url, operands.slice(1))
 
   // Which local commits go to which remote branches.
   let specs = operands.slice(1)
@@ -198,6 +245,13 @@ export const push: RepoCommand = (context) => {
     const old = server.get(target)
     const local = repo.branches.has(source) ? source : undefined
     const label = `${source} -> ${target}`
+    if (old !== id && git.protectedBranches?.get(key)?.includes(target)) {
+      // The host takes the objects, then refuses to move the branch.
+      sending.push(id)
+      lines.push(...protectedLines(url, target), [` ! [remote rejected] ${label} (${key.startsWith('gitlab.com') ? 'pre-receive' : 'protected branch'} hook declined)`])
+      errors.push(`error: failed to push some refs to '${url}'`)
+      continue
+    }
     if (old === id) {
       lines.push([`= [up to date]      ${label}`])
     } else if (old && !ancestors(git, id).has(old) && !force) {

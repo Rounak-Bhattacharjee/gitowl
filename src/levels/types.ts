@@ -1,5 +1,5 @@
 import type { ShellState } from '../engine/shell'
-import type { ShellId } from '../engine/types'
+import type { HostId, ShellId } from '../engine/types'
 import type { SetId } from './sets'
 
 /** A hint's words, and the commands it shows. Tests type these commands to prove each hint works. */
@@ -92,4 +92,9 @@ export type Level = {
   concept?: ConceptId
   /** "Do it for real" steps on the player's own machine. */
   realWorld: (shell: ShellId) => readonly string[]
+  /**
+   * Only for levels whose words and starting state depend on where the team repository lives (GitHub or GitLab).
+   * Gives the same level for the other host. The level in the list is the GitHub one.
+   */
+  forHost?: (host: HostId) => Level
 }

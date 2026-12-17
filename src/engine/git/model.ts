@@ -38,6 +38,25 @@ export type Merging = {
   touched: readonly string[]
 }
 
+/** A review or comment on a pull request (GitHub) or merge request (GitLab). */
+export type Review = { author: string; kind: 'review' | 'comment'; state?: 'changes requested' | 'approved'; body: string }
+
+/** A pull request on a fake hosted repository. Its branch is not copied: it follows the hosted branch of that name. */
+export type PullRequest = {
+  number: number
+  title: string
+  body: string
+  /** The branch it merges into. */
+  base: string
+  /** The hosted branch it merges. */
+  head: string
+  author: string
+  state: 'open' | 'merged' | 'closed'
+  comments: readonly Review[]
+  /** How many commits it carried when it was merged or closed, so it can still be described once the branch is gone. */
+  size?: number
+}
+
 export type GitWorld = {
   commits: ReadonlyMap<string, Commit>
   /** Fake hosted repositories, keyed by `serverKey(url)`. Value: branch name to commit id. */
@@ -46,6 +65,12 @@ export type GitWorld = {
   signedIn: ReadonlySet<string>
   /** `git config --global` values. Left out until one is set. */
   globalConfig?: ReadonlyMap<string, string>
+  /** Pull requests (merge requests on GitLab) per hosted repository, keyed like `servers`. Left out until one exists. */
+  pulls?: ReadonlyMap<string, readonly PullRequest[]>
+  /** How many pull requests and issues a hosted repository has already used, so the next number is higher. Left out means none. */
+  pullCount?: ReadonlyMap<string, number>
+  /** Hosted branches that refuse a direct push: changes must come through a pull request. Keyed like `servers`. */
+  protectedBranches?: ReadonlyMap<string, readonly string[]>
 }
 
 /** Hosts gitowl simulates sign-in for. */
@@ -160,6 +185,31 @@ export function teammatePush(world: GitWorld, url: string, branch: string, messa
   }
   const made = addCommit(world, tip ? [tip] : [], message, tree, author)
   return { ...made.world, servers: new Map(made.world.servers).set(key, new Map(server).set(branch, made.id)) }
+}
+
+/** The pull requests of a hosted repository, oldest first. */
+export const pullsOf = (world: GitWorld, key: string): readonly PullRequest[] => world.pulls?.get(key) ?? []
+
+export const setPulls = (world: GitWorld, key: string, pulls: readonly PullRequest[]): GitWorld => {
+  const used = Math.max(world.pullCount?.get(key) ?? 0, ...pulls.map((pull) => pull.number))
+  return { ...world, pulls: new Map(world.pulls).set(key, pulls), pullCount: new Map(world.pullCount).set(key, used) }
+}
+
+/** A pull request opened by someone else, such as a teammate, or one already in progress when a level begins. */
+export function seedPull(world: GitWorld, url: string, pull: Omit<PullRequest, 'number' | 'state' | 'comments'> & { number?: number; state?: PullRequest['state']; comments?: readonly Review[] }): GitWorld {
+  const key = serverKey(url)!
+  const number = pull.number ?? Math.max(world.pullCount?.get(key) ?? 0, ...pullsOf(world, key).map((each) => each.number)) + 1
+  return setPulls(world, key, [...pullsOf(world, key), { state: 'open', comments: [], ...pull, number }])
+}
+
+/** Makes a hosted repository count its next pull request from `used + 1`, as a repository with older ones would. */
+export const startPulls = (world: GitWorld, url: string, used: number): GitWorld =>
+  ({ ...world, pullCount: new Map(world.pullCount).set(serverKey(url)!, used) })
+
+/** Makes a hosted branch refuse direct pushes. */
+export const protectBranch = (world: GitWorld, url: string, branch: string): GitWorld => {
+  const key = serverKey(url)!
+  return { ...world, protectedBranches: new Map(world.protectedBranches).set(key, [...(world.protectedBranches?.get(key) ?? []), branch]) }
 }
 
 /** The commit and everything before it. */
