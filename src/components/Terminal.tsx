@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
+import { setColumns } from '../engine/table'
 import { lineText } from '../engine/shell'
 import { explain } from '../engine/suggest'
 import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
@@ -90,6 +91,28 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       ? element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - parseFloat(getComputedStyle(answer).lineHeight)
       : element.scrollHeight
   }, [session.scrollback, choices, hint])
+
+  // Like a real terminal, tell the commands how many characters fit across a row, so gh can size its tables.
+  useEffect(() => {
+    const element = screen.current
+    const pre = element?.querySelector('pre')
+    if (!element || !pre || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const style = getComputedStyle(pre)
+      const probe = document.createElement('span')
+      probe.textContent = '0'.repeat(50)
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'
+      pre.append(probe)
+      const char = probe.getBoundingClientRect().width / 50
+      probe.remove()
+      const room = pre.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd)
+      if (char > 0 && room > 0) setColumns(Math.floor(room / char))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(element)
+    return () => watch.disconnect()
+  }, [])
 
   // Ready to type, like a real terminal window. Not on touch screens, where focus would pop up the keyboard over the story.
   useEffect(() => {

@@ -21,7 +21,8 @@ function play(state: ShellState, lines: readonly string[]) {
     const result = execute(state, line, gitCommands)
     state = result.state
     const text = result.output.map(lineText).join('\n')
-    if (ERROR.test(text)) errors.push(`${line} -> ${text}`)
+    // A failing run's log is meant to say "error": reading it is not a mistake.
+    if (!/^(gh run view|glab ci trace)\b/.test(line) && ERROR.test(text)) errors.push(`${line} -> ${text}`)
   }
   return { state, errors }
 }
@@ -121,6 +122,11 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['gh pr view 8 --comments', 'git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push'],
     ['git switch menu-prices', 'cat menu.html', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Fix prices"', 'git push origin menu-prices'],
     ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push -u origin menu-prices'],
+  ],
+  16: () => [
+    ['gh pr checks', 'cat order.html', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
+    ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git add order.html', 'git commit -m "Fix total"', 'git push origin order-total'],
+    ['git status', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
   ],
 }
 
@@ -280,6 +286,16 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     { lines: ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git push'], goals: [false, false] },
     // Fixed on main instead.
     { lines: ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Use two decimals"'], goals: [false, false] },
+  ],  16: () => [
+    { lines: ['gh pr checks'], goals: [false, false] },
+    { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html"], goals: [false, false] },
+    { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"'], goals: [true, false] },
+    // Pushed before committing: git pushes commits, not edits.
+    { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git push'], goals: [false, false] },
+    // A wrong guess, pushed: the check runs again and is still red.
+    { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $13.00</p>' >> order.html", 'git commit -am "Try 13"', 'git push'], goals: [false, false] },
+    // Fixed on main instead.
+    { lines: ['git switch main', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git add order.html', 'git commit -m "Fix the total"'], goals: [false, false] },
   ],
 }
 /** More ways testers go off course, on top of the wrong routes above. */
@@ -431,6 +447,18 @@ const mistakes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'echo "x" >> style.css', 'git commit -am "Use two decimals"'],
     ['git switch menu-prices', 'git push'],
     ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push', 'git push'],
+    ['cd ~'],
+  ],  16: () => [
+    ['git switch main', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
+    ['git switch -c total-fix', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push -u origin total-fix'],
+    ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $13.00</p>' >> order.html", 'git commit -am "Try 13"', 'git push', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html"],
+    ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $13.00</p>' >> order.html", 'git commit -am "Try 13"', 'git push', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"'],
+    ['git push origin main'],
+    ['git reset --hard HEAD~1', 'git push --force'],
+    ['echo "x" >> notes.txt'],
+    ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'echo "x" >> style.css', 'git commit -am "Fix the total"'],
+    ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push', 'git push'],
+    ['git switch main', 'echo "x" > order.html'],
     ['cd ~'],
   ],
 }
@@ -991,5 +1019,120 @@ describe('Pro 7: Mia’s comment', () => {
   it('an extra change to another file is not "just what Mia asked"', () => {
     const end = play(github.start('gitbash'), ['git switch menu-prices', ...FIX, 'echo "x" >> style.css', 'git commit -am "Use two decimals"', 'git push']).state
     expect(goalStatus(github, end)).toEqual([false, false])
+  })
+})
+
+describe('Pro 8: Red cross', () => {
+  const github = level(16)
+  const gitlab = github.forHost!('gitlab')
+  const FIX = ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html"]
+  const GUESS = [...FIX.slice(0, 3), "echo '<p>Total  $13.00</p>' >> order.html"]
+  const out = (state: ShellState, line: string) => execute(state, line, gitCommands).output.map(lineText).join('\n')
+  const hosts = [
+    ['GitHub', github, 'gh pr checks', 'pull request', 'checks failed'],
+    ['GitLab', gitlab, 'glab ci status', 'merge request', 'pipeline failed'],
+  ] as const
+  const log = (l: Level, state: ShellState) => (l === github ? out(state, `gh run view ${/runs\/(\d+)\//.exec(out(state, 'gh pr checks'))![1]} --log-failed`) : out(state, 'glab ci trace test'))
+
+  it('starts on order-total, pushed, with request 9 open and a red check on both hosts', () => {
+    for (const [, l, status, noun, failed] of hosts) {
+      const start = l.start('gitbash')
+      expect(out(start, 'git status')).toContain('On branch order-total')
+      expect(out(start, 'git branch -a')).toContain('origin/order-total')
+      expect(out(start, status)).toMatch(l === github ? /Some checks were not successful/ : /Pipeline state: failed/)
+      expect(l.report).toContain(noun)
+      expect(l.report).toContain(failed)
+      expect(goalStatus(l, start)).toEqual([false, false])
+    }
+  })
+
+  it('the log names the file and line, and says what it expected', () => {
+    for (const [, l] of hosts) {
+      const text = log(l, l.start('gitbash'))
+      expect(text).toContain('order.html:4')
+      expect(text).toContain('expected: <p>Total  $12.00</p>')
+      expect(text).toContain('received: <p>Total  $11.00</p>')
+    }
+  })
+
+  it('both hosts: fixing the total and pushing turns the check green and passes', () => {
+    for (const [, l, status] of hosts) {
+      const end = play(l.start('powershell'), [...FIX, 'git commit -am "Fix the total"', 'git push']).state
+      expect(isSolved(l, end)).toBe(true)
+      expect(out(end, status)).toMatch(l === github ? /All checks were successful/ : /Pipeline state: success/)
+    }
+  })
+
+  it('a commit that is not pushed leaves the check red and the second goal open', () => {
+    for (const [, l, status] of hosts) {
+      const end = play(l.start('gitbash'), [...FIX, 'git commit -am "Fix the total"']).state
+      expect(goalStatus(l, end)).toEqual([true, false])
+      expect(out(end, status)).toMatch(l === github ? /not successful/ : /failed/)
+    }
+  })
+
+  it('a wrong guess may be pushed: the check runs again, stays red, and the hints say to read the new log', () => {
+    for (const [, l, status] of hosts) {
+      const guessed = play(l.start('gitbash'), [...GUESS, 'git commit -am "Try 13"', 'git push']).state
+      expect(goalStatus(l, guessed)).toEqual([false, false])
+      expect(out(guessed, status)).toMatch(l === github ? /not successful/ : /failed/)
+      expect(log(l, guessed)).toContain('received: <p>Total  $13.00</p>')
+      const hint = hintsOf(l.step(guessed))
+      expect(hint[0].text).toContain('still red')
+      expect(isSolved(l, play(guessed, hint[2].commands ?? []).state)).toBe(true)
+    }
+  })
+
+  it('hints, position by position', () => {
+    for (const [, l, status] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+      const hint = (state: ShellState) => hintsOf(l.step(state))
+
+      const a = hint(l.start('gitbash'))
+      expect(a[0].text).toContain('Read the log')
+      expect(a[1].text).toContain(status)
+      expect(a[1].text).toContain('code order.html')
+      expect(a[2].commands?.slice(0, 2).join(' ')).toContain(l === github ? 'gh pr checks gh run view' : 'glab ci status glab ci trace test')
+      expect(a[2].commands?.slice(-2)).toEqual(['git commit -am "Fix the total"', 'git push'])
+
+      const commit = hint(at(...FIX))
+      expect(commit[0].text).toContain('git only pushes commits')
+      expect(commit[1].text).toContain('git commit -am')
+      expect(commit[2].commands).toEqual(['git commit -am "Fix the total"', 'git push'])
+
+      const push = hint(at(...FIX, 'git commit -am "Fix the total"'))
+      expect(push[0].text).toContain('only on your laptop')
+      expect(push[1].text).toContain('plain git push')
+      expect(push[2].commands).toEqual(['git push'])
+
+      const main = hint(at('git switch main', ...FIX, 'git add order.html', 'git commit -m "Fix the total"'))
+      expect(main[0].text).toContain('not on the branch of the')
+      expect(main[1].text).toContain('git reset --hard origin/main')
+      expect(main[2].commands?.slice(0, 2)).toEqual(['git reset --hard origin/main', 'git switch order-total'])
+
+      const elsewhere = hint(at('git switch main'))
+      expect(elsewhere[0].text).toContain('belongs on order-total')
+      expect(elsewhere[2].commands?.[0]).toBe('git switch order-total')
+    }
+  })
+
+  it('a second branch, a rewritten branch or a change to main on the team repository says to reset', () => {
+    for (const [, l] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+      const say = (state: ShellState) => hintsOf(l.step(state))[0].text
+      expect(say(at('git switch -c total-fix', ...FIX, 'git commit -am "x"', 'git push -u origin total-fix'))).toContain('second')
+      expect(say(at('git reset --hard HEAD~1', 'git push --force'))).toContain('Press Reset level')
+    }
+  })
+
+  it('a stray change to another file is not "just the total", before or after the push', () => {
+    const end = play(github.start('gitbash'), [...FIX, 'echo "x" >> style.css', 'git commit -am "Fix the total"', 'git push']).state
+    expect(goalStatus(github, end)).toEqual([false, false])
+    expect(hintsOf(github.step(end))[0].text).toContain('Press Reset level')
+  })
+
+  it('the other host’s tool says so', () => {
+    expect(out(github.start('gitbash'), 'glab ci status')).toContain('GitLab')
+    expect(out(gitlab.start('gitbash'), 'gh pr checks')).toContain('GitHub')
   })
 })

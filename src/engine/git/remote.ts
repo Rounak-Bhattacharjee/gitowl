@@ -7,7 +7,7 @@ import { changes } from './diff'
 import { error, gitPath, options, print, type GitContext, type RepoCommand, type RepoContext } from './context'
 import { merge, validName } from './branches'
 import { configValue } from './config'
-import { ancestors, emptyRepo, findRepo, headId, HOSTS, pullsOf, resolveRev, saveRepo, serverKey, setPulls, short, treeOf, type GitWorld, type Repo } from './model'
+import { ancestors, emptyRepo, findRepo, headId, HOSTS, pullsOf, resolveRev, saveRepo, serverKey, serverTagsOf, setPulls, short, treeOf, type GitWorld, type Repo, type Tag } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
 
@@ -92,8 +92,13 @@ function deleteRemote(context: RepoContext, remoteName: string, url: string, nam
   const tracking = new Map(repo.tracking)
   const lines: Line[] = []
   const errors: string[] = []
-  for (const name of names) {
-    if (!server.has(name)) {
+  const serverTags = new Map(serverTagsOf(git, key))
+  for (const typed of names) {
+    const name = typed.replace(/^refs\/tags\//, '')
+    if (!server.has(name) && serverTags.has(name)) {
+      serverTags.delete(name)
+      lines.push([` - [deleted]         ${name}`])
+    } else if (!server.has(name)) {
       errors.push(`error: unable to delete '${name}': remote ref does not exist`, `error: failed to push some refs to '${url}'`)
     } else if (git.protectedBranches?.get(key)?.includes(name)) {
       lines.push(...protectedLines(url, name), [` ! [remote rejected] ${name} (protected branch hook declined)`])
@@ -106,7 +111,7 @@ function deleteRemote(context: RepoContext, remoteName: string, url: string, nam
   }
   const remoteLines = lines.filter((line) => typeof line[0] === 'string' && line[0].startsWith('remote:'))
   const refLines = lines.filter((line) => !remoteLines.includes(line))
-  let world: GitWorld = { ...git, servers: new Map(git.servers).set(key, server) }
+  let world: GitWorld = { ...git, servers: new Map(git.servers).set(key, server), serverTags: new Map(git.serverTags).set(key, serverTags) }
   // Like the real hosts: taking away the branch of an open pull request closes it, unmerged.
   const gone = names.filter((name) => !server.has(name))
   const open = pullsOf(world, key).filter((pull) => pull.state === 'open' && gone.includes(pull.head))
@@ -163,7 +168,7 @@ const currentBranch = (repo: Repo) => ('branch' in repo.head ? repo.head.branch 
 
 export const push: RepoCommand = (context) => {
   const { flags, operands, failure } = options(context, {
-    '-u': 'upstream', '--set-upstream': 'upstream', '-f': 'force', '--force': 'force', '-d': 'delete', '--delete': 'delete',
+    '-u': 'upstream', '--set-upstream': 'upstream', '-f': 'force', '--force': 'force', '-d': 'delete', '--delete': 'delete', '--tags': 'tags',
   })
   if (failure) return failure
   const { repo, git, fs, root } = context
@@ -193,9 +198,15 @@ export const push: RepoCommand = (context) => {
 
   if (flags.has('delete')) return deleteRemote(context, remoteName, url, operands.slice(1))
 
-  // Which local commits go to which remote branches.
+  // Which local commits go to which remote branches. A name that is a tag and not a branch sends the tag.
   let specs = operands.slice(1)
-  if (!specs.length) {
+  if (specs[0] === 'tag' && specs.length > 1) specs = specs.slice(1)
+  const tagNames = [
+    ...(flags.has('tags') ? [...(repo.tags?.keys() ?? [])].sort() : []),
+    ...specs.map((spec) => spec.replace(/^\+/, '').replace(/^refs\/tags\//, '')).filter((name, at) => repo.tags?.has(name) && (!repo.branches.has(name) || specs[at].startsWith('refs/tags/'))),
+  ]
+  specs = specs.filter((spec) => !tagNames.includes(spec.replace(/^\+/, '').replace(/^refs\/tags\//, '')))
+  if (!specs.length && !flags.has('tags') && !tagNames.length) {
     if (!branch) {
       return error('fatal: You are not currently on a branch.', 'To push the history leading to the current (detached HEAD)', 'state now, use', '', `    git push ${remoteName} HEAD:<name-of-remote-branch>`, '')
     }
@@ -281,7 +292,24 @@ export const push: RepoCommand = (context) => {
     }
   }
 
-  const world: GitWorld = { ...git, servers: new Map(git.servers).set(key, server) }
+  // Tags: new ones go up; one that is already there with another meaning needs --force.
+  const serverTags = new Map(serverTagsOf(git, key))
+  for (const name of new Set(tagNames)) {
+    const mine = repo.tags!.get(name)!
+    const old = serverTags.get(name)
+    const same = (a: Tag, b: Tag) => a.target === b.target && a.message === b.message
+    if (old && same(old, mine)) lines.push([`= [up to date]      ${name} -> ${name}`])
+    else if (old && !flags.has('force') && !specs.concat(operands).some((spec) => spec === `+${name}`)) {
+      lines.push([['unstaged', ` ! [rejected]        ${name} -> ${name} (already exists)`]])
+      if (!errors.length) errors.push(`error: failed to push some refs to '${url}'`, 'hint: Updates were rejected because the tag already exists in the remote.')
+    } else {
+      sending.push(mine.target)
+      serverTags.set(name, mine)
+      lines.push(old ? [` + ${short(old.target)}...${short(mine.target)} ${name} -> ${name} (forced update)`] : [` * [new tag]         ${name} -> ${name}`])
+    }
+  }
+
+  const world: GitWorld = { ...git, servers: new Map(git.servers).set(key, server), ...(tagNames.length && { serverTags: new Map(git.serverTags).set(key, serverTags) }) }
   const next = saveRepo(fs, root, { ...repo, tracking, upstream: upstreams })
   if (lines.every((line) => typeof line[0] === 'string' && line[0].startsWith('='))) {
     return { fs: next, git: world, out: [['Everything up-to-date'], ...after] }

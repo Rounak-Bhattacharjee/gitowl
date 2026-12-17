@@ -22,6 +22,29 @@ export type Repo = {
   config?: ReadonlyMap<string, string>
   /** Set while a merge has stopped for you to finish it. Left out otherwise. */
   merging?: Merging
+  /** Tags, by name. Left out until one is made. */
+  tags?: ReadonlyMap<string, Tag>
+}
+
+/** A tag names one commit. One with a message is "annotated" (made with `-a` or `-m`); without, it is "lightweight". */
+export type Tag = { target: string; message?: string }
+
+/** A release on the host: a tag with a title and notes. */
+export type Release = { tag: string; title: string; notes: string }
+
+/**
+ * The test a pull request's check runs, as a hosted repository has it: line `line` of `file` on the request's branch must read `expected`.
+ * The result is worked out from the branch each time, so a push re-runs it by itself.
+ */
+export type CheckRule = {
+  /** The job: "test" on GitHub, and on GitLab too. */
+  name: string
+  file: string
+  /** 1-based. */
+  line: number
+  expected: string
+  /** What the failing test calls itself in the log. */
+  title: string
 }
 
 /** A merge that stopped halfway, like git's MERGE_HEAD file. */
@@ -71,6 +94,12 @@ export type GitWorld = {
   pullCount?: ReadonlyMap<string, number>
   /** Hosted branches that refuse a direct push: changes must come through a pull request. Keyed like `servers`. */
   protectedBranches?: ReadonlyMap<string, readonly string[]>
+  /** Tags on a hosted repository, keyed like `servers`. Left out until one is pushed. */
+  serverTags?: ReadonlyMap<string, ReadonlyMap<string, Tag>>
+  /** Releases per hosted repository, oldest first, keyed like `servers`. Left out until one is made. */
+  releases?: ReadonlyMap<string, readonly Release[]>
+  /** The check every pull request on a hosted repository runs, keyed like `servers`. Left out means no checks. */
+  checks?: ReadonlyMap<string, CheckRule>
 }
 
 /** Hosts gitowl simulates sign-in for. */
@@ -130,10 +159,10 @@ export function promptBranch(fs: FileSystem, cwd: string): string | undefined {
   return 'branch' in head ? head.branch : `(${short(head.detached)}...)`
 }
 
-export function repoNames(fs: FileSystem, cwd: string): { branches: string[]; remotes: string[] } {
+export function repoNames(fs: FileSystem, cwd: string): { branches: string[]; remotes: string[]; tags: string[] } {
   const repo = findRepo(fs, cwd)?.repo
-  if (!repo) return { branches: [], remotes: [] }
-  return { branches: [...repo.branches.keys()].sort(), remotes: [...repo.remotes.keys()].sort() }
+  if (!repo) return { branches: [], remotes: [], tags: [] }
+  return { branches: [...repo.branches.keys()].sort(), remotes: [...repo.remotes.keys()].sort(), tags: [...(repo.tags?.keys() ?? [])].sort() }
 }
 
 /** Every file under the repository root, except ".git" and nested repositories. */
@@ -212,6 +241,23 @@ export const protectBranch = (world: GitWorld, url: string, branch: string): Git
   return { ...world, protectedBranches: new Map(world.protectedBranches).set(key, [...(world.protectedBranches?.get(key) ?? []), branch]) }
 }
 
+/** What the hosted repository's check says about a commit: undefined when the repository has no check. */
+export function checkAt(world: GitWorld, key: string, tip: string): { rule: CheckRule; passed: boolean; received: string | undefined } | undefined {
+  const rule = world.checks?.get(key)
+  if (!rule) return undefined
+  const received = (treeOf(world, tip).get(rule.file) ?? '').split('\n')[rule.line - 1]
+  return { rule, passed: received === rule.expected, received }
+}
+
+/** Tags on a hosted repository. */
+export const serverTagsOf = (world: GitWorld, key: string): ReadonlyMap<string, Tag> => world.serverTags?.get(key) ?? new Map()
+
+export const releasesOf = (world: GitWorld, key: string): readonly Release[] => world.releases?.get(key) ?? []
+
+/** Makes every pull request on a hosted repository run this check. */
+export const setCheck = (world: GitWorld, url: string, rule: CheckRule): GitWorld =>
+  ({ ...world, checks: new Map(world.checks).set(serverKey(url)!, rule) })
+
 /** The commit and everything before it. */
 export function ancestors(world: GitWorld, id: string | undefined): Set<string> {
   const seen = new Set<string>()
@@ -240,12 +286,12 @@ export function aheadBehind(world: GitWorld, local: string, other: string) {
   return { ahead: [...mine].filter((id) => !theirs.has(id)).length, behind: [...theirs].filter((id) => !mine.has(id)).length }
 }
 
-/** Branch, remote-tracking name, HEAD, HEAD~2, HEAD^ or a commit id of at least four characters. */
+/** Branch, remote-tracking name, tag, HEAD, HEAD~2, HEAD^ or a commit id of at least four characters. */
 export function resolveRev(world: GitWorld, repo: Repo, rev: string): string | undefined {
   const match = /^(.+?)((?:[~^]\d*)*)$/.exec(rev)
   if (!match) return undefined
   const [, name, steps] = match
-  let id = name === 'HEAD' || name === '@' ? headId(repo) : (repo.branches.get(name) ?? repo.tracking.get(name))
+  let id = name === 'HEAD' || name === '@' ? headId(repo) : (repo.branches.get(name) ?? repo.tracking.get(name) ?? repo.tags?.get(name)?.target)
   if (!id && /^[0-9a-f]{4,40}$/.test(name)) {
     const matches = [...world.commits.keys()].filter((key) => key.startsWith(name))
     if (matches.length === 1) id = matches[0]

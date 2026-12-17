@@ -268,6 +268,8 @@ function decoration(repo: Repo, id: string): Line {
   const names: Line[] = []
   if ('detached' in repo.head && repo.head.detached === id) names.push([['head', 'HEAD']])
   if (current && repo.branches.get(current) === id) names.push([['head', 'HEAD -> '], ['ref', current]])
+  // Tags come straight after HEAD, as git lists them.
+  for (const name of [...(repo.tags?.keys() ?? [])].sort()) if (repo.tags!.get(name)!.target === id) names.push([['hash', `tag: ${name}`]])
   // Git lists the other labels in reverse name order, remote-tracking ones first.
   const others: Line[] = []
   for (const name of [...repo.branches.keys()].sort()) if (repo.branches.get(name) === id && name !== current) others.push([['ref', name]])
@@ -279,13 +281,13 @@ function decoration(repo: Repo, id: string): Line {
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** Made-up clock: one minute per commit, starting 3 Dec 2026 at 18:00. */
-function commitDate(time: number) {
+export function commitDate(time: number) {
   const date = new Date(Date.UTC(2026, 11, 3, 18, time))
   const two = (value: number) => String(value).padStart(2, '0')
   return `${DAYS[date.getUTCDay()]} Dec ${date.getUTCDate()} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}:00 ${date.getUTCFullYear()} +0000`
 }
 
-function fullEntry(repo: Repo, entry: Commit): Line[] {
+export function fullEntry(repo: Repo, entry: Commit): Line[] {
   return [
     [['hash', `commit ${entry.id}`], ...decoration(repo, entry.id)],
     ...(entry.parents.length > 1 ? [[`Merge: ${entry.parents.map(short).join(' ')}`] as Line] : []),

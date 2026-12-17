@@ -47,7 +47,7 @@ describe('gh pr: the whole flow of Pro 6', () => {
     const seen = run(made.state, 'gh pr view').text
     expect(seen[0]).toBe('Add gift card page #7')
     expect(seen[1]).toBe('Open • you-at-juniper wants to merge 1 commit into main from gift-cards')
-    expect(run(made.state, 'gh pr list').text.join('\n')).toContain('#7\tAdd gift card page\tgift-cards')
+    expect(run(made.state, 'gh pr list').text.join('\n')).toMatch(/#7 {2}Add gift card page {2}gift-cards {2}about 1 minute ago/)
   })
 
   it('merges it, deletes the branch on both sides and leaves you on an up-to-date main', () => {
@@ -203,7 +203,7 @@ describe('glab mr: the same flow on GitLab', () => {
     expect(made.text).toContain('!1 Add gift card page (gift-cards)')
     expect(made.text.at(-1)).toBe(' https://gitlab.com/juniper-studio/juniper-bakery/-/merge_requests/1')
     expect(run(made.state, 'glab mr view').text.slice(0, 3)).toEqual(['title:\tAdd gift card page', 'state:\topened', 'author:\tyou-at-juniper'])
-    expect(run(made.state, 'glab mr list').text.join('\n')).toContain('!1\tjuniper-studio/juniper-bakery!1\tAdd gift card page')
+    expect(run(made.state, 'glab mr list').text.join('\n')).toMatch(/!1 {2}juniper-studio\/juniper-bakery!1 {2}Add gift card page/)
     expect(run(made.state, 'glab mr merge').text.join(' ')).toContain('add --yes')
     const done = run(made.state, 'glab mr merge --remove-source-branch --yes')
     expect(done.text).toContain('✓ Merged!')
