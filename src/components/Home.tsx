@@ -1,7 +1,7 @@
 import type { ShellId } from '../engine/types'
 import { levelCards } from '../home'
-import { levels } from '../levels'
-import { nextLevel, passedCount, record, type Progress, type Theme } from '../progress'
+import { inSet, levelNumber, levels, type SetId } from '../levels'
+import { nextLevel, record, type Progress, type Theme } from '../progress'
 import { strings } from '../strings'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
@@ -11,6 +11,7 @@ import { IncidentCard } from './IncidentCard'
 import { LevelCard } from './LevelCard'
 import { PixelIcon, type Picture } from './PixelIcon'
 import { ResumeCard } from './ResumeCard'
+import { SetPicker } from './SetPicker'
 import { Strip } from './Strip'
 
 // The sample on the hero ticket: level 4, the one about choosing what goes into a commit.
@@ -35,6 +36,8 @@ type Props = {
   progress: Progress
   theme: Theme
   shell: ShellId
+  set: SetId
+  onSet: (set: SetId) => void
   onTheme: () => void
   onShell: (shell: ShellId) => void
   onOpen: (id: number) => void
@@ -42,21 +45,23 @@ type Props = {
   startsWithSetup?: boolean
 }
 
-export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart = onOpen, startsWithSetup = false }: Props) {
+export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onOpen, onStart = onOpen, startsWithSetup = false }: Props) {
   const text = strings.home
+  const shown = inSet(levels, set)
   const next = nextLevel(
     progress,
-    levels.map((level) => level.id),
+    shown.map((level) => level.id),
   )
-  // When every built level is passed, Play and Start go back to level 1.
-  const playLevel = next ?? 1
+  // When every level of the set is passed, Play and Start go back to its first.
+  const playLevel = next ?? shown[0].id
+  const playNumber = levelNumber(levels.find((level) => level.id === playLevel)!)
   const freshStart = !record(progress, playLevel).started
-  const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playLevel, freshStart)
-  const done = passedCount(progress)
-  const cards = levelCards(progress, next)
+  const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playNumber, freshStart)
+  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const cards = levelCards(progress, next, set)
   // A player who has started anything sees where they left off; a first visit sees the sample.
-  const returning = next !== undefined && Object.values(progress.levels).some((level) => level.started)
-  const resumeLevel = levels.find((level) => level.id === next)
+  const returning = next !== undefined && shown.some((level) => record(progress, level.id).started)
+  const resumeLevel = shown.find((level) => level.id === next)
   const start = (
     <button type="button" className="sticker-btn is-primary is-big" onClick={() => onStart(playLevel)}>
       {startLabel}
@@ -70,7 +75,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
         progress={progress}
         theme={theme}
         onTheme={onTheme}
-        action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playLevel), onClick: () => onStart(playLevel) }}
+        action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playNumber), onClick: () => onStart(playLevel) }}
       />
       <main id="main" tabIndex={-1}>
         <div className="home-wrap">
@@ -117,7 +122,8 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
               <h2 id="path-heading" className="home-h2">
                 {text.path.heading}
               </h2>
-              <span className="set-tag">{text.path.set}</span>
+              <p className="home-lead set-about">{strings.sets.about[set]}</p>
+              <SetPicker set={set} onSet={onSet} records={progress.levels} />
             </div>
             <div className="stats">
               <dl className="stats-list" aria-label={text.path.statsLabel}>
@@ -131,7 +137,7 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
                 </div>
                 <div className="stat-cell is-done">
                   <dt>{text.path.done}</dt>
-                  <dd>{text.path.doneValue(done)}</dd>
+                  <dd>{text.path.doneValue(done, shown.length)}</dd>
                 </div>
               </dl>
               <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onStart(playLevel)}>
@@ -145,24 +151,6 @@ export function Home({ progress, theme, shell, onTheme, onShell, onOpen, onStart
                 </li>
               ))}
             </ol>
-            <div className="sets">
-              <p className="sets-head">
-                <b>{text.sets.heading}</b> {text.sets.growth}
-              </p>
-              <ul className="sets-list">
-                {text.sets.items.map((set) => (
-                  <li key={set.name} className="set-card">
-                    <span className="set-name">{set.name}</span>
-                    <span className="set-body">{set.body}</span>
-                    <span className="lv-tag set-soon">
-                      <Icon name="lock" />
-                      <span aria-hidden="true">{text.sets.soon}</span>
-                      <span className="sr-only">{text.sets.soonSr}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </section>
 
           <HowItWorks shell={shell} />
