@@ -98,6 +98,19 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['git restore .', 'git pull'],
     ['git diff', 'git restore style.css', 'git fetch', 'git merge origin/main'],
   ],
+  12: () => [
+    ['git fetch', 'git log --oneline --graph --all', 'git pull --no-rebase', 'git push'],
+    ['git pull --no-rebase', 'git push'],
+    ['git config pull.rebase false', 'git pull', 'git push'],
+    ['git fetch', 'git merge origin/main', 'git push'],
+    ['git config --global pull.rebase false', 'git pull --no-edit', 'git push'],
+  ],
+  13: () => [
+    ['git pull --no-rebase', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html', 'git commit'],
+    ['git pull --no-rebase', 'git status', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html', 'git commit -m "Settle the hours"'],
+    ['git fetch', 'git merge origin/main', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html', 'git commit'],
+    ['git pull --no-rebase', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git commit -am "Settle the hours"'],
+  ],
 }
 
 /** Goals already met at the start. Only guard goals ("main is untouched") may be. */
@@ -205,8 +218,37 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     { lines: ['git commit -am "test"', 'git pull'], goals: [false, false] },
     { lines: ['git restore style.css', 'git pull', 'echo "body { background: red; }" >> style.css'], goals: [true, false] },
   ],
+  12: () => [
+    // Downloaded, nothing more.
+    { lines: ['git fetch'], goals: [false, false] },
+    // Joined, but never pushed.
+    { lines: ['git pull --no-rebase'], goals: [true, false] },
+    // Plain pull asks how to reconcile and changes nothing.
+    { lines: ['git pull'], goals: [false, false] },
+    // Rebase is not simulated: pull stops and changes nothing.
+    { lines: ['git config pull.rebase true', 'git pull'], goals: [false, false] },
+    // Overwrote Mia's commit on the team repository.
+    { lines: ['git push --force'], goals: [false, false] },
+    // Threw the banner away, then took Mia's commit: her hours are in, the banner is not.
+    { lines: ['git reset --hard HEAD~1', 'git pull'], goals: [false, false] },
+  ],
+  13: () => [
+    // Pulled, nothing settled: conflict markers in the file, merge unfinished.
+    { lines: ['git pull --no-rebase'], goals: [false, false] },
+    // Settled the file but never added or committed.
+    { lines: ['git pull --no-rebase', 'echo "<h1>Fresh bread every morning</h1>" > index.html', 'echo "<p>Open daily</p>" >> index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html'], goals: [true, false] },
+    // Added with the markers still in: git does not check, and commit would take them.
+    { lines: ['git pull --no-rebase', 'git add index.html'], goals: [false, false] },
+    // Committed the markers.
+    { lines: ['git pull --no-rebase', 'git add index.html', 'git commit'], goals: [false, false] },
+    // Backed out.
+    { lines: ['git pull --no-rebase', 'git merge --abort'], goals: [false, false] },
+    // Took Mia's hours but kept nothing of the banner: the merge has no banner in it.
+    { lines: ['git pull --no-rebase', 'echo "<p>Hours: 9 to 6</p>" > index.html', 'git add index.html', 'git commit'], goals: [true, false] },
+    // Plain pull stops and changes nothing.
+    { lines: ['git pull'], goals: [false, false] },
+  ],
 }
-
 /** More ways testers go off course, on top of the wrong routes above. */
 const mistakes: Record<number, (shell: ShellId) => string[][]> = {
   1: () => [['ls', 'cd projects', 'cd old-portfolio'], ['cd Downloads'], ['rm projects/juniper-bakery/docs/brief.md'], ['mv projects/juniper-bakery/docs/brief.md Desktop']],
@@ -290,8 +332,40 @@ const mistakes: Record<number, (shell: ShellId) => string[][]> = {
     ['git commit -am "test"', 'git push --force'],
     ['cd ~'],
   ],
+  12: () => [
+    ['git push'],
+    ['git pull'],
+    ['git fetch', 'git pull'],
+    ['git push --force'],
+    ['git reset --hard HEAD~1'],
+    ['git status', 'git log --oneline --graph --all'],
+    ['git switch -c try'],
+    ['echo "x" >> index.html'],
+    ['git add banner.html'],
+    ['git config pull.rebase true', 'git pull'],
+    ['git fetch', 'git pull --rebase'],
+    ['git pull --no-rebase', 'git push --force'],
+    ['git config user.name Ada', 'git pull'],
+    ['cd ~'],
+  ],
+  13: () => [
+    ['git commit'],
+    ['git pull'],
+    ['git push'],
+    ['git push --force'],
+    ['git reset --hard HEAD~1'],
+    ['git pull --no-rebase', 'git switch main'],
+    ['git pull --no-rebase', 'git pull --no-rebase'],
+    ['git pull --no-rebase', 'git commit'],
+    ['git pull --no-rebase', 'git commit -am "x"'],
+    ['git pull --no-rebase', 'git merge --abort', 'git pull --no-rebase'],
+    ['git pull --no-rebase', 'git restore index.html'],
+    ['git switch -c try'],
+    ['echo "x" >> index.html'],
+    ['git config pull.rebase true', 'git pull'],
+    ['cd ~'],
+  ],
 }
-
 describe.each(all.map((each) => [each.id, each] as const))('level %i', (id, lvl) => {
   it('has the text the screen needs', () => {
     expect(lvl.report.split(/[.!?](\s|$)/).filter((part) => part?.trim()).length).toBeLessThanOrEqual(2)
@@ -489,5 +563,142 @@ describe('shell differences', () => {
     expect(level(2).step(play(state, ['echo "Notes" > notes/README.md']).state).how).toContain('New-Item')
     expect(level(2).chips('powershell')).toContain('New-Item ')
     expect(level(2).chips('gitbash')).toContain('touch ')
+  })
+})
+
+describe('Pro 4: Rejected', () => {
+  const l = level(12)
+  const at = (shell: ShellId, ...lines: string[]) => play(l.start(shell), lines).state
+  const hint = (state: ShellState, last?: string) => hintsOf(l.step(state, last))
+
+  it('starts as git would have it: ahead by one, and the push is refused with "fetch first"', () => {
+    const start = l.start('gitbash')
+    const status = execute(start, 'git status', gitCommands).output.map(lineText)
+    expect(status[1]).toBe("Your branch is ahead of 'origin/main' by 1 commit.")
+    const push = execute(start, 'git push', gitCommands).output.map(lineText)
+    expect(push.join('\n')).toContain('main -> main (fetch first)')
+    expect(push.at(-1)).toBe("hint: See the 'Note about fast-forwards' in 'git push --help' for details.")
+  })
+
+  it('the clean merge joins different files with no conflict, for every shell', () => {
+    for (const shell of SHELLS) {
+      const merged = play(l.start(shell), ['git pull --no-rebase'])
+      expect(merged.errors).toEqual([])
+      expect(isSolved(l, merged.state)).toBe(false)
+      expect(goalStatus(l, merged.state)).toEqual([true, false])
+    }
+  })
+
+  it('hint 1, 2 and 3 for each place the player can stand', () => {
+    const start = hint(l.start('gitbash'))
+    expect(start[0].text).toBe('Git refused the push. The team repository has a commit you don’t, and pushing would have erased it.')
+    expect(start[1].text).toContain('git fetch, then git log --oneline --graph --all, shows both sides')
+    expect(start[1].text).toContain('git pull --no-rebase')
+    expect(start[2].commands).toEqual(['git fetch', 'git pull --no-rebase', 'git push'])
+
+    const fetched = hint(at('gitbash', 'git fetch'))
+    expect(fetched[0].text).toContain('Your main has a commit hers doesn’t')
+    expect(fetched[2].commands).toEqual(['git pull --no-rebase', 'git push'])
+
+    const refused = hint(at('gitbash', 'git fetch', 'git pull'), 'git pull')
+    expect(refused[0].text).toContain('needs to be told how to join them')
+    expect(refused[1].text).toContain('git config pull.rebase false')
+    expect(refused[2].commands).toEqual(['git pull --no-rebase', 'git push'])
+
+    const rebase = hint(at('gitbash', 'git fetch', 'git config pull.rebase true', 'git pull'), 'git pull')
+    expect(rebase[0].text).toContain('rebase, which gitowl doesn’t simulate')
+    expect(rebase[2].commands).toEqual(['git pull --no-rebase', 'git push'])
+
+    const joined = hint(at('gitbash', 'git pull --no-rebase'))
+    expect(joined[0].text).toContain('doesn’t have your banner yet')
+    expect(joined[2].commands).toEqual(['git push'])
+  })
+
+  it('every command a hint lists runs without an error and finishes the level', () => {
+    for (const shell of SHELLS) {
+      for (const lines of [[], ['git fetch'], ['git fetch', 'git pull'], ['git pull --no-rebase'], ['echo x >> index.html'], ['git switch -c try']]) {
+        const state = at(shell, ...lines)
+        const finished = play(state, l.step(state, lines.at(-1)).commands!)
+        expect(finished.errors).toEqual([])
+        expect(isSolved(l, finished.state)).toBe(true)
+      }
+    }
+  })
+
+  it('--force and git reset --hard are the two ways to ruin it, and each says to press Reset level', () => {
+    const forced = hint(at('gitbash', 'git push --force'))
+    expect(forced[0].text).toBe('You force-pushed over Mia’s commit. Never force-push a shared main. Press Reset level.')
+    expect(forced[2].commands).toBeUndefined()
+    const reset = hint(at('gitbash', 'git reset --hard HEAD~1'))
+    expect(reset[0].text).toContain('banner commit is gone')
+  })
+
+  it('passes only with Mia’s commit still on the team repository', () => {
+    const state = at('gitbash', 'git pull --no-rebase', 'git push')
+    expect(goalStatus(l, state)).toEqual([true, true])
+    const team = state.git.servers.get('github.com/juniper-studio/juniper-bakery')!.get('main')!
+    const parents = state.git.commits.get(team)!.parents
+    expect(parents).toHaveLength(2)
+    expect(hintsOf(l.step(state))[0].text).toMatch(/Check it/)
+  })
+
+  it('a push of a different branch, or a push before joining, does not pass', () => {
+    expect(goalStatus(l, at('gitbash', 'git switch -c side', 'git push -u origin side'))).toEqual([false, false])
+  })
+})
+
+describe('Pro 5: Both of us', () => {
+  const l = level(13)
+  const at = (shell: ShellId, ...lines: string[]) => play(l.start(shell), lines).state
+  const hint = (state: ShellState, last?: string) => hintsOf(l.step(state, last))
+  const WRITE = [
+    'echo "<h1>Fresh bread every morning</h1>" > index.html',
+    'echo "<p>Open daily</p>" >> index.html',
+    'echo "<p>Hours: 9 to 6</p>" >> index.html',
+  ]
+
+  it('starts ahead by one, and the pull stops on a real conflict in index.html', () => {
+    for (const shell of SHELLS) {
+      const start = l.start(shell)
+      const merged = play(start, ['git pull --no-rebase'])
+      const out = execute(start, 'git pull --no-rebase', gitCommands).output.map(lineText).join('\n')
+      expect(out).toContain('Auto-merging index.html')
+      expect(out).toContain('CONFLICT (content): Merge conflict in index.html')
+      expect(goalStatus(l, merged.state)).toEqual([false, false])
+      const text = execute(merged.state, 'cat index.html', gitCommands).output.map(lineText).join('\n')
+      expect(text).toContain('<<<<<<< HEAD')
+      expect(text).toContain('<p>Hours: 8 to 4</p>')
+      expect(text).toContain('<p>Hours: 9 to 6</p>')
+    }
+  })
+
+  it('git add on a file that still has markers does not finish the level', () => {
+    const state = at('gitbash', 'git pull --no-rebase', 'git add index.html')
+    const step = hint(state)
+    expect(step[0].text).toContain('marker lines')
+    expect(isSolved(l, state)).toBe(false)
+  })
+
+  it('the pass needs Mia’s commit as a parent, the banner kept and no markers', () => {
+    const solved = at('gitbash', 'git pull --no-rebase', ...WRITE, 'git add index.html', 'git commit')
+    expect(isSolved(l, solved)).toBe(true)
+    const hours = at('gitbash', 'git pull --no-rebase', 'echo "<p>Hours: 9 to 6</p>" > index.html', 'git add index.html', 'git commit')
+    expect(goalStatus(l, hours)).toEqual([true, false])
+  })
+
+  it('hint 1, 2 and 3 say what to do from each position', () => {
+    const start = hint(l.start('gitbash'))
+    expect(start[1].text).toContain('git pull --no-rebase')
+    expect(start[2].commands?.at(-1)).toBe('git commit')
+    const stopped = hint(at('gitbash', 'git pull --no-rebase'))
+    expect(stopped[0].text).toContain('Git stopped halfway')
+    expect(stopped[1].text).toContain('code index.html')
+    const fixed = hint(at('gitbash', 'git pull --no-rebase', ...WRITE))
+    expect(fixed[2].commands).toEqual(['git add index.html', 'git commit'])
+  })
+
+  it('force push and a hard reset are named as losses', () => {
+    expect(hint(at('gitbash', 'git push --force'))[0].text).toContain('Press Reset level')
+    expect(hint(at('gitbash', 'git reset --hard HEAD~1'))[0].text).toContain('Press Reset level')
   })
 })

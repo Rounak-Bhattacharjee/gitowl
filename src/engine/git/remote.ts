@@ -6,6 +6,7 @@ import type { Line } from '../types'
 import { changes } from './diff'
 import { error, gitPath, options, print, type GitContext, type RepoCommand, type RepoContext } from './context'
 import { merge, validName } from './branches'
+import { configValue } from './config'
 import { ancestors, emptyRepo, findRepo, headId, HOSTS, resolveRev, saveRepo, serverKey, short, treeOf, type GitWorld, type Repo } from './model'
 
 const COULD_NOT_READ = ['fatal: Could not read from remote repository.', '', 'Please make sure you have the correct access rights', 'and the repository exists.']
@@ -202,12 +203,13 @@ export const push: RepoCommand = (context) => {
     } else if (old && !ancestors(git, id).has(old) && !force) {
       const known = ancestors(git, headId(repo)).has(old) || [...repo.tracking.values()].includes(old)
       lines.push([['unstaged', ` ! [rejected]        ${label} (${known ? 'non-fast-forward' : 'fetch first'})`]])
+      // Git words it differently once you have downloaded the work you lack.
       if (!errors.length) errors.push(
         `error: failed to push some refs to '${url}'`,
-        'hint: Updates were rejected because the remote contains work that you do not',
-        "hint: have locally. This is usually caused by another repository pushing to",
-        "hint: the same ref. If you want to integrate the remote changes, use",
-        "hint: 'git pull' before pushing again.",
+        ...(known
+          ? ['hint: Updates were rejected because the tip of your current branch is behind', 'hint: its remote counterpart. If you want to integrate the remote changes,', "hint: use 'git pull' before pushing again."]
+          : ['hint: Updates were rejected because the remote contains work that you do not', 'hint: have locally. This is usually caused by another repository pushing to', 'hint: the same ref. If you want to integrate the remote changes, use', "hint: 'git pull' before pushing again."]),
+        "hint: See the 'Note about fast-forwards' in 'git push --help' for details.",
       )
       continue
     } else {
@@ -323,7 +325,7 @@ const DIVERGENT = [
 
 /** git fetch, then merge what arrived into the branch you are on. */
 export const pull: RepoCommand = (context) => {
-  const { flags, operands, failure } = options(context, { '--no-rebase': 'noRebase', '--ff-only': 'ffOnly', '--ff': 'ff', '--no-ff': 'noFf', '--no-edit': 'noEdit' })
+  const { flags, operands, failure } = options(context, { '--no-rebase': 'noRebase', '--rebase': 'rebase', '-r': 'rebase', '--ff-only': 'ffOnly', '--ff': 'ff', '--no-ff': 'noFf', '--no-edit': 'noEdit' })
   if (failure) return failure
   if (operands.length > 2) return error(strings.simulator.gitOptions('pull'))
   const { repo, fs, root } = context
@@ -357,15 +359,25 @@ export const pull: RepoCommand = (context) => {
   if (!theirs) return stop(`fatal: couldn't find remote ref ${target}`)
 
   const ours = headId(repo)
-  const diverged = ours && !ancestors(context.git, ours).has(theirs) && !ancestors(context.git, theirs).has(ours)
-  if (diverged && !['noRebase', 'ffOnly', 'noFf', 'ff'].some((flag) => flags.has(flag))) return stop(...DIVERGENT)
+  // What you typed beats what you configured: git pull --no-rebase over pull.rebase, --ff-only over pull.ff.
+  const setting = configValue(context.git, repo, 'pull.rebase')
+  const rebase = flags.has('rebase') ? true : flags.has('noRebase') ? false : setting === undefined ? undefined : setting !== 'false'
+  const how = configValue(context.git, repo, 'pull.ff')
+  const ffOnly = flags.has('ffOnly') || (!['noFf', 'ff'].some((flag) => flags.has(flag)) && how === 'only')
+  const noFf = flags.has('noFf') || (!['ffOnly', 'ff'].some((flag) => flags.has(flag)) && how === 'false')
+  const decided = rebase !== undefined || ['ffOnly', 'noFf', 'ff'].some((flag) => flags.has(flag)) || how !== undefined
 
-  const passed = [...(flags.has('ffOnly') ? ['--ff-only'] : []), ...(flags.has('noFf') ? ['--no-ff'] : []), ...(flags.has('noEdit') ? ['--no-edit'] : [])]
+  const diverged = ours && !ancestors(context.git, ours).has(theirs) && !ancestors(context.git, theirs).has(ours)
+  if (diverged && !decided) return stop(...DIVERGENT)
+  if (diverged && rebase) return stop(strings.simulator.pullRebase)
+
+  const passed = [...(ffOnly ? ['--ff-only'] : []), ...(noFf ? ['--no-ff'] : []), ...(flags.has('noEdit') ? ['--no-edit'] : [])]
   const url = repo.remotes.get(remoteName)!.replace(/\.git\/?$/, '')
   const into = branch === 'main' || branch === 'master' ? '' : ` into ${branch}`
   const merged = merge(
     { ...context, ...findRepo(fetched, root)!, fs: fetched, sub: 'merge', args: [...passed, `${remoteName}/${target}`] },
     `Merge branch '${target}' of ${url}${into}`,
+    theirs,
   )
   return after({ ...merged, fs: merged.fs ?? fetched })
 }

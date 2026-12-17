@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { ClearCard } from './components/ClearCard'
 import { Dialog } from './components/Dialog'
+import { EditorSheet } from './components/EditorSheet'
 import { Header } from './components/Header'
 import { Home } from './components/Home'
 import { LearningPoint } from './components/LearningPoint'
@@ -28,7 +29,7 @@ import { useSwipeDown } from './hooks/useSwipeDown'
 import type { ShellId } from './engine/types'
 import { hintsOf, inSet, isLastInSet, levelNumber, levels, type SetId } from './levels'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
-import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
+import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, saveFile, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
 import { strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
@@ -285,6 +286,8 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   // The command that ran into the shell's own behaviour. The learning point is open until closed, then recalled.
   const [hit, setHit] = useState<string>()
   const [lessonOpen, setLessonOpen] = useState(false)
+  // The file `code <file>` opened in the editor sheet.
+  const [editing, setEditing] = useState<string>()
   // The clear card has been opened for this pass: the bar then offers the next level straight away.
   const [clearSeen, setClearSeen] = useState(false)
   // XP the last pass paid, for Level clear.
@@ -357,6 +360,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     setStage(reset)
     setHintOpen(false)
     setLessonOpen(false)
+    setEditing(undefined)
     setPicked(undefined)
     setCard(undefined)
     refocus()
@@ -368,6 +372,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     onShell(pick)
     setHintOpen(false)
     setLessonOpen(false)
+    setEditing(undefined)
     setHit(undefined)
     setPicked(undefined)
     setCard(undefined)
@@ -396,6 +401,20 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
       setHintOpen(false)
     }
     setStage(next)
+    if (next.session.opening) {
+      setEditing(next.session.opening)
+      setHintOpen(false)
+      setLessonOpen(false)
+    }
+  }
+
+  const closeEditor = () => {
+    setEditing(undefined)
+    refocus()
+  }
+  const saveEditor = (content: string) => {
+    if (editing !== undefined) setStage((old) => saveFile(old, editing, content))
+    closeEditor()
   }
 
   /** Opens the hint box, with the next hint when asked, and turns the picture to what the hint points at. */
@@ -638,6 +657,15 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
         <Dialog label={strings.lesson.heading} closeLabel={strings.lesson.close} onClose={closeLesson} className="card hint-card">
           <LearningPoint sheet {...livePoint} onClose={closeLesson} onSwitch={changeShell} />
         </Dialog>
+      )}
+      {editing !== undefined && stage.session.shell.fs.get(editing)?.kind === 'file' && (
+        <EditorSheet
+          key={editing}
+          name={editing.slice(editing.lastIndexOf('/') + 1)}
+          content={(stage.session.shell.fs.get(editing) as { content: string }).content}
+          onSave={saveEditor}
+          onClose={closeEditor}
+        />
       )}
       {card === 'reset' && (
         <Dialog label={strings.phone.resetTitle} closeLabel={strings.phone.resetNo} onClose={closeCard} className="card is-ask">

@@ -207,11 +207,11 @@ describe('export and import', () => {
     for (const raw of [null, '', '{', 'null', '[]', '{"version":99}', '{"levels":{}}', 'x'.repeat(100_001)]) expect(tryParse(raw)).toBeNull()
   })
   it('keeps only valid fields from an edited file', () => {
-    const raw = JSON.stringify({ version: 1, xp: -4, streak: 'many', shell: 'fish', levels: { 1: { passed: true, stars: 9 }, 12: { passed: true } } })
+    const raw = JSON.stringify({ version: 1, xp: -4, streak: 'many', shell: 'fish', levels: { 1: { passed: true, stars: 9 }, 99: { passed: true } } })
     const result = tryParse(raw)
     expect(result).toMatchObject({ xp: 0, streak: 0, shell: null })
     expect(record(result!, 1)).toMatchObject({ passed: true, stars: 3 })
-    expect(result!.levels[12]).toBeUndefined()
+    expect(result!.levels[99]).toBeUndefined()
   })
   it('exports no typed commands or names', () => {
     expect(Object.keys(JSON.parse(exportProgress(played))).sort()).toEqual(['currentLevel', 'lastActiveDate', 'levels', 'setupDone', 'shell', 'streak', 'theme', 'version', 'xp'])

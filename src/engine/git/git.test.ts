@@ -372,7 +372,7 @@ describe('git merge', () => {
     expect(run(feature(), 'git merge nope').text).toEqual(['merge: nope - not something we can merge'])
     expect(run(feature(), 'git merge').text).toEqual(['fatal: No remote for the current branch.'])
     const both = run(feature(), 'echo y >> index.html', 'git commit -am "Other"').state
-    expect(run(both, 'git merge feature').text[0]).toContain('merge conflict')
+    expect(run(both, 'git merge feature').text).toEqual(['Auto-merging index.html', 'CONFLICT (content): Merge conflict in index.html', 'Automatic merge failed; fix conflicts and then commit the result.'])
     expect(run(both, 'git merge --ff-only feature').text.at(-1)).toBe('fatal: Not possible to fast-forward, aborting.')
   })
 })
@@ -669,5 +669,346 @@ describe('git diff between two commits', () => {
 
   it('still refuses a single commit', () => {
     expect(run(two(), 'git diff idea').text[0]).toContain('takes two names')
+  })
+})
+
+/** Output below was copied from real git 2.56.0.windows.3 with the same steps (Mia's work arrives by pull, or by git merge). */
+describe('a merge that stops on a conflict', () => {
+  const pushed = () => run(committed(), `git remote add origin ${URL}`, 'git push -u origin main').state
+  /** You added a line under the heading; so did Mia, differently. Her commit is on the team repository, not fetched. */
+  const clash = () => {
+    const mine = run(pushed(), 'echo "<p>Hours: 8 to 4</p>" >> index.html', 'git commit -am "Add hours"').state
+    return { ...mine, git: teammatePush(mine.git, URL, 'main', 'Mia hours', { 'index.html': '<h1>Hi</h1>\n<p>Hours: 9 to 6</p>\n' }) }
+  }
+  const stopped = () => run(clash(), 'git pull --no-rebase').state
+  const MARKED = '<h1>Hi</h1>\n<<<<<<< HEAD\n<p>Hours: 8 to 4</p>\n=======\n<p>Hours: 9 to 6</p>\n>>>>>>> '
+
+  it('prints what git prints, and leaves markers in the file', () => {
+    const pull = run(clash(), 'git pull --no-rebase')
+    expect(pull.text.slice(-3)).toEqual(['Auto-merging index.html', 'CONFLICT (content): Merge conflict in index.html', 'Automatic merge failed; fix conflicts and then commit the result.'])
+    // A pull names Mia's side by commit id; git merge names it by branch.
+    expect(file(pull.state, 'index.html')).toMatch(new RegExp(`^${MARKED.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[0-9a-f]{40}\\n$`))
+    expect(message(pull.state)).toBe('Add hours')
+    expect(repoOf(pull.state).merging?.conflicts).toEqual(['index.html'])
+    const named = run(clash(), 'git fetch', 'git merge origin/main')
+    expect(file(named.state, 'index.html')).toBe(`${MARKED}origin/main\n`)
+  })
+
+  it('status lists the file as both modified, then as fixed once added', () => {
+    expect(run(stopped(), 'git status').text).toEqual([
+      'On branch main',
+      "Your branch and 'origin/main' have diverged,",
+      'and have 1 and 1 different commits each, respectively.',
+      '  (use "git pull" if you want to integrate the remote branch with yours)',
+      '',
+      'You have unmerged paths.',
+      '  (fix conflicts and run "git commit")',
+      '  (use "git merge --abort" to abort the merge)',
+      '',
+      'Unmerged paths:',
+      '  (use "git add <file>..." to mark resolution)',
+      '\tboth modified:   index.html',
+      '',
+      'no changes added to commit (use "git add" and/or "git commit -a")',
+    ])
+    const fixed = run(stopped(), 'echo "<h1>Hi</h1>" > index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html')
+    expect(run(fixed.state, 'git status').text).toEqual([
+      'On branch main',
+      "Your branch and 'origin/main' have diverged,",
+      'and have 1 and 1 different commits each, respectively.',
+      '  (use "git pull" if you want to integrate the remote branch with yours)',
+      '',
+      'All conflicts fixed but you are still merging.',
+      '  (use "git commit" to conclude merge)',
+      '',
+      'Changes to be committed:',
+      '\tmodified:   index.html',
+      '',
+    ])
+  })
+
+  it('shows files merged cleanly as staged next to the unmerged one', () => {
+    const state = run(pushed(), 'git switch -c feature', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'echo more >> style.css', 'git commit -am "Mia"', 'git switch main', 'echo "<p>Hours: 8 to 4</p>" >> index.html', 'git commit -am "Banner"', 'git merge feature').state
+    expect(file(state, 'index.html')).toBe(`${MARKED}feature\n`)
+    expect(file(state, 'style.css')).toBe('body {}\nmore\n')
+    expect(run(state, 'git status').text).toEqual([
+      'On branch main',
+      "Your branch is ahead of 'origin/main' by 1 commit.",
+      '  (use "git push" to publish your local commits)',
+      '',
+      'You have unmerged paths.',
+      '  (fix conflicts and run "git commit")',
+      '  (use "git merge --abort" to abort the merge)',
+      '',
+      'Changes to be committed:',
+      '\tmodified:   style.css',
+      '',
+      'Unmerged paths:',
+      '  (use "git add <file>..." to mark resolution)',
+      '\tboth modified:   index.html',
+      '',
+    ])
+  })
+
+  it('refuses to commit before the file is settled', () => {
+    const commit = run(stopped(), 'git commit -m "Merge"')
+    expect(commit.text).toEqual([
+      'error: Committing is not possible because you have unmerged files.',
+      "hint: Fix them up in the work tree, and then use 'git add/rm <file>'",
+      'hint: as appropriate to mark resolution and make a commit.',
+      'fatal: Exiting because of an unresolved conflict.',
+      'U\tindex.html',
+    ])
+    expect(run(stopped(), 'git commit').text[0]).toBe('error: Committing is not possible because you have unmerged files.')
+    expect(run(stopped(), 'git merge --continue').text.at(-2)).toBe('fatal: Exiting because of an unresolved conflict.')
+  })
+
+  it('commits the merge once added, with both parents and git\'s own message', () => {
+    const fixed = run(stopped(), 'echo "<h1>Hi</h1>" > index.html', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git add index.html')
+    const done = run(fixed.state, 'git commit')
+    expect(done.text).toHaveLength(2)
+    expect(done.text[1]).toMatch(/^\[main [0-9a-f]{7}\] Merge branch 'main' of https:\/\/github.com\/you\/signup$/)
+    const repo = repoOf(done.state)
+    expect(repo.merging).toBeUndefined()
+    expect(done.state.git.commits.get(headId(repo)!)!.parents).toHaveLength(2)
+    expect(file(done.state, 'index.html')).toBe('<h1>Hi</h1>\n<p>Hours: 9 to 6</p>\n')
+    expect(run(done.state, 'git status').text[1]).toBe("Your branch is ahead of 'origin/main' by 2 commits.")
+    expect(message(run(fixed.state, 'git commit -m "Keep Mia\'s hours"').state)).toBe("Keep Mia's hours")
+    expect(message(run(fixed.state, 'git merge --continue').state)).toMatch(/^Merge branch 'main' of/)
+  })
+
+  it('git add never checks the file: markers left in are committed', () => {
+    const done = run(stopped(), 'git add index.html', 'git commit -m "Merge"')
+    expect(file(done.state, 'index.html')).toContain('<<<<<<< HEAD')
+    expect(treeContains(done.state, '<<<<<<<')).toBe(true)
+  })
+
+  it('git commit -a also settles the file, as in git', () => {
+    const done = run(stopped(), 'git commit -am "Merge"')
+    expect(repoOf(done.state).merging).toBeUndefined()
+    expect(done.text[0]).toMatch(/^\[main [0-9a-f]{7}\] Merge$/)
+  })
+
+  it('git merge --abort puts everything back and prints nothing', () => {
+    const state = stopped()
+    const aborted = run(state, 'git merge --abort')
+    expect(aborted.text).toEqual([])
+    expect(file(aborted.state, 'index.html')).toBe('<h1>Hi</h1>\n<p>Hours: 8 to 4</p>\n')
+    expect(repoOf(aborted.state).merging).toBeUndefined()
+    expect(run(aborted.state, 'git status').text.slice(-1)).toEqual(['nothing to commit, working tree clean'])
+    expect(run(aborted.state, 'git merge --abort').text).toEqual(['fatal: There is no merge to abort (MERGE_HEAD missing).'])
+    expect(run(pushed(), 'git merge --continue').text).toEqual(['fatal: There is no merge in progress (MERGE_HEAD missing).'])
+  })
+
+  it('abort also removes what the merge brought in cleanly', () => {
+    const state = run(pushed(), 'git switch -c feature', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'echo new > extra.txt', 'git add extra.txt', 'git commit -am "Mia"', 'git switch main', 'echo "<p>Hours: 8 to 4</p>" >> index.html', 'git commit -am "Banner"', 'git merge feature').state
+    expect(file(state, 'extra.txt')).toBe('new\n')
+    const aborted = run(state, 'git merge --abort').state
+    expect(file(aborted, 'extra.txt')).toBeUndefined()
+    expect(run(aborted, 'git status').text.at(-1)).toBe('nothing to commit, working tree clean')
+  })
+
+  it('stops merge, pull and switching while the merge is open', () => {
+    const state = stopped()
+    const unmerged = [
+      "hint: Fix them up in the work tree, and then use 'git add/rm <file>'",
+      'hint: as appropriate to mark resolution and make a commit.',
+      'fatal: Exiting because of an unresolved conflict.',
+    ]
+    expect(run(state, 'git merge origin/main').text).toEqual(['error: Merging is not possible because you have unmerged files.', ...unmerged])
+    expect(run(state, 'git pull --no-rebase').text).toEqual(['error: Pulling is not possible because you have unmerged files.', ...unmerged])
+    expect(run(state, 'git switch -c foo').text).toEqual(['fatal: cannot switch branch while merging', 'Consider "git merge --quit" or "git worktree add".'])
+    expect(run(state, 'git checkout main').text).toEqual(['error: you need to resolve your current index first', 'index.html: needs merge'])
+    const fixed = run(state, 'git add index.html').state
+    expect(run(fixed, 'git merge origin/main').text).toEqual(['fatal: You have not concluded your merge (MERGE_HEAD exists).', 'Please, commit your changes before you merge.'])
+    expect(run(fixed, 'git switch main').text[0]).toBe('fatal: cannot switch branch while merging')
+  })
+
+  it('git reset --hard ends the merge and drops your commit too', () => {
+    const reset = run(stopped(), 'git reset --hard HEAD~1')
+    expect(repoOf(reset.state).merging).toBeUndefined()
+    expect(file(reset.state, 'index.html')).toBe('<h1>Hi</h1>\n')
+    expect(run(stopped(), 'git reset --soft HEAD').text).toEqual(['fatal: Cannot do a soft reset in the middle of a merge.'])
+    expect(repoOf(run(stopped(), 'git reset --hard').state).merging).toBeUndefined()
+  })
+
+  it('restore on an unmerged file: the staged form settles it, the plain form is refused', () => {
+    expect(run(stopped(), 'git restore index.html').text).toEqual(["error: path 'index.html' is unmerged"])
+    const settled = run(stopped(), 'git restore --staged index.html')
+    expect(settled.text).toEqual([])
+    expect(repoOf(settled.state).merging?.conflicts).toEqual([])
+  })
+
+  it('git diff --staged names the unmerged file; plain git diff leaves it out', () => {
+    expect(run(stopped(), 'git diff --staged').text).toEqual(['* Unmerged path index.html'])
+    expect(run(stopped(), 'git diff').text).toEqual([])
+  })
+
+  it('a file untouched by the other side never conflicts, and a file only they changed just comes in', () => {
+    const state = run(pushed(), 'git switch -c feature', 'echo more >> notes.md', 'git commit -am "Notes"', 'git switch main', 'echo y >> style.css', 'git commit -am "Style"', 'git merge --no-edit feature')
+    expect(state.text).toEqual(expect.arrayContaining(["Merge made by the 'ort' strategy."]))
+    expect(state.text).not.toContain('Auto-merging notes.md')
+  })
+
+  it('a file both sides created with different content is "both added"', () => {
+    const state = run(pushed(), 'git switch -c feature', 'echo one > new.txt', 'git add new.txt', 'git commit -m "Theirs"', 'git switch main', 'echo two > new.txt', 'git add new.txt', 'git commit -m "Mine"', 'git merge feature')
+    expect(state.text).toContain('CONFLICT (add/add): Merge conflict in new.txt')
+    expect(run(state.state, 'git status').text).toContain('\tboth added:      new.txt')
+  })
+
+  it('a merge that would overwrite your uncommitted work stops before touching anything', () => {
+    const state = run(pushed(), 'git switch -c feature', 'echo "<p>Hours: 9 to 6</p>" >> index.html', 'git commit -am "Mia"', 'git switch main', 'echo "<p>Hours: 8 to 4</p>" >> index.html', 'git commit -am "Banner"', 'echo local >> index.html', 'git merge feature')
+    expect(state.text[0]).toBe('error: Your local changes to the following files would be overwritten by merge:')
+    expect(repoOf(state.state).merging).toBeUndefined()
+  })
+})
+
+const treeContains = (state: ShellState, text: string) =>
+  [...state.git.commits.get(headId(repoOf(state))!)!.tree.values()].some((content) => content.includes(text))
+
+describe('git config', () => {
+  it('sets and reads back a value in this repository', () => {
+    const state = run(committed(), 'git config pull.rebase false')
+    expect(state.text).toEqual([])
+    expect(run(state.state, 'git config pull.rebase').text).toEqual(['false'])
+    expect(run(state.state, 'git config --get pull.rebase').text).toEqual(['false'])
+    expect(run(state.state, 'git config get pull.rebase').text).toEqual(['false'])
+    expect(run(state.state, 'git config --local --list').text).toEqual(['pull.rebase=false'])
+    expect(run(state.state, 'git config pull.ff').text).toEqual([])
+  })
+
+  it('keeps global values for every repository, and local ones win', () => {
+    const state = run(committed(), 'git config --global user.name "Ada Lovelace"', 'git config --global pull.rebase true').state
+    expect(run(state, 'git config user.name').text).toEqual(['Ada Lovelace'])
+    expect(run(state, 'git config --global --list').text).toEqual(['user.name=Ada Lovelace', 'pull.rebase=true'])
+    expect(run(state, 'git config --local user.name').text).toEqual([])
+    const local = run(state, 'git config pull.rebase false')
+    expect(run(local.state, 'git config pull.rebase').text).toEqual(['false'])
+    expect(run(local.state, 'git config --global pull.rebase').text).toEqual(['true'])
+    expect(run(local.state, 'git config --list').text).toEqual(['user.name=Ada Lovelace', 'pull.rebase=true', 'pull.rebase=false'])
+  })
+
+  it('works with set and unset, ignores letter case in section and name only', () => {
+    const state = run(committed(), 'git config set Pull.Rebase false').state
+    expect(run(state, 'git config pull.rebase').text).toEqual(['false'])
+    expect(run(state, 'git config --unset pull.rebase', 'git config pull.rebase').text).toEqual([])
+    expect(run(state, 'git config unset pull.rebase', 'git config --list').text).toEqual([])
+    expect(run(state, 'git config --unset pull.ff').text).toEqual([])
+  })
+
+  it('--global needs no repository; a local value does', () => {
+    expect(run(start(), 'cd ..', 'git config --global user.email ada@example.com', 'git config user.email').text).toEqual(['ada@example.com'])
+    expect(run(start(), 'cd ..', 'git config pull.rebase false').text).toEqual(['fatal: not in a git directory'])
+  })
+
+  it('refuses a key without a section, and unknown options', () => {
+    expect(run(committed(), 'git config foo').text).toEqual(['error: key does not contain a section: foo'])
+    expect(run(committed(), 'git config --nope a.b').text[0]).toContain('unknown option')
+    expect(run(committed(), 'git config').text[0]).toContain('simulates the common options')
+  })
+})
+
+describe('pull obeys git config', () => {
+  const clash = () => {
+    const pushed = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main', 'echo "a {}" >> style.css', 'git commit -am "Style links"').state
+    return { ...pushed, git: teammatePush(pushed.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+  }
+
+  it('pull.rebase false merges, set here or with --global', () => {
+    for (const set of ['git config pull.rebase false', 'git config --global pull.rebase false']) {
+      const merged = run(clash(), set, 'git pull')
+      expect(file(merged.state, 'hours.md')).toBe('9 to 5\n')
+      expect(message(merged.state)).toBe("Merge branch 'main' of https://github.com/you/signup")
+    }
+  })
+
+  it('pull.rebase true stops with a gitowl line, since rebase is not simulated', () => {
+    const rebased = run(clash(), 'git config pull.rebase true', 'git pull')
+    expect(rebased.text.at(-1)).toContain('gitowl doesn’t simulate rebase yet')
+    expect(repoOf(rebased.state).merging).toBeUndefined()
+    expect(run(clash(), 'git pull --rebase').text.at(-1)).toContain('doesn’t simulate rebase')
+    expect(file(run(clash(), 'git config pull.rebase true', 'git pull --no-rebase').state, 'hours.md')).toBe('9 to 5\n')
+  })
+
+  it('a fast-forward pull needs no setting, whatever pull.rebase says', () => {
+    const behind = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main').state
+    const state = { ...behind, git: teammatePush(behind.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+    expect(run(state, 'git config pull.rebase true', 'git pull').text).toContain('Fast-forward')
+  })
+
+  it('pull.ff only refuses a diverged pull; pull.ff false makes a merge commit', () => {
+    expect(run(clash(), 'git config pull.ff only', 'git pull').text.at(-1)).toBe('fatal: Not possible to fast-forward, aborting.')
+    expect(file(run(clash(), 'git config pull.ff false', 'git pull').state, 'hours.md')).toBe('9 to 5\n')
+  })
+
+  it('an unset or other setting still asks how to reconcile', () => {
+    expect(run(clash(), 'git config user.name Ada', 'git pull').text.at(-1)).toBe('fatal: Need to specify how to reconcile divergent branches.')
+  })
+
+  it('--ff-only on the command line beats pull.rebase false', () => {
+    expect(run(clash(), 'git config pull.rebase false', 'git pull --ff-only').text.at(-1)).toBe('fatal: Not possible to fast-forward, aborting.')
+  })
+})
+
+describe('a rejected push', () => {
+  const setup = () => {
+    const pushed = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main', 'echo "a {}" >> style.css', 'git commit -am "Banner"').state
+    return { ...pushed, git: teammatePush(pushed.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+  }
+
+  it('says fetch first, with the last hint line, before you have downloaded her commit', () => {
+    expect(run(setup(), 'git push').text.slice(1)).toEqual([
+      ' ! [rejected]        main -> main (fetch first)',
+      `error: failed to push some refs to '${URL}'`,
+      'hint: Updates were rejected because the remote contains work that you do not',
+      'hint: have locally. This is usually caused by another repository pushing to',
+      'hint: the same ref. If you want to integrate the remote changes, use',
+      "hint: 'git pull' before pushing again.",
+      "hint: See the 'Note about fast-forwards' in 'git push --help' for details.",
+    ])
+  })
+
+  it('says non-fast-forward after a fetch, in git\'s other words', () => {
+    expect(run(setup(), 'git fetch', 'git push').text.slice(1)).toEqual([
+      ' ! [rejected]        main -> main (non-fast-forward)',
+      `error: failed to push some refs to '${URL}'`,
+      'hint: Updates were rejected because the tip of your current branch is behind',
+      'hint: its remote counterpart. If you want to integrate the remote changes,',
+      "hint: use 'git pull' before pushing again.",
+      "hint: See the 'Note about fast-forwards' in 'git push --help' for details.",
+    ])
+  })
+})
+
+describe('git log --graph', () => {
+  const diverged = () => {
+    const pushed = run(committed(), `git remote add origin ${URL}`, 'git push -u origin main', 'echo "a {}" >> style.css', 'git commit -am "Banner"').state
+    return { ...pushed, git: teammatePush(pushed.git, URL, 'main', 'Mia hours', { 'hours.md': '9 to 5\n' }) }
+  }
+  /** The graph with the ids, labels and messages cut off, so only the drawing is compared. */
+  const shape = (state: ShellState, command: string) => run(state, command).text.map((line) => line.replace(/[0-9a-f]{7} .*/, '·').replace(/\*\s+·$/, (found) => found))
+
+  it('draws two sides that split from one commit, as git 2.56 does', () => {
+    // Real git: "* 369e2b6 Banner" / "| * c33b3c2 Mia hours" / "|/  " / "* c80130d base"
+    expect(shape(run(diverged(), 'git fetch').state, 'git log --oneline --graph --all')).toEqual(['* ·', '| * ·', '|/  ', '* ·'])
+  })
+
+  it('draws a merge with its leaning edge and the fold below it', () => {
+    // Real git: "*   a2ef596 Merge branch" / "|\  " / "| * c33b3c2 Mia hours" / "* | 369e2b6 Banner" / "|/  " / "* c80130d base"
+    const state = run(diverged(), 'git pull --no-rebase').state
+    expect(shape(state, 'git log --oneline --graph')).toEqual(['*   ·', '|\\  ', '| * ·', '* | ·', '|/  ', '* ·'])
+  })
+
+  it('keeps the labels and a single column for a straight history', () => {
+    const lines = run(committed(), 'git log --oneline --graph').text
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatch(/^\* [0-9a-f]{7} \(HEAD -> main\) Initial page$/)
+  })
+
+  it('works without --oneline: every line of an entry carries the columns', () => {
+    const lines = run(run(diverged(), 'git fetch').state, 'git log --graph --all').text
+    expect(lines[0]).toMatch(/^\* commit [0-9a-f]{40}/)
+    expect(lines.some((line) => /^\| \* commit /.test(line))).toBe(true)
+    expect(lines.filter((line) => /^[*|] +(Author|Date):/.test(line)).length).toBeGreaterThan(0)
   })
 })

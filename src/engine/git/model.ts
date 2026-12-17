@@ -18,6 +18,24 @@ export type Repo = {
   /** Remote-tracking refs such as "origin/main". */
   tracking: ReadonlyMap<string, string>
   upstream: ReadonlyMap<string, { remote: string; branch: string }>
+  /** This repository's `git config` values, such as "pull.rebase". Left out until one is set. */
+  config?: ReadonlyMap<string, string>
+  /** Set while a merge has stopped for you to finish it. Left out otherwise. */
+  merging?: Merging
+}
+
+/** A merge that stopped halfway, like git's MERGE_HEAD file. */
+export type Merging = {
+  /** The commit being merged in: the second parent of the merge commit. */
+  theirs: string
+  /** The message `git commit` uses when you type none. */
+  message: string
+  /** Files with conflict markers that you have not yet marked as settled with `git add`. */
+  conflicts: readonly string[]
+  /** Conflicted files that both sides created, which status calls "both added". */
+  bothAdded: readonly string[]
+  /** Every file the merge changed, so `git merge --abort` can put them back. */
+  touched: readonly string[]
 }
 
 export type GitWorld = {
@@ -26,6 +44,8 @@ export type GitWorld = {
   servers: ReadonlyMap<string, ReadonlyMap<string, string>>
   /** Hosts you are signed in to, such as "github.com". A push to any other host fails with an auth error. */
   signedIn: ReadonlySet<string>
+  /** `git config --global` values. Left out until one is set. */
+  globalConfig?: ReadonlyMap<string, string>
 }
 
 /** Hosts gitowl simulates sign-in for. */

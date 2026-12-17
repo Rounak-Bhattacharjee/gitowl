@@ -16,6 +16,8 @@ export type Session = {
   input: string
   /** Commands in a row that printed an error. A command that works starts the count again. */
   misses: number
+  /** A file `code` just asked to open. The screen shows it in the editor and the next command clears it. */
+  opening?: string
 }
 
 export const createSession = (shell: ShellState): Session => ({ shell, scrollback: [], history: [], draft: '', input: '', misses: 0 })
@@ -39,7 +41,7 @@ export function enter(session: Session, extra?: ReadonlyMap<string, Command>): S
   const history = line.trim() ? [...session.history, line] : session.history
   const scrollback = result.clear ? [] : [...session.scrollback, ...promptLines(session, line), ...result.output]
   const misses = !line.trim() ? session.misses : result.failed ? session.misses + 1 : 0
-  return { ...fresh(session), shell: result.state, history, scrollback, misses }
+  return { ...fresh(session), shell: result.state, history, scrollback, misses, opening: result.open }
 }
 
 export function historyUp(session: Session): Session {

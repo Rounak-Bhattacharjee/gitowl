@@ -27,6 +27,8 @@ export type CommandResult = {
   git?: GitWorld
   cwd?: string
   clear?: boolean
+  /** The full path of a file to show in the editor sheet, as `code <file>` asks. */
+  open?: string
 }
 
 export type Command = (context: CommandContext) => CommandResult

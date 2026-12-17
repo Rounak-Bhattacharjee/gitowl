@@ -1,6 +1,6 @@
 // One level in play: the terminal session, which goals are met, hints shown, and what the repo panel shows.
 // Pure functions, so tests can play a level exactly as the screen does.
-import { HOME, list, joinPath, type FileSystem } from './engine/fs'
+import { HOME, list, joinPath, writeFile, type FileSystem } from './engine/fs'
 import { gitCommands } from './engine/git'
 import { inspect } from './engine/git/local'
 import { sameTree } from './engine/git/diff'
@@ -74,6 +74,26 @@ export function run(stage: Stage, nudges = false): Stage {
     changed: describeChanges(stage.session.shell, session.shell),
     said: printed.map(lineText).join('\n'),
     fresh: freshPaths(stage.session.shell.fs, session.shell.fs),
+    checked: undefined,
+  }
+}
+
+/** Saving a file from the editor sheet: the file changes, the goals are checked again, and nothing is printed. */
+export function saveFile(stage: Stage, path: string, content: string): Stage {
+  const before = stage.session.shell
+  const written = writeFile(before.fs, path, content)
+  const old = before.fs.get(path)
+  if (!written.ok || (old?.kind === 'file' && old.content === content)) return stage
+  const shell = { ...before, fs: written.fs }
+  const goals = goalStatus(stage.level, shell)
+  return {
+    ...stage,
+    session: { ...stage.session, shell, opening: undefined },
+    goals,
+    clearedHints: goals.every(Boolean) ? (stage.clearedHints ?? stage.hintsShown) : undefined,
+    changed: describeChanges(before, shell),
+    said: '',
+    fresh: freshPaths(before.fs, shell.fs),
     checked: undefined,
   }
 }

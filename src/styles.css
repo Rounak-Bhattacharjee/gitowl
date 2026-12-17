@@ -2003,3 +2003,30 @@ details.point-fold .point-other > p { padding-inline: var(--bleed); font: var(--
 
 /* The fold already ends in a line; the next section adds none. */
 .level-note .point-fold + * { border-block-start: 0; padding-block-start: 0; }
+
+/* The editor sheet: `code <file>` opens it. A card on a computer, a bottom sheet on a phone (Dialog). Conflicts are choices, not boxes in a box. */
+.editor-sheet { inline-size: min(calc(var(--card-w) * 1.4), calc(100% - var(--s-6))); }
+.editor-sheet .card-body { gap: var(--s-4); }
+.editor-head { display: grid; gap: var(--s-1); }
+.editor-head h2 { font-family: var(--font-mono); font-size: var(--fs-large); font-weight: var(--fw-bold); letter-spacing: 0; overflow-wrap: anywhere; }
+.editor-head p { font: var(--type-body); color: var(--text-soft); }
+.editor-body { display: grid; gap: var(--s-4); min-inline-size: 0; }
+.editor-doc { display: grid; min-inline-size: 0; }
+.editor-doc pre, .editor-side pre { margin: 0; font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-plain { padding: var(--s-3) var(--s-4); border-radius: var(--r-chip); background: var(--surface-2); color: var(--text); }
+.editor-conflict { display: grid; gap: var(--s-3); padding-block: var(--s-4); border-block: var(--line-2) solid var(--sticker-line); }
+.editor-conflict h3 { font: var(--type-label); color: var(--text-soft); }
+.editor-side { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-chip); color: var(--text); }
+.editor-side.is-current { background: var(--info-tint); --side: var(--info-text); }
+.editor-side.is-incoming { background: var(--ok-tint); --side: var(--ok-text); }
+.editor-side-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); font: var(--type-label); color: var(--side); }
+.editor-side-head span { font: var(--type-code-sm); }
+.editor-choices, .editor-foot { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.editor-choices .sticker-btn, .editor-foot .sticker-btn { flex: 1 1 auto; white-space: normal; }
+/* Save stays in view while a long file scrolls: the foot sticks to the bottom of the sheet and runs edge to edge. */
+.editor-foot { position: sticky; inset-block-end: calc(var(--s-5) * -1); margin: 0 calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
+.editor-text { box-sizing: border-box; inline-size: 100%; min-block-size: var(--term-min); padding: var(--s-3) var(--s-4); border: var(--line-2) solid var(--border-strong); border-radius: var(--r-chip); background: var(--surface); color: var(--text); font: var(--fw-medium) var(--fs-input)/var(--leading-term) var(--font-mono); resize: vertical; }
+@media (max-width: 40rem) {
+  .editor-choices .sticker-btn, .editor-foot .sticker-btn { flex-basis: 100%; }
+  .editor-foot { inset-block-end: calc(var(--s-4) * -1); margin: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); }
+}

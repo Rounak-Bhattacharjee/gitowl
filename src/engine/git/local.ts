@@ -4,6 +4,7 @@ import type { CommandResult } from '../commands'
 import { joinPath, makeDir, resolvePath } from '../fs'
 import type { Line } from '../types'
 import { changes, patch, paths, sameTree, summary, type Change } from './diff'
+import { graph } from './graph'
 import { ignorer } from './ignore'
 import { checkoutFiles, copy, error, gitPath, matches, options, pathspec, print, relative, select, type GitContext, type RepoCommand, type RepoContext } from './context'
 import {
@@ -30,13 +31,15 @@ export function init(context: GitContext): CommandResult {
 export function inspect({ git, fs, root, repo }: Pick<RepoContext, 'git' | 'fs' | 'root' | 'repo'>) {
   const head = treeOf(git, headId(repo))
   const work = workingTree(fs, root)
-  const staged = changes(head, repo.index)
-  const unstaged = changes(repo.index, copy(repo.index, work, repo.index.keys()))
+  // Files with conflicts are listed on their own, as "unmerged", never as staged or unstaged changes.
+  const unmerged = repo.merging?.conflicts ?? []
+  const staged = changes(head, repo.index).filter((change) => !unmerged.includes(change.path))
+  const unstaged = changes(repo.index, copy(repo.index, work, repo.index.keys())).filter((change) => !unmerged.includes(change.path))
   const skip = ignorer(work)
   const outside = [...work.keys()].filter((path) => !repo.index.has(path)).sort()
   const untracked = outside.filter((path) => !skip(path))
   const ignored = outside.filter(skip)
-  return { head, work, staged, unstaged, untracked, ignored }
+  return { head, work, staged, unstaged, untracked, ignored, unmerged }
 }
 
 /** Untracked folders with nothing tracked inside are listed once, as "folder/". */
@@ -76,12 +79,21 @@ const LABELS ={ new: 'new file:   ', modified: 'modified:   ', deleted: 'deleted
 
 function statusLines(context: RepoContext, forCommit = false): Line[] {
   const { repo } = context
-  const { staged, unstaged, untracked } = inspect(context)
+  const { staged, unstaged, untracked, unmerged } = inspect(context)
   const born = headId(repo) !== undefined
   const lines: Line[] = ['branch' in repo.head ? [`On branch ${repo.head.branch}`] : [`HEAD detached at ${short(repo.head.detached)}`]]
   const upstream = upstreamLines(context, repo)
   if (upstream.length) lines.push(...upstream.map((line): Line => [line]), [''])
   if (!born) lines.push([''], [forCommit ? 'Initial commit' : 'No commits yet'], [''])
+  if (repo.merging) {
+    lines.push(
+      ...(unmerged.length
+        ? ['You have unmerged paths.', '  (fix conflicts and run "git commit")', '  (use "git merge --abort" to abort the merge)']
+        : ['All conflicts fixed but you are still merging.', '  (use "git commit" to conclude merge)']
+      ).map((line): Line => [line]),
+      [''],
+    )
+  }
 
   const section = (title: string, advice: string[], rows: Line[]) => {
     if (rows.length) lines.push([title], ...advice.map((line): Line => [`  (${line})`]), ...rows, [''])
@@ -90,7 +102,13 @@ function statusLines(context: RepoContext, forCommit = false): Line[] {
     '\t',
     [tone, LABELS[change.kind] + (change.from ? `${relative(context, change.from)} -> ` : '') + relative(context, change.path)],
   ]
-  section('Changes to be committed:', [born ? 'use "git restore --staged <file>..." to unstage' : 'use "git rm --cached <file>..." to unstage'], staged.map(row('staged')))
+  // While a merge is open git leaves this advice out.
+  section('Changes to be committed:', repo.merging ? [] : [born ? 'use "git restore --staged <file>..." to unstage' : 'use "git rm --cached <file>..." to unstage'], staged.map(row('staged')))
+  section(
+    'Unmerged paths:',
+    ['use "git add <file>..." to mark resolution'],
+    unmerged.map((path): Line => ['\t', ['unstaged', `${repo.merging!.bothAdded.includes(path) ? 'both added:      ' : 'both modified:   '}${relative(context, path)}`]]),
+  )
   section(
     'Changes not staged for commit:',
     [`use "git ${unstaged.some((change) => change.kind === 'deleted') ? 'add/rm' : 'add'} <file>..." to update what will be committed`, 'use "git restore <file>..." to discard changes in working directory'],
@@ -99,7 +117,7 @@ function statusLines(context: RepoContext, forCommit = false): Line[] {
   section('Untracked files:', ['use "git add <file>..." to include in what will be committed'], collapse(repo, untracked).map((path): Line => ['\t', ['unstaged', relative(context, path)]]))
 
   if (!staged.length) {
-    if (unstaged.length) lines.push(['no changes added to commit (use "git add" and/or "git commit -a")'])
+    if (unstaged.length || unmerged.length) lines.push(['no changes added to commit (use "git add" and/or "git commit -a")'])
     else if (untracked.length) lines.push(['nothing added to commit but untracked files present (use "git add" to track)'])
     else lines.push([born ? 'nothing to commit, working tree clean' : 'nothing to commit (create/copy files and use "git add" to track)'])
   }
@@ -144,7 +162,9 @@ export const add: RepoCommand = (context) => {
     if ('failure' in chosen) return chosen.failure
     files = chosen.files
   }
-  const next = saveRepo(fs, root, { ...repo, index: copy(repo.index, work, files) })
+  // Adding a file with conflicts tells git it is settled, whatever it now says.
+  const merging = repo.merging && { ...repo.merging, conflicts: repo.merging.conflicts.filter((path) => !files.includes(path)) }
+  const next = saveRepo(fs, root, { ...repo, index: copy(repo.index, work, files), ...(merging && { merging }) })
   if (!refused.length) return { fs: next }
   return {
     fs: next,
@@ -157,27 +177,44 @@ export const add: RepoCommand = (context) => {
   }
 }
 
+/** What git prints when a commit would record files that still have conflicts. */
+export const unresolved = (verb: string, paths: readonly string[], listed = false) =>
+  error(
+    `error: ${verb} is not possible because you have unmerged files.`,
+    "hint: Fix them up in the work tree, and then use 'git add/rm <file>'",
+    'hint: as appropriate to mark resolution and make a commit.',
+    'fatal: Exiting because of an unresolved conflict.',
+    ...(listed ? paths.map((path) => `U\t${path}`) : []),
+  )
+
 export const commit: RepoCommand = (context) => {
   const { flags, values, operands, failure } = options(context, { '-a': 'all', '--all': 'all' }, { '-m': 'message', '--message': 'message' })
   if (failure) return failure
   // A message without -m, such as git commit "Fix typo", is read as a file name.
   if (operands.length) return unknownPath(operands[0])
   let { repo } = context
-  if (flags.has('all')) repo = { ...repo, index: copy(repo.index, workingTree(context.fs, context.root), repo.index.keys()) }
+  const { merging } = repo
+  if (merging?.conflicts.length && !flags.has('all')) return unresolved('Committing', merging.conflicts, true)
+  if (flags.has('all')) {
+    repo = { ...repo, index: copy(repo.index, workingTree(context.fs, context.root), repo.index.keys()), ...(merging && { merging: { ...merging, conflicts: [] } }) }
+  }
   const parent = headId(repo)
   const before = treeOf(context.git, parent)
-  if (sameTree(before, repo.index)) return { out: statusLines({ ...context, repo }, true) }
+  if (!merging && sameTree(before, repo.index)) return { out: statusLines({ ...context, repo }, true) }
   const messages = values.get('message')
-  if (!messages) return error(strings.simulator.commitMessage)
-  const message = messages.join('\n\n').trim()
+  // Finishing a merge needs no message: git offers the one it wrote.
+  if (!messages && !merging) return error(strings.simulator.commitMessage)
+  const message = messages ? messages.join('\n\n').trim() : merging!.message
   if (!message) return error('Aborting commit due to an empty commit message.')
 
-  const made = addCommit(context.git, parent ? [parent] : [], message, repo.index)
+  const made = addCommit(context.git, parent ? (merging ? [parent, merging.theirs] : [parent]) : [], message, repo.index)
+  const base: Repo = { ...repo, merging: undefined }
   const next: Repo =
-    'branch' in repo.head ? { ...repo, branches: new Map(repo.branches).set(repo.head.branch, made.id) } : { ...repo, head: { detached: made.id } }
+    'branch' in repo.head ? { ...base, branches: new Map(repo.branches).set(repo.head.branch, made.id) } : { ...base, head: { detached: made.id } }
   const where = 'branch' in repo.head ? repo.head.branch : 'detached HEAD'
   const title = `[${where}${parent ? '' : ' (root-commit)'} ${short(made.id)}] ${message.split('\n')[0]}`
-  return { fs: saveRepo(context.fs, context.root, next), git: made.world, out: [[title], ...summary(before, repo.index)] }
+  const note: Line[] = merging && !messages ? [[strings.simulator.mergeEditor]] : []
+  return { fs: saveRepo(context.fs, context.root, next), git: made.world, out: [...note, [title], ...(merging ? [] : summary(before, repo.index))] }
 }
 
 const ambiguous = (rev: string) =>
@@ -201,6 +238,12 @@ export const diff: RepoCommand = (context) => {
   if (pair && flags.has('staged')) return error(strings.simulator.diffRevision)
   let before = pair ? treeOf(context.git, pair[0]) : flags.has('staged') ? head : repo.index
   let after = pair ? treeOf(context.git, pair[1]) : flags.has('staged') ? repo.index : copy(repo.index, work, repo.index.keys())
+  // Files with conflicts have no plain diff here; the staged diff only names them.
+  const unmerged = repo.merging?.conflicts ?? []
+  if (unmerged.length) {
+    before = copy(before, new Map(), unmerged)
+    after = copy(after, new Map(), unmerged)
+  }
   const typed = [...files, ...afterDashes]
   if (typed.length) {
     const known = paths(head, repo.index, work, before, after)
@@ -215,7 +258,8 @@ export const diff: RepoCommand = (context) => {
     before = copy(new Map(), before, chosen.files)
     after = copy(new Map(), after, chosen.files)
   }
-  return { out: patch(before, after) }
+  const named: Line[] = flags.has('staged') && !pair && !typed.length ? unmerged.map((path): Line => [`* Unmerged path ${path}`]) : []
+  return { out: [...named, ...patch(before, after)] }
 }
 
 /** The "(HEAD -> main, origin/main)" labels next to a commit. */
@@ -256,7 +300,7 @@ export const log: RepoCommand = (context) => {
   const args = context.args.map((arg) => arg.replace(/^-(\d+)$/, '-n$1'))
   const { flags, values, operands, failure } = options(
     { ...context, args },
-    { '--oneline': 'oneline', '--all': 'all', '--decorate': 'decorate' },
+    { '--oneline': 'oneline', '--all': 'all', '--decorate': 'decorate', '--graph': 'graph' },
     { '-n': 'count', '--max-count': 'count' },
   )
   if (failure) return failure
@@ -278,8 +322,25 @@ export const log: RepoCommand = (context) => {
   const count = values.get('count')?.at(-1)
   if (count !== undefined && !/^\d+$/.test(count)) return error(`fatal: '${count}': not an integer`)
   const commits = newestFirst(git, new Set(starts.flatMap((id) => [...ancestors(git, id)]))).slice(0, count === undefined ? undefined : Number(count))
-  if (flags.has('oneline')) return { out: commits.map((entry): Line => [['hash', short(entry.id)], ...decoration(repo, entry.id), ` ${subject(entry)}`]) }
-  return { out: commits.flatMap((entry, index) => [...(index ? [[''] as Line] : []), ...fullEntry(repo, entry)]) }
+  const drawn = flags.has('graph') ? graph(commits) : undefined
+  if (flags.has('oneline')) {
+    return {
+      out: commits.flatMap((entry, index): Line[] => [
+        [...(drawn ? [drawn[index].commit] : []), ['hash', short(entry.id)], ...decoration(repo, entry.id), ` ${subject(entry)}`],
+        ...(drawn ? drawn[index].after.map((edge): Line => [edge]) : []),
+      ]),
+    }
+  }
+  if (!drawn) return { out: commits.flatMap((entry, index) => [...(index ? [[''] as Line] : []), ...fullEntry(repo, entry)]) }
+  // With a graph, every line of an entry carries the columns; a merge's leaning edges share the line that names its parents.
+  return {
+    out: commits.flatMap((entry, index): Line[] => {
+      const { commit, merge, padding, after } = drawn[index]
+      const text = fullEntry(repo, entry)
+      const lines = text.map((line, at): Line => [at === 0 ? commit : at === 1 && merge ? merge : padding, ...line])
+      return [...lines, ...(index < commits.length - 1 || after.length ? [[padding.trimEnd()] as Line] : []), ...after.filter((edge) => edge !== merge).map((edge): Line => [edge])]
+    }),
+  }
 }
 
 export const restore: RepoCommand = (context) => {
@@ -294,9 +355,13 @@ export const restore: RepoCommand = (context) => {
   const source = staged ? treeOf(git, headId(repo)) : repo.index
   const chosen = select(context, typed, paths(source, repo.index), unknownPath)
   if ('failure' in chosen) return chosen.failure
+  // A file with conflicts has no version in the staging area to restore from. Restoring it from the last commit settles it.
+  const open = chosen.files.filter((path) => repo.merging?.conflicts.includes(path))
+  if (open.length && (!staged || flags.has('worktree'))) return error(...open.map((path) => `error: path '${path}' is unmerged`))
   const index = staged ? copy(repo.index, source, chosen.files) : repo.index
   const touched = !staged || flags.has('worktree') ? checkoutFiles(context, fs, source, chosen.files) : fs
-  return { fs: saveRepo(touched, root, { ...repo, index }) }
+  const merging = repo.merging && { ...repo.merging, conflicts: repo.merging.conflicts.filter((path) => !open.includes(path)) }
+  return { fs: saveRepo(touched, root, { ...repo, index, ...(merging && { merging }) }) }
 }
 
 function unstagedAfterReset(context: RepoContext, fs: RepoContext['fs'], repo: Repo): Line[] {
@@ -327,6 +392,7 @@ export const reset: RepoCommand = (context) => {
     rev = isRev ? first : undefined
     typed = isRev ? operands.slice(1) : operands
   }
+  if (repo.merging && flags.has('soft') && !typed.length) return error('fatal: Cannot do a soft reset in the middle of a merge.')
   const target = resolveRev(git, repo, rev ?? 'HEAD')
   if (rev !== undefined && !target && !(rev === 'HEAD' && typed.length)) return ambiguous(rev)
   const tree = treeOf(git, target)
@@ -341,9 +407,10 @@ export const reset: RepoCommand = (context) => {
     return { fs: saveRepo(fs, root, next), out: quiet ? [] : unstagedAfterReset(context, fs, next) }
   }
 
-  let next: Repo = repo
+  // Any reset that moves the whole branch ends a merge that was in progress.
+  let next: Repo = { ...repo, merging: undefined }
   if (target) {
-    next = 'branch' in repo.head ? { ...repo, branches: new Map(repo.branches).set(repo.head.branch, target) } : { ...repo, head: { detached: target } }
+    next = 'branch' in repo.head ? { ...next, branches: new Map(repo.branches).set(repo.head.branch, target) } : { ...next, head: { detached: target } }
   }
   if (flags.has('soft')) return { fs: saveRepo(fs, root, next) }
   next = { ...next, index: tree }

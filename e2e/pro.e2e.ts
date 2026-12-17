@@ -10,11 +10,20 @@ type Shell = 'gitbash' | 'powershell' | 'zsh'
 const SHELLS: Shell[] = ['gitbash', 'powershell', 'zsh']
 const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
 
-/** A solving route per Pro level (internal ids 9 to 11). */
+/** A solving route per Pro level (internal ids 9 to 13). */
 const routes: Record<number, (shell: Shell) => string[]> = {
   9: (shell) => [shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore', 'git add .', 'git commit -m "Add orders"'],
   10: () => [`git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'],
   11: () => ['git fetch', 'git diff main origin/main', 'git restore style.css', 'git pull'],
+  12: () => ['git fetch', 'git log --oneline --graph --all', 'git pull --no-rebase', 'git push'],
+  13: () => [
+    'git pull --no-rebase',
+    'echo "<h1>Fresh bread every morning</h1>" > index.html',
+    'echo "<p>Open daily</p>" >> index.html',
+    'echo "<p>Hours: 9 to 6</p>" >> index.html',
+    'git add index.html',
+    'git commit',
+  ],
 }
 
 /** Saves, then reloads at once, so the running page cannot write its own state back over it. */
@@ -37,7 +46,7 @@ async function play(page: Page, shell: Shell, id: number, size: string) {
   expect((await saved(page)).levels[id]).toMatchObject({ passed: true, stars: 3 })
 }
 
-for (const shell of SHELLS) for (const id of [9, 10, 11]) {
+for (const shell of SHELLS) for (const id of [9, 10, 11, 12, 13]) {
   test(`Pro level ${id - 8} plays through in ${shell}`, async ({ page }) => play(page, shell, id, 'desk'))
 }
 
@@ -72,7 +81,7 @@ test('the set chooser switches the homepage, the Logbook and the level list', as
   await page.reload()
   const sets = page.getByRole('combobox', { name: 'Level set' })
   await sets.selectOption('pro')
-  await expect(page.locator('.lv-grid button')).toHaveCount(3)
+  await expect(page.locator('.lv-grid button')).toHaveCount(5)
   await page.locator('#path').scrollIntoViewIfNeeded()
   await shot(page, 'desk-home-pro')
   await page.getByRole('link', { name: 'Logbook' }).first().click()
@@ -147,7 +156,7 @@ test('the two answers in a question are the same width', async ({ page }) => {
 
 test.describe('on a phone, 375 px wide', () => {
   test.use(PHONE)
-  for (const id of [9, 10, 11]) {
+  for (const id of [9, 10, 11, 12, 13]) {
     test(`Pro level ${id - 8} plays through`, async ({ page }) => play(page, 'powershell', id, 'phone'))
   }
 

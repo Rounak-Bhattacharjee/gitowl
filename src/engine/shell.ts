@@ -10,7 +10,7 @@ import type { Line, ShellId } from './types'
 
 export type ShellState = { shell: ShellId; fs: FileSystem; cwd: string; previousCwd?: string; git: GitWorld }
 /** `failed`: the command printed an error, as opposed to doing its job. */
-export type Execution = { state: ShellState; output: Line[]; clear?: boolean; failed?: boolean }
+export type Execution = { state: ShellState; output: Line[]; clear?: boolean; failed?: boolean; /** A file `code` asked to open. */ open?: string }
 
 export const createShell = (shell: ShellId, fs: FileSystem, cwd = HOME, git: GitWorld = createWorld()): ShellState => ({ shell, fs, cwd, git })
 
@@ -106,5 +106,5 @@ export function execute(state: ShellState, input: string, extra: ReadonlyMap<str
 
   const cwd = result.cwd ?? state.cwd
   const previousCwd = result.cwd ? state.cwd : state.previousCwd
-  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(tips)], failed: errors.length > 0 }
+  return { state: { ...state, fs, cwd, previousCwd, git: result.git ?? state.git }, output: [...errorLines(errors), ...output, ...tipLines(tips)], failed: errors.length > 0, open: result.open }
 }
