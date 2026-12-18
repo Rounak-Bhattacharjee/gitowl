@@ -235,7 +235,7 @@ export type FileChip = { path: string; kind: FileKind }
 export type Point = { col: number; row: number }
 export type GraphNode = Point & { id: string; subject: string; incoming?: boolean }
 /** A branch name shown on a commit: the one you are on, another of yours, or your copy's note of a hosted one ("origin/main"). */
-export type Ref = { name: string; kind: 'head' | 'branch' | 'remote' }
+export type Ref = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' }
 /** `who` is a teammate's name; left out for your own commits. */
 export type LogEntry = { id: string; subject: string; refs: Ref[]; who?: string }
 /** One row per branch. A branch with no commits of its own is drawn as a label joined to its tip. */
@@ -253,6 +253,8 @@ export type RepoView =
       incoming: LogEntry[]
       /** Remote-tracking names, such as "origin/main". */
       remotes: { name: string; tip?: Point }[]
+      /** Tags of your copy, drawn like `git log` does: "tag: v1.0.0". */
+      tags: { name: string; tip?: Point }[]
       /** Files .gitignore keeps out of git, relative to the repository. */
       ignored: string[]
       /** Absolute path of the repository folder. */
@@ -348,6 +350,7 @@ export function repoView(state: ShellState): RepoView {
   const refsAt = (id: string): Ref[] => [
     ...names.filter((name) => repo.branches.get(name) === id).map((name): Ref => ({ name, kind: name === head ? 'head' : 'branch' })),
     ...[...repo.tracking.keys()].sort().filter((name) => repo.tracking.get(name) === id).map((name): Ref => ({ name, kind: 'remote' })),
+    ...[...(repo.tags ?? [])].filter(([, found]) => found.target === id).map(([name]): Ref => ({ name: `tag: ${name}`, kind: 'tag' })),
   ]
   const entries = (ids: Iterable<string>): LogEntry[] =>
     newestFirst(git, ids)
@@ -358,7 +361,8 @@ export function repoView(state: ShellState): RepoView {
   const theirs = upstream && repo.tracking.get(`${upstream.remote}/${upstream.branch}`)
   const incoming = entries([...ancestors(git, theirs)].filter((id) => !onHead.has(id)))
   const remotes = [...repo.tracking.keys()].sort().map((name) => ({ name, tip: place.get(repo.tracking.get(name)!) }))
-  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log: entries(onHead), incoming, remotes, ignored: [...ignored].sort(), commits, edges, lanes, working, staged }
+  const tags = [...(repo.tags ?? [])].sort(([a], [b]) => a.localeCompare(b)).map(([name, found]) => ({ name: `tag: ${name}`, tip: place.get(found.target) }))
+  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log: entries(onHead), incoming, remotes, tags, ignored: [...ignored].sort(), commits, edges, lanes, working, staged }
 }
 
 /** One line for the closed phone sheet, and the graph's screen-reader text. */

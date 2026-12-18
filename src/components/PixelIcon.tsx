@@ -35,6 +35,8 @@ export const ART: Record<number, readonly string[]> = {
   15: ['............', '.##########.', '.#oooooooo#.', '.#ooooo#oo#.', '.#oooo#ooo#.', '.#o#o#oooo#.', '.#oo#ooooo#.', '.#oooooooo#.', '.####oo#####', '....#oo#....', '.....##.....', '............'],
   // Pro 8 Red cross: a box with a cross, the red check
   16: ['............', '.##########.', '.#oooooooo#.', '.#o#oooo#o#.', '.#oo#oo#oo#.', '.#ooo##ooo#.', '.#ooo##ooo#.', '.#oo#oo#oo#.', '.#o#oooo#o#.', '.#oooooooo#.', '.##########.', '............'],
+  // Pro 9 The right commit: a price tag with a hole
+  17: ['............', '....####....', '...#oooo#...', '..#oo##oo#..', '.#ooo##ooo#.', '.#oooooooo#.', '.#o######o#.', '.#oooooooo#.', '.#o####ooo#.', '.#oooooooo#.', '.##########.', '............'],
 }
 
 // The homepage value cards and How it works cards.

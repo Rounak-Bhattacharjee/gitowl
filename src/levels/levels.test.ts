@@ -123,6 +123,11 @@ const routes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch menu-prices', 'cat menu.html', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Fix prices"', 'git push origin menu-prices'],
     ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push -u origin menu-prices'],
   ],
+  17: () => [
+    ['git log --oneline', 'git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0', 'gh release create v1.0.0 --notes "Launch"'],
+    ['git tag -m "Launch" v1.0.0 HEAD~1', 'git push --tags', 'gh release create v1.0.0 --generate-notes'],
+    ['gh release create v1.0.0 --notes "x"', 'gh release delete v1.0.0 --yes --cleanup-tag', 'git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0', 'gh release create v1.0.0 --notes "Launch"'],
+  ],
   16: () => [
     ['gh pr checks', 'cat order.html', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
     ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git add order.html', 'git commit -m "Fix total"', 'git push origin order-total'],
@@ -286,7 +291,21 @@ const wrong: Record<number, (shell: ShellId) => { lines: string[]; goals: boolea
     { lines: ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git push'], goals: [false, false] },
     // Fixed on main instead.
     { lines: ["echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git add menu.html', 'git commit -m "Use two decimals"'], goals: [false, false] },
-  ],  16: () => [
+  ],  17: () => [
+    { lines: ['git log --oneline'], goals: [false, false, false] },
+    { lines: ['git tag -a v1.0.0 -m "Launch" HEAD~1'], goals: [true, false, false] },
+    { lines: ['git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0'], goals: [true, true, false] },
+    // On the newest commit, the unfinished one.
+    { lines: ['git tag -a v1.0.0 -m "Launch"'], goals: [false, false, false] },
+    // A plain tag is only a name.
+    { lines: ['git tag v1.0.0 HEAD~1'], goals: [false, false, false] },
+    // The trap: a release before the tag is on the host.
+    { lines: ['gh release create v1.0.0 --notes "x"'], goals: [false, false, false] },
+    { lines: ['git tag -a v1.0.0 -m "Launch" HEAD~1', 'gh release create v1.0.0 --notes "x"'], goals: [true, false, false] },
+    // The wrong commit, pushed.
+    { lines: ['git tag -a v1.0.0 -m "Launch"', 'git push origin v1.0.0'], goals: [false, false, false] },
+  ],
+  16: () => [
     { lines: ['gh pr checks'], goals: [false, false] },
     { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html"], goals: [false, false] },
     { lines: ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"'], goals: [true, false] },
@@ -448,7 +467,18 @@ const mistakes: Record<number, (shell: ShellId) => string[][]> = {
     ['git switch menu-prices', 'git push'],
     ['git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push', 'git push'],
     ['cd ~'],
-  ],  16: () => [
+  ],  17: () => [
+    ['git reset --hard HEAD~1'],
+    ['git tag -a v1.0.0 -m "Launch"', 'git push origin v1.0.0', 'git tag -d v1.0.0', 'git tag -a v1.0.0 -m "Launch" HEAD~1'],
+    ['git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0', 'gh release create v1.0.0 --notes ""'],
+    ['git tag -a v1 -m "x" HEAD~1', 'git push --tags'],
+    ['gh release create v2 --notes "x"'],
+    ['git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0', 'gh release create v1.0.0 --notes "Launch"', 'gh release delete v1.0.0 --yes'],
+    ['git reset --hard HEAD~1', 'git push --force'],
+    ['git switch -c extra', 'git push -u origin extra'],
+    ['cd ~'],
+  ],
+  16: () => [
     ['git switch main', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
     ['git switch -c total-fix', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push -u origin total-fix'],
     ["echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $13.00</p>' >> order.html", 'git commit -am "Try 13"', 'git push', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html"],
@@ -1134,5 +1164,141 @@ describe('Pro 8: Red cross', () => {
   it('the other host’s tool says so', () => {
     expect(out(github.start('gitbash'), 'glab ci status')).toContain('GitLab')
     expect(out(gitlab.start('gitbash'), 'gh pr checks')).toContain('GitHub')
+  })
+})
+
+describe('Pro 9: The right commit', () => {
+  const github = level(17)
+  const gitlab = github.forHost!('gitlab')
+  const TAG = 'git tag -a v1.0.0 -m "Launch" HEAD~1'
+  const out = (state: ShellState, line: string) => execute(state, line, gitCommands).output.map(lineText).join('\n')
+  const hosts = [
+    ['GitHub', github, 'gh', 'Releases', '--cleanup-tag'],
+    ['GitLab', gitlab, 'glab', 'Releases', '--with-tag'],
+  ] as const
+  const hint = (l: Level, state: ShellState) => hintsOf(l.step(state))
+
+  it('starts on main, up to date, with the launch commit one behind the unfinished one, on both hosts', () => {
+    for (const [, l, tool] of hosts) {
+      const start = l.start('gitbash')
+      const log = out(start, 'git log --oneline').split('\n')
+      expect(log[0]).toContain('Start the summer menu')
+      expect(log[1]).toContain('Add order page')
+      expect(out(start, 'git tag')).toBe('')
+      expect(out(start, `${tool} release list`)).toMatch(/no releases|No releases/)
+      expect(goalStatus(l, start)).toEqual([false, false, false])
+      expect(l.report).not.toContain('<')
+    }
+  })
+
+  it('both hosts: tag the launch, push the tag, publish the release, and it passes', () => {
+    for (const [, l, tool] of hosts) {
+      const end = play(l.start('powershell'), [TAG, 'git push origin v1.0.0', `${tool} release create v1.0.0 --notes "Launch"`]).state
+      expect(isSolved(l, end)).toBe(true)
+      expect(out(end, 'git show v1.0.0')).toContain('Add order page')
+      expect(out(end, `${tool} release view v1.0.0`)).toContain('Launch')
+    }
+  })
+
+  it('the trap: a release before the tag is pushed lands on the unfinished commit, and the hint says how to undo it', () => {
+    for (const [, l, tool, , flag] of hosts) {
+      const bad = play(l.start('gitbash'), [`${tool} release create v1.0.0 --notes "x"`]).state
+      expect(goalStatus(l, bad)).toEqual([false, false, false])
+      const [say, how, then] = hint(l, play(bad, [TAG]).state)
+      expect(say.text).toContain('unfinished')
+      expect(how.text).toContain(flag)
+      expect(how.text).toContain('last resort')
+      expect(then.commands?.[0]).toBe(`${tool} release delete v1.0.0 --yes ${flag}`)
+      expect(isSolved(l, play(bad, [TAG, ...(then.commands ?? [])]).state)).toBe(true)
+    }
+  })
+
+  it('hints, position by position', () => {
+    for (const [, l, tool] of hosts) {
+      const at = (...lines: string[]) => play(l.start('gitbash'), lines).state
+
+      const a = hint(l, l.start('gitbash'))
+      expect(a[0].text).toContain('HEAD is one commit past it')
+      expect(a[1].text).toContain('git log --oneline')
+      expect(a[2].commands?.[0]).toBe('git log --oneline')
+      expect(a[2].commands?.[1]).toMatch(/^git tag -a v1\.0\.0 -m "Launch" [0-9a-f]{7}$/)
+      expect(a[2].commands?.slice(2)).toEqual(['git push origin v1.0.0', `${tool} release create v1.0.0 --notes "Launch: the order page"`])
+
+      const push = hint(l, at(TAG))
+      expect(push[0].text).toContain('does not send tags')
+      expect(push[1].text).toContain('git push origin v1.0.0')
+      expect(push[2].commands).toEqual(['git push origin v1.0.0', `${tool} release create v1.0.0 --notes "Launch: the order page"`])
+
+      const release = hint(l, at(TAG, 'git push origin v1.0.0'))
+      expect(release[0].text).toContain('The tag is on the team repository')
+      expect(release[1].text).toContain(`${tool} release create`)
+      expect(release[2].commands).toEqual([`${tool} release create v1.0.0 --notes "Launch: the order page"`])
+
+      const newest = hint(l, at('git tag -a v1.0.0 -m "Launch"'))
+      expect(newest[0].text).toContain('unfinished')
+      expect(newest[1].text).toContain('git tag -d v1.0.0')
+      expect(newest[2].commands?.[0]).toBe('git tag -d v1.0.0')
+
+      const plain = hint(l, at('git tag v1.0.0 HEAD~1'))
+      expect(plain[0].text).toContain('only a name')
+      expect(plain[1].text).toContain('-a makes it annotated')
+
+      const pushedWrong = hint(l, at('git tag -a v1.0.0 -m "Launch"', 'git push origin v1.0.0'))
+      expect(pushedWrong[0].text).toContain('wrong commit')
+      expect(pushedWrong[2].commands?.slice(0, 2)).toEqual(['git push --delete origin v1.0.0', 'git tag -d v1.0.0'])
+
+      const noNotes = hint(l, at(TAG, 'git push origin v1.0.0', `${tool} release create v1.0.0 --notes ""`))
+      expect(noNotes[0].text).toContain('no notes')
+      expect(noNotes[2].commands?.[0]).toBe(`${tool} release delete v1.0.0 --yes`)
+
+      const stray = hint(l, at('git tag -a v1 -m "x" HEAD~1', 'git push --tags'))
+      expect(stray[0].text).toContain('v1')
+      expect(stray[2].commands?.[0]).toBe('git push --delete origin v1')
+    }
+  })
+
+  it('every hint 3 from every one of those positions finishes the level, on both hosts and every shell', () => {
+    for (const [, l, tool] of hosts) {
+      for (const shell of SHELLS) {
+        const states = [
+          [],
+          [TAG],
+          [TAG, 'git push origin v1.0.0'],
+          ['git tag -a v1.0.0 -m "Launch"'],
+          ['git tag v1.0.0 HEAD~1', 'git push origin v1.0.0'],
+          [`${tool} release create v1.0.0 --notes "x"`],
+          [TAG, 'git push origin v1.0.0', `${tool} release create v1.0.0 --notes ""`],
+          [`${tool} release create v2 --notes "x"`],
+        ]
+        for (const lines of states) {
+          const state = play(l.start(shell), lines).state
+          const end = play(state, hint(l, state)[2].commands ?? [])
+          expect(end.errors, lines.join(' ; ')).toEqual([])
+          expect(isSolved(l, end.state), lines.join(' ; ')).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('a rewritten main, an extra branch or a moved main says to reset', () => {
+    for (const [, l] of hosts) {
+      const say = (...lines: string[]) => hint(l, play(l.start('gitbash'), lines).state)[0].text
+      expect(say('git reset --hard HEAD~1', 'git push --force')).toContain('Press Reset level')
+      expect(say('git switch -c extra', 'git push -u origin extra')).toContain('Press Reset level')
+    }
+  })
+
+  it('release text and words follow the host', () => {
+    expect(github.note).toContain('GitHub')
+    expect(gitlab.note).toContain('GitLab')
+    expect(hint(github, github.start('gitbash'))[2].commands?.at(-1)).toContain('gh release create')
+    expect(hint(gitlab, gitlab.start('gitbash'))[2].commands?.at(-1)).toContain('glab release create')
+    expect(github.realWorld('gitbash').join(' ')).toContain('Draft a new release')
+    expect(gitlab.realWorld('gitbash').join(' ')).toContain('Deploy')
+  })
+
+  it('the other host’s tool says so', () => {
+    expect(out(github.start('gitbash'), 'glab release list')).toContain('GitLab')
+    expect(out(gitlab.start('gitbash'), 'gh release list')).toContain('GitHub')
   })
 })

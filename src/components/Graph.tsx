@@ -5,7 +5,7 @@ type Repo = Extract<RepoView, { kind: 'repo' }>
 
 // Drawing units inside the graph. Each commit is one row of text, so the picture and its labels stay level.
 const ROW = 56
-// A commit that "origin/…" points at is taller, so that label can sit on a second line on a phone.
+// A commit that "origin/…" or a tag points at is taller, so that label can sit on a second line on a phone.
 const ROW_WITH_REMOTE = 76
 const LANE = 26
 const DOT = 8
@@ -16,7 +16,7 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
   const rows = [...view.commits].reverse()
   const columns = Math.max(1, ...view.commits.map((commit) => commit.row + 1))
   const x = (lane: number) => LANE / 2 + lane * LANE
-  const heights = rows.map((commit) => (view.remotes.some((remote) => remote.tip?.col === commit.col) ? ROW_WITH_REMOTE : ROW))
+  const heights = rows.map((commit) => (view.remotes.some((remote) => remote.tip?.col === commit.col) || view.tags.some((tag) => tag.tip?.col === commit.col) ? ROW_WITH_REMOTE : ROW))
   // Rows are newest first; a commit's column counts from the oldest.
   const middle = heights.map((own, at) => heights.slice(0, at).reduce((sum, each) => sum + each, 0) + own / 2)
   const y = (col: number) => middle[view.commits.length - 1 - col]
@@ -61,6 +61,13 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
                 .map((remote) => (
                   <span key={remote.name} className="ref is-remote">
                     {remote.name}
+                  </span>
+                ))}
+              {view.tags
+                .filter((tag) => tag.tip?.col === commit.col)
+                .map((tag) => (
+                  <span key={tag.name} className="ref is-tag">
+                    {tag.name}
                   </span>
                 ))}
             </p>
