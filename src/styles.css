@@ -2051,23 +2051,65 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin { inline-size: var(--pin-w); block-size: auto; flex: none; }
 .pin.is-small { inline-size: var(--pin-w-small); }
 .pin-name { font-family: var(--font-pixel); }
-/* One sticker card split by ink lines, like the totals above it. */
-.pin-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: var(--s-6) 0 var(--s-5); padding: 0; list-style: none; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
-.pin-shelf li { display: flex; align-items: center; gap: var(--s-4); padding-inline-end: var(--s-5); }
-.pin-shelf li + li { border-inline-start: var(--line-2) solid var(--sticker-line); }
-.pin-tile { display: grid; place-items: center; align-self: stretch; flex: none; padding: var(--s-4) var(--s-5); border-inline-end: var(--line-2) solid var(--sticker-line); }
-.pin-tile.is-rookie { background: var(--art-1); }
-.pin-tile.is-pro { background: var(--art-2); }
-.pin-words { display: grid; gap: var(--s-1); flex: 1; min-inline-size: 0; text-align: start; }
-.pin-words b { font: var(--type-stat); }
-.pin-words span { color: var(--text-soft); font: var(--type-caption); }
-@media (max-width: 40rem) {
-  .pin-shelf { grid-auto-flow: row; }
-  .pin-shelf li { gap: var(--s-3); padding-inline-end: var(--s-3); }
-  .pin-shelf li + li { border-inline-start: 0; border-block-start: var(--line-2) solid var(--sticker-line); }
-  .pin-tile { padding-inline: var(--s-3); }
-  .pin-words b { font: var(--fw-regular) var(--fs-h2-phone)/var(--leading-tight) var(--font-pixel); white-space: nowrap; }
+/* The pin shelf: open on the page like the other sections, no box and no line (owner 2026-12-18). */
+.pin-shelf { margin-block-start: var(--section-gap-phone); }
+.pin-shelf header { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
+.pin-shelf header > * { margin: 0; }
+.pin-shelf ul { display: grid; grid-template-columns: repeat(3, minmax(0, 14rem)); justify-content: center; gap: var(--s-5); margin: var(--s-7) 0 0; padding: 0; list-style: none; }
+.pin-shelf li { display: grid; justify-items: center; align-content: start; min-inline-size: 0; text-align: center; }
+.pin-stand { position: relative; display: grid; justify-items: center; gap: var(--s-2); }
+.pin-drop, .pin-spin { display: grid; }
+.pin-spin { position: relative; transform-style: preserve-3d; }
+.pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.4); }
+.pin-layer { position: absolute; inset: 0; transform: translateZ(calc(var(--layer) * var(--pin-depth) * -1)); }
+.pin-layer:not(:first-child) { filter: brightness(.6); }
+.pin-spin > .pin { position: relative; transform: translateZ(0); }
+.pin-blank { display: block; aspect-ratio: 60 / 68; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--text); opacity: .16; }
+.pin-shelf .is-locked .pin { filter: grayscale(1); opacity: .28; }
+.pin-shade { inline-size: calc(var(--pin-w-small) * 1.2); block-size: var(--s-2); border-radius: 50%; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.pin-spark { position: absolute; inline-size: var(--s-3); aspect-ratio: 1; background: var(--pin-1); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; pointer-events: none; }
+.pin-shelf li:nth-child(2) .pin-spark { background: var(--pin-2); }
+.pin-spark:nth-of-type(1) { inset-block-start: 0; inset-inline-start: calc(var(--s-4) * -1); }
+.pin-spark:nth-of-type(2) { inset-block-start: calc(var(--s-3) * -1); inset-inline-end: calc(var(--s-2) * -1); inline-size: var(--s-4); }
+.pin-spark:nth-of-type(3) { inset-block-start: 55%; inset-inline-end: calc(var(--s-5) * -1); }
+.pin-spark:nth-of-type(4) { inset-block-start: 62%; inset-inline-start: calc(var(--s-3) * -1); inline-size: var(--s-2); }
+.pin-shelf b { margin-block-start: var(--s-4); font: var(--type-card); }
+.pin-state { margin-block-start: var(--s-1); color: var(--text-soft); font: var(--type-caption); }
+.pin-shelf .is-locked b { color: var(--text-soft); }
+.pin-shelf .sticker-btn { margin-block-start: var(--s-3); min-block-size: var(--target-min); }
+.lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
+@media (max-width: 64rem) {
+  .pin-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@media (max-width: 40rem) {
+  .pin-shelf, .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
+  .pin-shelf ul { gap: var(--s-2); margin-block-start: var(--s-6); }
+  .pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.1); }
+  .pin-shade { inline-size: var(--pin-w-small); }
+  .pin-shelf .sticker-btn { padding-inline: var(--s-3); }
+}
+/* The pins drop in once; an earned one then turns like a coin with a few sparks, again on hover, focus or tap. */
+@media (prefers-reduced-motion: no-preference) {
+  .pin-shelf .is-earned :is(.pin-drop, .pin-shade) { transition: translate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
+  .pin-shelf .is-earned:is(:hover, :focus-within) .pin-drop { translate: 0 calc(var(--s-2) * -1); }
+  .pin-shelf .is-earned:is(:hover, :focus-within) .pin-shade { scale: .8 1; }
+  .pin-shelf.is-waiting :is(.pin-drop, .pin-shade) { opacity: 0; }
+  .pin-shelf.is-in .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) calc(var(--i) * var(--d-quick)) both; }
+  .pin-shelf.is-in .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) calc(var(--i) * var(--d-quick)) both; }
+  .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.4) var(--ease-move); }
+  .pin-shelf li.go .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out); }
+  .pin-shelf li.go .pin-spark:nth-of-type(2) { animation-delay: var(--d-quick); }
+  .pin-shelf li.go .pin-spark:nth-of-type(3) { animation-delay: var(--d-base); }
+  .pin-shelf li.go .pin-spark:nth-of-type(4) { animation-delay: var(--d-press); }
+}
+@keyframes pin-drop { from { opacity: 0; transform: translateY(calc(var(--s-7) * -1)); } }
+@keyframes pin-shade { from { opacity: 0; transform: scale(.4); } }
+@keyframes pin-spin {
+  from { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(0deg) scale(1); }
+  50% { transform: perspective(var(--pin-view)) rotateX(14deg) rotateY(180deg) scale(1.15); }
+  to { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(360deg) scale(1); }
+}
+@keyframes pin-twinkle { 0% { opacity: 0; scale: 0; rotate: 0deg; } 45% { opacity: 1; scale: 1.2; rotate: 45deg; } 100% { opacity: 0; scale: .4; rotate: 90deg; } }
 .pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
 @keyframes pin-stamp { from { opacity: 0; scale: 2.2; rotate: -14deg; } }
 /* The set-finish ticket: more air than Level clear, and no second block under the tear. */

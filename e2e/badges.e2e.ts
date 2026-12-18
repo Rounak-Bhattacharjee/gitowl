@@ -85,11 +85,11 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
 test('the Logbook holds both pins, and the header none', async ({ page }) => {
   await start(page, done(...ROOKIE, ...PRO))
   await page.goto('/#/logbook')
-  await expect(page.getByRole('list', { name: 'Your pins' }).getByRole('button')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(2)
   await expect(page.locator('header .pin')).toHaveCount(0)
   await shot(page, 'logbook')
   await page.goto('/#/')
-  await page.getByRole('list', { name: 'Your pins' }).scrollIntoViewIfNeeded()
+  await page.getByRole('list', { name: 'What you’ve earned' }).scrollIntoViewIfNeeded()
   await shot(page, 'home-shelf')
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   await shot(page, 'home-shelf-dark')
@@ -99,13 +99,13 @@ test('the Logbook holds both pins, and the header none', async ({ page }) => {
   await shot(page, 'post-pro-dark')
 })
 
-test('no pins before a set is finished, or with broken saved data', async ({ page }) => {
+test('nothing to share before a set is finished, or with broken saved data', async ({ page }) => {
   await start(page, done(1, 2, 3))
-  await expect(page.getByRole('list', { name: 'Your pins' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(0)
   await page.evaluate((key) => localStorage.setItem(key, '{broken'), KEY)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Your pins' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(0)
 })
 
 test('Pro 1 points an absolute beginner to Rookie, until Rookie is done', async ({ page }) => {

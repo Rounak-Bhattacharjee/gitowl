@@ -145,7 +145,6 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 {startLabel}
               </button>
             </div>
-            <PinShelf progress={progress} />
             <ol className="lv-grid" aria-label={text.path.levelsLabel}>
               {cards.map((card) => (
                 <li key={card.id}>
@@ -154,6 +153,8 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
               ))}
             </ol>
           </section>
+
+          <PinShelf progress={progress} />
 
           <HowItWorks shell={shell} />
         </div>
