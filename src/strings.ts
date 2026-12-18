@@ -66,7 +66,10 @@ export const strings = {
   },
   // A finished set: its pin, the finish screen and the post the player can make. Captions and image lines approved by the owner.
   badge: {
-    shelf: 'Your pins',
+    heading: 'What you’ve earned',
+    lead: 'One pin for each set you finish.',
+    comingSoon: 'Coming soon',
+    progress: (done: number, total: number) => `${done} of ${total} levels`,
     pinName: (set: 'rookie' | 'pro') => `${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
     open: (set: 'rookie' | 'pro') => `Share ${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
     see: 'See your pin',

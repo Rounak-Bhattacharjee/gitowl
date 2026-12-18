@@ -119,8 +119,6 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
         ))}
       </dl>
 
-      <PinShelf progress={progress} />
-
       <section className="lb-levels" aria-labelledby="lb-levels">
         {/* The cards say what they are, as the homepage level grid does; the heading is for screen readers. */}
         <h2 id="lb-levels" className="sr-only">{text.levelsHeading}</h2>
@@ -197,6 +195,8 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
           })}
         </ol>
       </section>
+
+      <PinShelf progress={progress} />
 
       <section className="lb-safe" aria-labelledby="lb-safe">
         <div className="lb-safe-copy">
