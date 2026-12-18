@@ -2052,7 +2052,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin.is-small { inline-size: var(--pin-w-small); }
 .pin-name { font-family: var(--font-pixel); }
 /* The pin shelf: open on the page like the other sections, no box and no line (owner 2026-12-18). */
-.pin-shelf { margin-block-start: var(--section-gap-phone); }
+.pin-shelf { position: relative; isolation: isolate; margin-block-start: var(--section-gap-phone); padding-block: var(--s-8); }
 .pin-shelf header { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
 .pin-shelf header > * { margin: 0; }
 .pin-shelf ul { display: grid; grid-template-columns: repeat(3, minmax(0, 14rem)); justify-content: center; gap: var(--s-5); margin: var(--s-7) 0 0; padding: 0; list-style: none; }
@@ -2060,7 +2060,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-stand { position: relative; display: grid; justify-items: center; gap: var(--s-2); }
 .pin-drop, .pin-spin { display: grid; }
 .pin-spin { position: relative; transform-style: preserve-3d; }
-.pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.4); }
+.pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.6); }
 .pin-layer { position: absolute; inset: 0; transform: translateZ(calc(var(--layer) * var(--pin-depth) * -1)); }
 .pin-layer:not(:first-child) { filter: brightness(.6); }
 .pin-spin > .pin { position: relative; transform: translateZ(0); }
@@ -2076,7 +2076,14 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-shelf b { margin-block-start: var(--s-4); font: var(--type-card); }
 .pin-state { margin-block-start: var(--s-1); color: var(--text-soft); font: var(--type-caption); }
 .pin-shelf .is-locked b { color: var(--text-soft); }
-.pin-shelf .sticker-btn { margin-block-start: var(--s-3); min-block-size: var(--target-min); }
+.pin-open { display: grid; justify-items: center; inline-size: 100%; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; cursor: pointer; }
+.pin-hint { margin: var(--s-6) 0 0; text-align: center; font: var(--type-ui); }
+.pin-hint .phone, .pin-confetti .phone { display: none; }
+/* Confetti behind the shelf, once a pin is won. It falls once and stays. */
+.pin-confetti { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.pin-confetti i { position: absolute; inline-size: var(--s-2); aspect-ratio: 1; background: var(--pin-1); }
+.pin-confetti i:nth-child(3n) { background: var(--act); }
+.pin-confetti i:nth-child(3n+1) { inline-size: var(--s-3); background: var(--pin-2); }
 .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
 @media (max-width: 64rem) {
   .pin-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2084,30 +2091,57 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 @media (max-width: 40rem) {
   .pin-shelf, .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
   .pin-shelf ul { gap: var(--s-2); margin-block-start: var(--s-6); }
-  .pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.1); }
+  .pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.3); }
   .pin-shade { inline-size: var(--pin-w-small); }
-  .pin-shelf .sticker-btn { padding-inline: var(--s-3); }
+  .pin-hint .wide, .pin-confetti .wide { display: none; }
+  .pin-hint .phone { display: inline; }
+  .pin-confetti .phone { display: block; }
 }
 /* The pins drop in once; an earned one then turns like a coin with a few sparks, again on hover, focus or tap. */
 @media (prefers-reduced-motion: no-preference) {
   .pin-shelf .is-earned :is(.pin-drop, .pin-shade) { transition: translate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
   .pin-shelf .is-earned:is(:hover, :focus-within) .pin-drop { translate: 0 calc(var(--s-2) * -1); }
   .pin-shelf .is-earned:is(:hover, :focus-within) .pin-shade { scale: .8 1; }
-  .pin-shelf.is-waiting :is(.pin-drop, .pin-shade) { opacity: 0; }
+  .pin-shelf.is-waiting :is(.pin-drop, .pin-shade, .pin-confetti) { opacity: 0; }
+  .pin-shelf.is-in .pin-confetti i { animation: pin-fall calc(var(--d-slow) * 3.7) var(--ease-move) calc(var(--step) * var(--d-slow) / 12) backwards; }
   .pin-shelf.is-in .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) calc(var(--i) * var(--d-quick)) both; }
   .pin-shelf.is-in .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) calc(var(--i) * var(--d-quick)) both; }
-  .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.4) var(--ease-move); }
+  .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.1) linear; }
   .pin-shelf li.go .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out); }
   .pin-shelf li.go .pin-spark:nth-of-type(2) { animation-delay: var(--d-quick); }
   .pin-shelf li.go .pin-spark:nth-of-type(3) { animation-delay: var(--d-base); }
   .pin-shelf li.go .pin-spark:nth-of-type(4) { animation-delay: var(--d-press); }
 }
 @keyframes pin-drop { from { opacity: 0; transform: translateY(calc(var(--s-7) * -1)); } }
+@keyframes pin-fall { from { translate: 0 calc(var(--rays) * -1.5); rotate: -240deg; opacity: 0; } 20% { opacity: 1; } }
 @keyframes pin-shade { from { opacity: 0; transform: scale(.4); } }
+/* The turn is one curve, sampled, so it never stalls halfway (owner 2026-12-18). Played linear. */
 @keyframes pin-spin {
-  from { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(0deg) scale(1); }
-  50% { transform: perspective(var(--pin-view)) rotateX(14deg) rotateY(180deg) scale(1.15); }
-  to { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(360deg) scale(1); }
+  0.00% { transform: perspective(var(--pin-view)) rotateX(0.00deg) rotateY(0.00deg) scale(1.000); }
+  4.17% { transform: perspective(var(--pin-view)) rotateX(0.24deg) rotateY(1.54deg) scale(1.002); }
+  8.33% { transform: perspective(var(--pin-view)) rotateX(0.94deg) rotateY(6.13deg) scale(1.008); }
+  12.50% { transform: perspective(var(--pin-view)) rotateX(2.05deg) rotateY(13.70deg) scale(1.018); }
+  16.67% { transform: perspective(var(--pin-view)) rotateX(3.50deg) rotateY(24.12deg) scale(1.030); }
+  20.83% { transform: perspective(var(--pin-view)) rotateX(5.19deg) rotateY(37.20deg) scale(1.044); }
+  25.00% { transform: perspective(var(--pin-view)) rotateX(7.00deg) rotateY(52.72deg) scale(1.060); }
+  29.17% { transform: perspective(var(--pin-view)) rotateX(8.81deg) rotateY(70.42deg) scale(1.076); }
+  33.33% { transform: perspective(var(--pin-view)) rotateX(10.50deg) rotateY(90.00deg) scale(1.090); }
+  37.50% { transform: perspective(var(--pin-view)) rotateX(11.95deg) rotateY(111.12deg) scale(1.102); }
+  41.67% { transform: perspective(var(--pin-view)) rotateX(13.06deg) rotateY(133.41deg) scale(1.112); }
+  45.83% { transform: perspective(var(--pin-view)) rotateX(13.76deg) rotateY(156.51deg) scale(1.118); }
+  50.00% { transform: perspective(var(--pin-view)) rotateX(14.00deg) rotateY(180.00deg) scale(1.120); }
+  54.17% { transform: perspective(var(--pin-view)) rotateX(13.76deg) rotateY(203.49deg) scale(1.118); }
+  58.33% { transform: perspective(var(--pin-view)) rotateX(13.06deg) rotateY(226.59deg) scale(1.112); }
+  62.50% { transform: perspective(var(--pin-view)) rotateX(11.95deg) rotateY(248.88deg) scale(1.102); }
+  66.67% { transform: perspective(var(--pin-view)) rotateX(10.50deg) rotateY(270.00deg) scale(1.090); }
+  70.83% { transform: perspective(var(--pin-view)) rotateX(8.81deg) rotateY(289.58deg) scale(1.076); }
+  75.00% { transform: perspective(var(--pin-view)) rotateX(7.00deg) rotateY(307.28deg) scale(1.060); }
+  79.17% { transform: perspective(var(--pin-view)) rotateX(5.19deg) rotateY(322.80deg) scale(1.044); }
+  83.33% { transform: perspective(var(--pin-view)) rotateX(3.50deg) rotateY(335.88deg) scale(1.030); }
+  87.50% { transform: perspective(var(--pin-view)) rotateX(2.05deg) rotateY(346.30deg) scale(1.018); }
+  91.67% { transform: perspective(var(--pin-view)) rotateX(0.94deg) rotateY(353.87deg) scale(1.008); }
+  95.83% { transform: perspective(var(--pin-view)) rotateX(0.24deg) rotateY(358.46deg) scale(1.002); }
+  100.00% { transform: perspective(var(--pin-view)) rotateX(0.00deg) rotateY(360.00deg) scale(1.000); }
 }
 @keyframes pin-twinkle { 0% { opacity: 0; scale: 0; rotate: 0deg; } 45% { opacity: 1; scale: 1.2; rotate: 45deg; } 100% { opacity: 0; scale: .4; rotate: 90deg; } }
 .pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }

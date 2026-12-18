@@ -66,8 +66,14 @@ export const strings = {
   },
   // A finished set: its pin, the finish screen and the post the player can make. Captions and image lines approved by the owner.
   badge: {
-    heading: 'What you’ve earned',
-    lead: 'One pin for each set you finish.',
+    heading: 'Pin shelf',
+    // The line under the heading: how far the next pin is, after naming any already won.
+    toFirst: (left: number, set: string) => `${left} ${left === 1 ? 'level' : 'levels'} left until ${set} is yours.`,
+    toNext: (won: string[], left: number, set: string) => `${won.join(' and ')} ${won.length === 1 ? 'is' : 'are'} yours. ${left} ${left === 1 ? 'level' : 'levels'} to go for ${set}.`,
+    allWon: (won: string[]) => `${won.join(' and ')} are yours. Master is on the way.`,
+    yours: 'Yours',
+    click: 'Click a pin to share it.',
+    tap: 'Tap a pin to share it.',
     comingSoon: 'Coming soon',
     progress: (done: number, total: number) => `${done} of ${total} levels`,
     pinName: (set: 'rookie' | 'pro') => `${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
