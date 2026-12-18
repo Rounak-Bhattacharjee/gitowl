@@ -2052,7 +2052,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin.is-small { inline-size: var(--pin-w-small); }
 .pin-name { font-family: var(--font-pixel); }
 /* The pin shelf: open on the page like the other sections, no box and no line (owner 2026-12-18). */
-.pin-shelf { margin-block-start: var(--section-gap-phone); }
+.pin-shelf { position: relative; isolation: isolate; margin-block-start: var(--section-gap-phone); padding-block: var(--s-8); }
 .pin-shelf header { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
 .pin-shelf header > * { margin: 0; }
 .pin-shelf ul { display: grid; grid-template-columns: repeat(3, minmax(0, 14rem)); justify-content: center; gap: var(--s-5); margin: var(--s-7) 0 0; padding: 0; list-style: none; }
@@ -2060,7 +2060,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-stand { position: relative; display: grid; justify-items: center; gap: var(--s-2); }
 .pin-drop, .pin-spin { display: grid; }
 .pin-spin { position: relative; transform-style: preserve-3d; }
-.pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.4); }
+.pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.6); }
 .pin-layer { position: absolute; inset: 0; transform: translateZ(calc(var(--layer) * var(--pin-depth) * -1)); }
 .pin-layer:not(:first-child) { filter: brightness(.6); }
 .pin-spin > .pin { position: relative; transform: translateZ(0); }
@@ -2076,7 +2076,14 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-shelf b { margin-block-start: var(--s-4); font: var(--type-card); }
 .pin-state { margin-block-start: var(--s-1); color: var(--text-soft); font: var(--type-caption); }
 .pin-shelf .is-locked b { color: var(--text-soft); }
-.pin-shelf .sticker-btn { margin-block-start: var(--s-3); min-block-size: var(--target-min); }
+.pin-open { display: grid; justify-items: center; inline-size: 100%; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; cursor: pointer; }
+.pin-hint { margin: var(--s-6) 0 0; text-align: center; font: var(--type-ui); }
+.pin-hint .phone, .pin-confetti .phone { display: none; }
+/* Confetti behind the shelf, once a pin is won. It falls once and stays. */
+.pin-confetti { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.pin-confetti i { position: absolute; inline-size: var(--s-2); aspect-ratio: 1; background: var(--pin-1); }
+.pin-confetti i:nth-child(3n) { background: var(--act); }
+.pin-confetti i:nth-child(3n+1) { inline-size: var(--s-3); background: var(--pin-2); }
 .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
 @media (max-width: 64rem) {
   .pin-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2084,30 +2091,57 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 @media (max-width: 40rem) {
   .pin-shelf, .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
   .pin-shelf ul { gap: var(--s-2); margin-block-start: var(--s-6); }
-  .pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.1); }
+  .pin-shelf .pin, .pin-blank { inline-size: calc(var(--pin-w-small) * 1.3); }
   .pin-shade { inline-size: var(--pin-w-small); }
-  .pin-shelf .sticker-btn { padding-inline: var(--s-3); }
+  .pin-hint .wide, .pin-confetti .wide { display: none; }
+  .pin-hint .phone { display: inline; }
+  .pin-confetti .phone { display: block; }
 }
 /* The pins drop in once; an earned one then turns like a coin with a few sparks, again on hover, focus or tap. */
 @media (prefers-reduced-motion: no-preference) {
   .pin-shelf .is-earned :is(.pin-drop, .pin-shade) { transition: translate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
   .pin-shelf .is-earned:is(:hover, :focus-within) .pin-drop { translate: 0 calc(var(--s-2) * -1); }
   .pin-shelf .is-earned:is(:hover, :focus-within) .pin-shade { scale: .8 1; }
-  .pin-shelf.is-waiting :is(.pin-drop, .pin-shade) { opacity: 0; }
+  .pin-shelf.is-waiting :is(.pin-drop, .pin-shade, .pin-confetti) { opacity: 0; }
+  .pin-shelf.is-in .pin-confetti i { animation: pin-fall calc(var(--d-slow) * 3.7) var(--ease-move) calc(var(--step) * var(--d-slow) / 12) backwards; }
   .pin-shelf.is-in .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) calc(var(--i) * var(--d-quick)) both; }
   .pin-shelf.is-in .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) calc(var(--i) * var(--d-quick)) both; }
-  .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.4) var(--ease-move); }
+  .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.1) linear; }
   .pin-shelf li.go .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out); }
   .pin-shelf li.go .pin-spark:nth-of-type(2) { animation-delay: var(--d-quick); }
   .pin-shelf li.go .pin-spark:nth-of-type(3) { animation-delay: var(--d-base); }
   .pin-shelf li.go .pin-spark:nth-of-type(4) { animation-delay: var(--d-press); }
 }
 @keyframes pin-drop { from { opacity: 0; transform: translateY(calc(var(--s-7) * -1)); } }
+@keyframes pin-fall { from { translate: 0 calc(var(--rays) * -1.5); rotate: -240deg; opacity: 0; } 20% { opacity: 1; } }
 @keyframes pin-shade { from { opacity: 0; transform: scale(.4); } }
+/* The turn is one curve, sampled, so it never stalls halfway (owner 2026-12-18). Played linear. */
 @keyframes pin-spin {
-  from { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(0deg) scale(1); }
-  50% { transform: perspective(var(--pin-view)) rotateX(14deg) rotateY(180deg) scale(1.15); }
-  to { transform: perspective(var(--pin-view)) rotateX(0deg) rotateY(360deg) scale(1); }
+  0.00% { transform: perspective(var(--pin-view)) rotateX(0.00deg) rotateY(0.00deg) scale(1.000); }
+  4.17% { transform: perspective(var(--pin-view)) rotateX(0.24deg) rotateY(1.54deg) scale(1.002); }
+  8.33% { transform: perspective(var(--pin-view)) rotateX(0.94deg) rotateY(6.13deg) scale(1.008); }
+  12.50% { transform: perspective(var(--pin-view)) rotateX(2.05deg) rotateY(13.70deg) scale(1.018); }
+  16.67% { transform: perspective(var(--pin-view)) rotateX(3.50deg) rotateY(24.12deg) scale(1.030); }
+  20.83% { transform: perspective(var(--pin-view)) rotateX(5.19deg) rotateY(37.20deg) scale(1.044); }
+  25.00% { transform: perspective(var(--pin-view)) rotateX(7.00deg) rotateY(52.72deg) scale(1.060); }
+  29.17% { transform: perspective(var(--pin-view)) rotateX(8.81deg) rotateY(70.42deg) scale(1.076); }
+  33.33% { transform: perspective(var(--pin-view)) rotateX(10.50deg) rotateY(90.00deg) scale(1.090); }
+  37.50% { transform: perspective(var(--pin-view)) rotateX(11.95deg) rotateY(111.12deg) scale(1.102); }
+  41.67% { transform: perspective(var(--pin-view)) rotateX(13.06deg) rotateY(133.41deg) scale(1.112); }
+  45.83% { transform: perspective(var(--pin-view)) rotateX(13.76deg) rotateY(156.51deg) scale(1.118); }
+  50.00% { transform: perspective(var(--pin-view)) rotateX(14.00deg) rotateY(180.00deg) scale(1.120); }
+  54.17% { transform: perspective(var(--pin-view)) rotateX(13.76deg) rotateY(203.49deg) scale(1.118); }
+  58.33% { transform: perspective(var(--pin-view)) rotateX(13.06deg) rotateY(226.59deg) scale(1.112); }
+  62.50% { transform: perspective(var(--pin-view)) rotateX(11.95deg) rotateY(248.88deg) scale(1.102); }
+  66.67% { transform: perspective(var(--pin-view)) rotateX(10.50deg) rotateY(270.00deg) scale(1.090); }
+  70.83% { transform: perspective(var(--pin-view)) rotateX(8.81deg) rotateY(289.58deg) scale(1.076); }
+  75.00% { transform: perspective(var(--pin-view)) rotateX(7.00deg) rotateY(307.28deg) scale(1.060); }
+  79.17% { transform: perspective(var(--pin-view)) rotateX(5.19deg) rotateY(322.80deg) scale(1.044); }
+  83.33% { transform: perspective(var(--pin-view)) rotateX(3.50deg) rotateY(335.88deg) scale(1.030); }
+  87.50% { transform: perspective(var(--pin-view)) rotateX(2.05deg) rotateY(346.30deg) scale(1.018); }
+  91.67% { transform: perspective(var(--pin-view)) rotateX(0.94deg) rotateY(353.87deg) scale(1.008); }
+  95.83% { transform: perspective(var(--pin-view)) rotateX(0.24deg) rotateY(358.46deg) scale(1.002); }
+  100.00% { transform: perspective(var(--pin-view)) rotateX(0.00deg) rotateY(360.00deg) scale(1.000); }
 }
 @keyframes pin-twinkle { 0% { opacity: 0; scale: 0; rotate: 0deg; } 45% { opacity: 1; scale: 1.2; rotate: 45deg; } 100% { opacity: 0; scale: .4; rotate: 90deg; } }
 .pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
@@ -2132,47 +2166,72 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .set-finish .clear-real { block-size: var(--s-5); padding: 0; }
 .set-finish .clear-actions { gap: var(--s-4); padding-block: var(--s-2) var(--s-5); }
 .set-finish .clear-actions .sticker-btn { inline-size: 100%; font: var(--type-button); }
-.post-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) 0; padding-inline: var(--s-5) var(--s-8); background: var(--ticket-band); color: var(--on-ticket-band); border-block-end: var(--line-2) solid var(--sticker-line); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); }
+/* The title's type comes from .card h2. Equal room each side of it keeps it centred, clear of the cross. */
+.post-band { display: flex; align-items: center; justify-content: center; text-align: center; min-block-size: calc(var(--target-min) + var(--s-5)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) 0; background: var(--ticket-band); color: var(--on-ticket-band); border-block-end: var(--line-2) solid var(--sticker-line); }
+.card.post-card .post-band { padding-inline: calc(var(--target-min) + var(--s-5)); }
+/* Focus lands on the title so it is read out; it is not a control, so it draws no ring. */
+.card.post-card .post-band:focus { outline: none; }
 /* Under 64rem the card is a sheet: the band sits below its handle. */
 @media (max-width: 64rem) { .post-band { margin-block-start: 0; } }
-@media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); padding-inline-start: var(--s-4); } }
+/* The sheets' shared title row is one button tall; the band needs air round the cross. */
+@media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); } }
+@media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); } }
 .post-step { display: grid; justify-items: center; gap: var(--s-4); padding-block-start: var(--s-2); text-align: center; }
 .post-title { margin-block-start: var(--s-2); }
 .card.post-card .post-step h2 { padding-inline: 0; }
 .post-card .card-close { inset-block-start: var(--s-3); background: var(--ticket-band); color: var(--on-ticket-band); }
-@media (max-width: 64rem) { .card.post-card:not(.stage-clear) > .card-close { inset-block-start: var(--s-5); } }
+@media (max-width: 64rem) { .card.post-card:not(.stage-clear) > .card-close { inset-block-start: calc(var(--s-5) - var(--s-1)); } }
 .post-actions { display: grid; justify-items: center; gap: var(--s-3); inline-size: 100%; }
 .post-actions .sticker-btn { inline-size: 100%; min-block-size: var(--goal-h); font: var(--type-button); }
-.post-card.is-name { background: var(--term); color: var(--term-text); }
-.post-card.is-name .post-band { background: var(--term); color: var(--term-soft); border-block-end-color: var(--term-line); }
-.post-card.is-name .card-close { background: var(--term); color: var(--term-text); border-color: var(--term-soft); box-shadow: none; }
+/* The name step: the pin, then letter slots, in the theme's own colours (owner 2026-12-19). */
+.post-card.is-name .card-close { background: var(--surface); color: var(--text); }
+.post-step.is-naming { position: relative; isolation: isolate; }
+.post-step.is-naming .pin-confetti { inset: 0 calc(var(--s-5) * -1); }
+@media (max-width: 40rem) { .post-step.is-naming .pin-confetti { inset-inline: calc(var(--s-4) * -1); } }
+.name-pin { display: grid; justify-items: center; padding-block-start: var(--s-5); }
+.name-pin .pin { inline-size: calc(var(--pin-w-small) * 1.6); }
+.name-pin.is-pro .pin-spark { background: var(--pin-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-naming .pin-confetti i { animation: pin-fall calc(var(--d-slow) * 3.7) var(--ease-move) calc(var(--step) * var(--d-slow) / 12) backwards; }
+  .name-pin .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) both; }
+  .name-pin .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) both; }
+  .name-pin .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.1) linear var(--d-move); }
+  .name-pin .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out) var(--d-move); }
+  .name-pin .pin-spark:nth-of-type(2) { animation-delay: calc(var(--d-move) + var(--d-quick)); }
+  .name-pin .pin-spark:nth-of-type(3) { animation-delay: calc(var(--d-move) + var(--d-base)); }
+  .name-pin .pin-spark:nth-of-type(4) { animation-delay: calc(var(--d-move) + var(--d-press)); }
+}
 .arcade { position: relative; display: grid; justify-items: center; gap: var(--s-6); inline-size: 100%; padding-block: var(--s-4); }
-.card.post-card .arcade h2 { padding: 0; color: var(--ticket-band); font: var(--type-h2); }
+.card.post-card .arcade h2 { padding: 0; color: var(--text); font: var(--type-h2); }
 .name-slots { display: flex; justify-content: center; gap: var(--s-1); inline-size: 100%; }
-.name-slots i { flex: 1; max-inline-size: var(--s-5); block-size: var(--btn-h); border-block-end: var(--line-2) solid var(--term-soft); font: normal var(--type-h2); line-height: var(--btn-h); white-space: pre; }
-.name-slots i.is-typed { border-block-end-width: var(--s-1); border-color: var(--term-text); }
-.name-slots i.is-next { border-block-end-width: var(--s-1); border-color: var(--ticket-band); }
-.arcade:focus-within .name-slots i.is-next { background: linear-gradient(var(--ticket-band), var(--ticket-band)) center / 70% 60% no-repeat; animation: cursor-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
+.name-slots i { flex: 1; max-inline-size: var(--s-5); block-size: var(--btn-h); border-block-end: var(--line-2) solid var(--border-strong); font: normal var(--type-h2); line-height: var(--btn-h); white-space: pre; }
+.name-slots i.is-typed { border-block-end-width: var(--s-1); border-color: var(--text); }
+.name-slots i.is-next { border-block-end-width: var(--s-1); border-color: var(--act); }
+.arcade:focus-within .name-slots i.is-next { background: linear-gradient(var(--act), var(--act)) center / 70% 60% no-repeat; animation: cursor-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
 .name-word { min-block-size: var(--btn-h); font: var(--type-h2); }
-.arcade:focus-within .name-word::after { content: ''; display: inline-block; inline-size: var(--s-4); block-size: var(--s-6); margin-inline-start: var(--s-1); vertical-align: middle; background: var(--ticket-band); animation: word-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
+.arcade:focus-within .name-word::after { content: ''; display: inline-block; inline-size: var(--s-4); block-size: var(--s-6); margin-inline-start: var(--s-1); vertical-align: middle; background: var(--act); animation: word-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
 @keyframes word-blink { 50% { opacity: 0; } }
 @keyframes cursor-blink { 50% { background-size: 0 0; } }
 /* 16px or more, or a phone zooms the page when the field is tapped. */
 .arcade-input { position: absolute; inset: 0; inline-size: 100%; opacity: 0; font-size: var(--fs-input); cursor: text; }
 .post-privacy { color: var(--text-soft); font: var(--type-caption); }
-.is-name .post-privacy { color: var(--term-soft); }
-.is-name .text-link { color: var(--term-text); }
 .post-image { inline-size: 100%; block-size: auto; aspect-ratio: 1; border: var(--line) solid var(--border); border-radius: var(--r-ctl); }
-.post-caption { display: flex; align-items: flex-start; inline-size: 100%; border: var(--line) solid var(--text-soft); border-radius: var(--r-ctl); background: var(--surface); text-align: start; }
+.post-caption { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-1) var(--s-2) var(--s-1) 0; inline-size: 100%; border: var(--line) solid var(--text-soft); border-radius: var(--r-ctl); background: var(--surface); text-align: start; }
 .post-caption textarea { flex: 1; min-inline-size: 0; padding: var(--s-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); font: var(--fw-regular) var(--fs-input)/var(--leading) var(--font-body); resize: none; field-sizing: content; }
 .post-caption .icon-button { flex: none; }
-/* One column, the card as wide as it needs, so the padding is even and the image, caption and buttons share edges. */
-.card.post-card.is-post { inline-size: min(calc(var(--post-preview) + var(--s-6) * 2), calc(100% - var(--s-6))); }
+/* Typing in the caption rings the whole box, copy button and all, so it reads as one field. */
+.post-caption:has(textarea:focus) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
+.post-caption textarea:focus-visible { outline: none; }
+/* One column on the name card's width; the image keeps its own size, centred. */
+.post-step.is-post { animation: post-in var(--d-base) var(--ease-out) both; }
+@keyframes post-in { from { opacity: 0; } }
 .post-step.is-post { gap: var(--s-4); padding-block: 0; }
 .post-side { display: grid; justify-items: center; gap: var(--s-4); inline-size: 100%; }
-.post-step.is-post .post-image { inline-size: 100%; }
+/* The image fills the card, and gives way on a short screen so the buttons stay in view. */
+.post-step.is-post .post-image { inline-size: min(100%, max(var(--post-preview), calc(100dvh - var(--post-preview) - var(--s-7)))); }
+/* With a caption and two buttons under it, the image takes what height is left, so nothing scrolls. */
+.post-step.is-post:has(.post-caption) .post-image { inline-size: min(100%, max(var(--post-preview-min), calc(100dvh - var(--post-chrome)))); }
 @media (max-width: 40rem) {
-  .card.post-card.is-post { inline-size: 100%; }
   .post-step.is-post { gap: var(--s-4); padding-block: var(--s-4) var(--s-2); }
 }
 .post-status:empty { display: none; }

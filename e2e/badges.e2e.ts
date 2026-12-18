@@ -61,16 +61,9 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   expect(download.suggestedFilename()).toBe('gitowl-rookie-post.png')
   if (SHOTS) await download.saveAs(`${SHOTS}/image.png`)
 
-  // No share sheet in the test browser: Share saves the image and copies the caption.
-  const shared = page.waitForEvent('download')
-  await dialog.getByRole('button', { name: 'Share', exact: true }).click()
-  expect((await shared).suggestedFilename()).toBe('gitowl-rookie-post.png')
-  await expect(dialog.getByRole('status')).toHaveText('Image saved and caption copied. Add both to your post.')
-
-  await dialog.getByRole('button', { name: 'Copy caption' }).click()
-  await expect(dialog.getByRole('status')).toHaveText('Caption copied.')
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
+  // No share sheet in the test browser: the image is all there is, with no Share button and no caption.
+  await expect(dialog.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0)
+  await expect(dialog.getByRole('textbox', { name: 'Caption' })).toHaveCount(0)
 
   expect(await kept(page)).not.toContain(NAME)
   expect(requests.join('\n')).not.toContain(NAME)
@@ -82,14 +75,47 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
 })
 
+test('where the device can share, there is a caption and Share hands both over', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async (data: ShareData) => {
+        document.documentElement.dataset.shared = `${data.files?.[0].name} ${data.text}`
+      },
+    })
+  })
+  await start(page, done(...ROOKIE))
+  await page.getByRole('button', { name: 'Share Rookie pin' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Continue without a name' }).click()
+  await expect(dialog.getByRole('button', { name: 'Download image' })).toBeVisible()
+
+  // Typing rings the box round the caption and its copy button, not the text field inside it.
+  await dialog.getByRole('textbox', { name: 'Caption' }).click()
+  await expect(dialog.locator('.post-caption')).toHaveCSS('outline-style', 'solid')
+  await expect(dialog.getByRole('textbox', { name: 'Caption' })).toHaveCSS('outline-style', 'none')
+  await shot(page, 'post-caption-focus')
+
+  await dialog.getByRole('button', { name: 'Copy caption' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Caption copied.')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
+
+  await dialog.getByRole('button', { name: 'Share', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer/)
+})
+
 test('the Logbook holds both pins, and the header none', async ({ page }) => {
   await start(page, done(...ROOKIE, ...PRO))
   await page.goto('/#/logbook')
-  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'Pin shelf' }).getByRole('button')).toHaveCount(2)
   await expect(page.locator('header .pin')).toHaveCount(0)
+  await expect(page.getByText('Rookie and Pro are yours. Master is on the way.')).toBeVisible()
+  await expect(page.getByText('Click a pin to share it.')).toBeVisible()
   await shot(page, 'logbook')
   await page.goto('/#/')
-  await page.getByRole('list', { name: 'What you’ve earned' }).scrollIntoViewIfNeeded()
+  await page.getByRole('list', { name: 'Pin shelf' }).scrollIntoViewIfNeeded()
   await shot(page, 'home-shelf')
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   await shot(page, 'home-shelf-dark')
@@ -99,13 +125,30 @@ test('the Logbook holds both pins, and the header none', async ({ page }) => {
   await shot(page, 'post-pro-dark')
 })
 
+test('the shelf stays away until a first level is passed', async ({ page }) => {
+  const shelf = page.getByRole('list', { name: 'Pin shelf' })
+  await start(page, { 1: { started: true } })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(shelf).toHaveCount(0)
+  await page.goto('/#/logbook')
+  await expect(page.getByRole('heading', { level: 1, name: 'Logbook' })).toBeVisible()
+  await expect(shelf).toHaveCount(0)
+  await start(page, done(1))
+  await expect(shelf).toBeVisible()
+  await expect(page.getByText('7 levels left until Rookie is yours.')).toBeVisible()
+  await expect(page.getByText('a pin to share it.')).toHaveCount(0)
+  await expect(page.locator('.pin-confetti')).toHaveCount(0)
+  await page.goto('/#/')
+  await expect(shelf).toBeVisible()
+})
+
 test('nothing to share before a set is finished, or with broken saved data', async ({ page }) => {
   await start(page, done(1, 2, 3))
-  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Pin shelf' }).getByRole('button')).toHaveCount(0)
   await page.evaluate((key) => localStorage.setItem(key, '{broken'), KEY)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'What you’ve earned' }).getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Pin shelf' }).getByRole('button')).toHaveCount(0)
 })
 
 test('Pro 1 points an absolute beginner to Rookie, until Rookie is done', async ({ page }) => {
@@ -125,6 +168,9 @@ test.describe('phone', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await start(page, done(...ROOKIE))
     await shot(page, 'phone-home')
+    await expect(page.getByText('Rookie is yours. 9 levels to go for Pro.')).toBeVisible()
+    await expect(page.getByText('Tap a pin to share it.')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.getByRole('button', { name: 'Share Rookie pin' }).click()
     await shot(page, 'phone-name')
     const dialog = page.getByRole('dialog')
