@@ -9,6 +9,7 @@ import { HowItWorks } from './HowItWorks'
 import { Icon } from './Icon'
 import { IncidentCard } from './IncidentCard'
 import { LevelCard } from './LevelCard'
+import { PinShelf } from './PinShelf'
 import { PixelIcon, type Picture } from './PixelIcon'
 import { ResumeCard } from './ResumeCard'
 import { SetPicker } from './SetPicker'
@@ -144,6 +145,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 {startLabel}
               </button>
             </div>
+            <PinShelf progress={progress} />
             <ol className="lv-grid" aria-label={text.path.levelsLabel}>
               {cards.map((card) => (
                 <li key={card.id}>

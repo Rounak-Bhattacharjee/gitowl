@@ -139,7 +139,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 
 /* hint, inside the terminal: it takes the room it needs and scrolls only to leave three lines of output in view */
 .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 3 + var(--s-4)); }
-.tip { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); margin: 0 var(--s-5) var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border: var(--line-2) solid var(--sticker-line); font: var(--type-body); border-radius: var(--r-panel); background: var(--tip-tint); color: var(--tip-text); }
+.tip { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-1) var(--s-3); margin: var(--s-4) var(--s-5) var(--s-2); padding: var(--s-4); border: var(--line-2) solid var(--sticker-line); font: var(--type-body); border-radius: var(--r-panel); background: var(--tip-tint); color: var(--tip-text); }
 .term .tip :focus-visible { outline-color: var(--tip-text); }
 /* A learning point outside the terminal: in a note, the debrief or its own sheet. */
 .tip-badge { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: var(--badge); block-size: var(--badge); border-radius: var(--r-chip); background: var(--tip-solid); color: var(--on-tip); }
@@ -147,7 +147,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .tip-side { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-3); }
 .tip-side button { display: grid; place-items: center; block-size: var(--tab-h); min-inline-size: var(--tab-h); padding-inline: var(--s-3); border-radius: var(--r-chip); font: var(--type-label); }
 /* The way to the next hint sits under the text, as a solid button, and stays put while a long hint scrolls. */
-.tip-foot { position: sticky; inset-block-end: calc(var(--s-3) * -1); grid-column: 2 / -1; display: flex; justify-content: flex-start; flex-wrap: wrap; gap: var(--s-3); padding-block: var(--s-2) var(--s-1); background: inherit; }
+.tip-foot { position: sticky; inset-block-end: calc(var(--s-4) * -1); grid-column: 2 / -1; display: flex; justify-content: flex-start; flex-wrap: wrap; gap: var(--s-3); padding-block: var(--s-2) var(--s-1); background: inherit; }
 .tip-foot button { block-size: calc(var(--s-6) + var(--s-2)); padding-inline: var(--s-4); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); font: var(--type-ui); }
 .tip-back { background: transparent; color: var(--tip-text); }
 .tip-back[aria-disabled="true"] { opacity: .5; cursor: default; }
@@ -417,7 +417,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   .prompt { padding: var(--s-1) var(--s-3) var(--s-4); }
   .term-input { font-size: var(--fs-input); }
   .prompt kbd { display: none; }
-  .tip { margin: 0 var(--s-3) var(--s-2); padding: var(--s-3); }
+  .tip { margin: var(--s-3) var(--s-3) var(--s-2); padding: var(--s-3); }
+  .tip-foot { inset-block-end: calc(var(--s-3) * -1); }
   .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 2 + var(--s-4)); }
   .tip-badge { grid-row: 1; align-self: center; inline-size: var(--s-5); block-size: var(--s-5); }
   .tip-body { grid-column: 1 / -1; }
@@ -2045,3 +2046,93 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
   .editor-choices .sticker-btn, .editor-foot .sticker-btn { flex-basis: 100%; }
   .editor-foot { inset-block-end: calc(var(--s-4) * -1); margin: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); }
 }
+
+/* Set pins, the finish screen and the post creator. */
+.pin { inline-size: var(--pin-w); block-size: auto; flex: none; }
+.pin.is-small { inline-size: var(--pin-w-small); }
+.pin-name { font-family: var(--font-pixel); }
+/* One sticker card split by ink lines, like the totals above it. */
+.pin-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: var(--s-6) 0 var(--s-5); padding: 0; list-style: none; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
+.pin-shelf li { display: flex; align-items: center; gap: var(--s-4); padding-inline-end: var(--s-5); }
+.pin-shelf li + li { border-inline-start: var(--line-2) solid var(--sticker-line); }
+.pin-tile { display: grid; place-items: center; align-self: stretch; flex: none; padding: var(--s-4) var(--s-5); border-inline-end: var(--line-2) solid var(--sticker-line); }
+.pin-tile.is-rookie { background: var(--art-1); }
+.pin-tile.is-pro { background: var(--art-2); }
+.pin-words { display: grid; gap: var(--s-1); flex: 1; min-inline-size: 0; text-align: start; }
+.pin-words b { font: var(--type-stat); }
+.pin-words span { color: var(--text-soft); font: var(--type-caption); }
+@media (max-width: 40rem) {
+  .pin-shelf { grid-auto-flow: row; }
+  .pin-shelf li { gap: var(--s-3); padding-inline-end: var(--s-3); }
+  .pin-shelf li + li { border-inline-start: 0; border-block-start: var(--line-2) solid var(--sticker-line); }
+  .pin-tile { padding-inline: var(--s-3); }
+  .pin-words b { font: var(--fw-regular) var(--fs-h2-phone)/var(--leading-tight) var(--font-pixel); white-space: nowrap; }
+}
+.pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
+@keyframes pin-stamp { from { opacity: 0; scale: 2.2; rotate: -14deg; } }
+/* The set-finish ticket: more air than Level clear, and no second block under the tear. */
+.set-finish .slip-head { justify-items: center; gap: var(--s-4); padding: var(--s-5) var(--s-5) var(--s-6); overflow: hidden; }
+.set-finish .slip { grid-template-columns: minmax(0, 1fr); }
+.set-finish .slip-head { grid-template-columns: minmax(0, 1fr); }
+.finish-hero { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; }
+.finish-hero > * { grid-area: 1 / 1; }
+.finish-hero .pin-stamp { position: relative; }
+.finish-rays { inline-size: min(var(--rays), 100%); aspect-ratio: 1; margin-block: calc((var(--rays) - var(--pin-w) * 1.2) / -2); border-radius: 50%; background: repeating-conic-gradient(var(--tip-line) 0 9deg, transparent 9deg 18deg); opacity: .5; mask: radial-gradient(closest-side, black 60%, transparent); animation: rays-in calc(var(--d-slow) * 2) var(--ease-out) both, rays-turn calc(var(--d-slow) * 5) var(--ease-out) calc(var(--d-slow) * 2) both; }
+@keyframes rays-turn { to { rotate: 40deg; } }
+@keyframes rays-in { from { opacity: 0; scale: .4; rotate: -60deg; } }
+.finish-sparks { position: relative; inline-size: min(var(--rays), 100%); block-size: 100%; pointer-events: none; }
+.finish-sparks i { position: absolute; inline-size: var(--s-4); block-size: var(--s-4); background: var(--tip-solid); clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); animation: twinkle calc(var(--d-slow) * 2) steps(2) calc(var(--d-slow) + var(--at) * var(--d-base)) 2 both; }
+.finish-sparks i:nth-child(3n + 2) { background: var(--act); }
+.finish-sparks i:nth-child(3n) { background: var(--info-text); }
+@keyframes twinkle { 0%, 100% { opacity: 0; scale: .4; } 50% { opacity: 1; scale: 1; } }
+.rain i { inset-block-start: calc(var(--s-4) * -1); animation: confetti-fall calc(var(--d-slow) * 4) linear calc(var(--d-move) + var(--at) * var(--d-press)) both; }
+@keyframes confetti-fall { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(var(--drift), 110vh) rotate(540deg); } }
+.set-finish .clear-real { block-size: var(--s-5); padding: 0; }
+.set-finish .clear-actions { gap: var(--s-4); padding-block: var(--s-2) var(--s-5); }
+.set-finish .clear-actions .sticker-btn { inline-size: 100%; font: var(--type-button); }
+.post-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) 0; padding-inline: var(--s-5) var(--s-8); background: var(--ticket-band); color: var(--on-ticket-band); border-block-end: var(--line-2) solid var(--sticker-line); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); }
+/* Under 64rem the card is a sheet: the band sits below its handle. */
+@media (max-width: 64rem) { .post-band { margin-block-start: 0; } }
+@media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); padding-inline-start: var(--s-4); } }
+.post-step { display: grid; justify-items: center; gap: var(--s-4); padding-block-start: var(--s-2); text-align: center; }
+.post-title { margin-block-start: var(--s-2); }
+.card.post-card .post-step h2 { padding-inline: 0; }
+.post-card .card-close { inset-block-start: var(--s-3); background: var(--ticket-band); color: var(--on-ticket-band); }
+@media (max-width: 64rem) { .card.post-card:not(.stage-clear) > .card-close { inset-block-start: var(--s-5); } }
+.post-actions { display: grid; justify-items: center; gap: var(--s-3); inline-size: 100%; }
+.post-actions .sticker-btn { inline-size: 100%; min-block-size: var(--goal-h); font: var(--type-button); }
+.post-card.is-name { background: var(--term); color: var(--term-text); }
+.post-card.is-name .post-band { background: var(--term); color: var(--term-soft); border-block-end-color: var(--term-line); }
+.post-card.is-name .card-close { background: var(--term); color: var(--term-text); border-color: var(--term-soft); box-shadow: none; }
+.arcade { position: relative; display: grid; justify-items: center; gap: var(--s-6); inline-size: 100%; padding-block: var(--s-4); }
+.card.post-card .arcade h2 { padding: 0; color: var(--ticket-band); font: var(--type-h2); }
+.name-slots { display: flex; justify-content: center; gap: var(--s-1); inline-size: 100%; }
+.name-slots i { flex: 1; max-inline-size: var(--s-5); block-size: var(--btn-h); border-block-end: var(--line-2) solid var(--term-soft); font: normal var(--type-h2); line-height: var(--btn-h); white-space: pre; }
+.name-slots i.is-typed { border-block-end-width: var(--s-1); border-color: var(--term-text); }
+.name-slots i.is-next { border-block-end-width: var(--s-1); border-color: var(--ticket-band); }
+.arcade:focus-within .name-slots i.is-next { background: linear-gradient(var(--ticket-band), var(--ticket-band)) center / 70% 60% no-repeat; animation: cursor-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
+.name-word { min-block-size: var(--btn-h); font: var(--type-h2); }
+.arcade:focus-within .name-word::after { content: ''; display: inline-block; inline-size: var(--s-4); block-size: var(--s-6); margin-inline-start: var(--s-1); vertical-align: middle; background: var(--ticket-band); animation: word-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
+@keyframes word-blink { 50% { opacity: 0; } }
+@keyframes cursor-blink { 50% { background-size: 0 0; } }
+/* 16px or more, or a phone zooms the page when the field is tapped. */
+.arcade-input { position: absolute; inset: 0; inline-size: 100%; opacity: 0; font-size: var(--fs-input); cursor: text; }
+.post-privacy { color: var(--text-soft); font: var(--type-caption); }
+.is-name .post-privacy { color: var(--term-soft); }
+.is-name .text-link { color: var(--term-text); }
+.post-image { inline-size: 100%; block-size: auto; aspect-ratio: 1; border: var(--line) solid var(--border); border-radius: var(--r-ctl); }
+.post-caption { display: flex; align-items: flex-start; inline-size: 100%; border: var(--line) solid var(--text-soft); border-radius: var(--r-ctl); background: var(--surface); text-align: start; }
+.post-caption textarea { flex: 1; min-inline-size: 0; padding: var(--s-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); font: var(--fw-regular) var(--fs-input)/var(--leading) var(--font-body); resize: none; field-sizing: content; }
+.post-caption .icon-button { flex: none; }
+/* One column, the card as wide as it needs, so the padding is even and the image, caption and buttons share edges. */
+.card.post-card.is-post { inline-size: min(calc(var(--post-preview) + var(--s-6) * 2), calc(100% - var(--s-6))); }
+.post-step.is-post { gap: var(--s-4); padding-block: 0; }
+.post-side { display: grid; justify-items: center; gap: var(--s-4); inline-size: 100%; }
+.post-step.is-post .post-image { inline-size: 100%; }
+@media (max-width: 40rem) {
+  .card.post-card.is-post { inline-size: 100%; }
+  .post-step.is-post { gap: var(--s-4); padding-block: var(--s-4) var(--s-2); }
+}
+.post-status:empty { display: none; }
+.post-status { color: var(--text-soft); font: var(--type-caption); }
+.beginner-tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding-inline: var(--s-3); border-radius: var(--r-ctl); background: var(--tip-tint); color: var(--text); }
