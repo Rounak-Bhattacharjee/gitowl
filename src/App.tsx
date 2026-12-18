@@ -400,9 +400,9 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   // The last command was the other host's tool: say so, with one tap to the host it belongs to.
   const wrongHost: HostId | undefined = !level.forHost
     ? undefined
-    : stage.host === 'github' && /^\s*glab\s+mr\b/.test(stage.session.history.at(-1) ?? '')
+    : stage.host === 'github' && /^\s*glab\s+(mr|ci|release)\b/.test(stage.session.history.at(-1) ?? '')
       ? 'gitlab'
-      : stage.host === 'gitlab' && /^\s*gh\s+pr\b/.test(stage.session.history.at(-1) ?? '')
+      : stage.host === 'gitlab' && /^\s*gh\s+(pr|run|release)\b/.test(stage.session.history.at(-1) ?? '')
         ? 'github'
         : undefined
 

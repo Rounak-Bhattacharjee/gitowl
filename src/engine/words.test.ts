@@ -20,7 +20,7 @@ describe('next words', () => {
     const next = (line: string) => nextWords(state, line, ['gh pr list', 'glab mr list']).map((word) => word.text)
     expect(next('')).toContain('gh')
     expect(next('gh ')).toEqual(['pr'])
-    expect(next('gh pr ').sort()).toEqual(['create', 'list', 'merge', 'view'])
+    expect(next('gh pr ').sort()).toEqual(['checks', 'create', 'list', 'merge', 'view'])
     expect(next('gh pr create ')).toEqual(['--fill'])
     expect(next('gh pr merge ')).toEqual(['--merge', '--squash', '--delete-branch'])
     expect(next('gh pr merge --merge ')).toEqual(['--squash', '--delete-branch'])

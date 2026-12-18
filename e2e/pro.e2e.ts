@@ -10,7 +10,7 @@ type Shell = 'gitbash' | 'powershell' | 'zsh'
 const SHELLS: Shell[] = ['gitbash', 'powershell', 'zsh']
 const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
 
-/** A solving route per Pro level (internal ids 9 to 15). */
+/** A solving route per Pro level (internal ids 9 to 16). */
 const routes: Record<number, (shell: Shell) => string[]> = {
   9: (shell) => [shell === 'powershell' ? 'Add-Content .gitignore ".env"' : 'echo ".env" >> .gitignore', 'git add .', 'git commit -m "Add orders"'],
   10: () => [`git clone ${GH}`, 'cd juniper-bakery', 'git switch newsletter'],
@@ -26,6 +26,7 @@ const routes: Record<number, (shell: Shell) => string[]> = {
   ],
   14: () => ['git push -u origin gift-cards', 'gh pr create --fill', 'gh pr view', 'gh pr merge --merge --delete-branch'],
   15: () => ['gh pr view 8 --comments', 'git switch menu-prices', "echo '<h1>Menu</h1>' > menu.html", "echo '<p>Latte  $4.50</p>' >> menu.html", "echo '<p>Scone  $3.25</p>' >> menu.html", 'git commit -am "Use two decimals"', 'git push'],
+  16: () => ['gh pr checks', 'cat order.html', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push'],
 }
 
 /** Saves, then reloads at once, so the running page cannot write its own state back over it. */
@@ -48,7 +49,7 @@ async function play(page: Page, shell: Shell, id: number, size: string) {
   expect((await saved(page)).levels[id]).toMatchObject({ passed: true, stars: 3 })
 }
 
-for (const shell of SHELLS) for (const id of [9, 10, 11, 12, 13, 14, 15]) {
+for (const shell of SHELLS) for (const id of [9, 10, 11, 12, 13, 14, 15, 16]) {
   test(`Pro level ${id - 8} plays through in ${shell}`, async ({ page }) => play(page, shell, id, 'desk'))
 }
 
@@ -64,6 +65,18 @@ test('Pro 6 on GitLab: the host is remembered, the words follow it, and the leve
   await page.getByRole('button', { name: 'See your stars' }).click()
   await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
   expect((await saved(page)).levels[14]).toMatchObject({ passed: true, stars: 3 })
+})
+
+test('Pro 8 on GitLab: the words say pipeline, and the level plays through with glab ci', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', host: 'gitlab', levels: {} })
+  await page.reload()
+  await openLevel(page, 16)
+  await expect(page.getByText('pipeline', { exact: false }).first()).toBeVisible()
+  for (const command of ['glab ci status', 'glab ci trace test', "echo '<h1>Order</h1>' > order.html", "echo '<p>Bread box  $8.00</p>' >> order.html", "echo '<p>Jam  $4.00</p>' >> order.html", "echo '<p>Total  $12.00</p>' >> order.html", 'git commit -am "Fix the total"', 'git push']) await run(page, command)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  await expect(page.getByRole('dialog', { name: 'Level clear' })).toBeVisible()
+  expect((await saved(page)).levels[16]).toMatchObject({ passed: true, stars: 3 })
 })
 
 test('Pro 6: the other host\'s tool offers one tap to its host, and switching asks once work has begun', async ({ page }) => {
@@ -118,7 +131,7 @@ test('the set chooser switches the homepage, the Logbook and the level list', as
   await page.reload()
   const sets = page.getByRole('combobox', { name: 'Level set' })
   await sets.selectOption('pro')
-  await expect(page.locator('.lv-grid button')).toHaveCount(7)
+  await expect(page.locator('.lv-grid button')).toHaveCount(8)
   await page.locator('#path').scrollIntoViewIfNeeded()
   await shot(page, 'desk-home-pro')
   await page.getByRole('link', { name: 'Logbook' }).first().click()

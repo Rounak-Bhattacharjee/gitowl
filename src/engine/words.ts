@@ -53,7 +53,7 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
       .filter((name) => partial.startsWith('.') || !name.startsWith('.'))
       .filter((name) => !kind || state.fs.get(joinPath(state.cwd, name))!.kind === kind)
       .map(escape)
-  const { branches, remotes } = repoNames(state.fs, state.cwd)
+  const { branches, remotes, tags } = repoNames(state.fs, state.cwd)
   const [command, sub] = words
   const last = words[words.length - 1]
   const message = () => found.set(MESSAGE, { text: MESSAGE, type: true })
@@ -80,10 +80,17 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
     else if (sub === 'push') {
       if (!words.includes('-u')) add('-u')
       if (plain.length === 1 && !words.includes('--delete')) add('--delete')
-      add(...(plain.length ? (plain.length === 1 ? branches : []) : remotes))
+      if (!plain.length && tags.length && !words.includes('--tags')) add('--tags')
+      add(...(plain.length ? (plain.length === 1 ? [...branches, ...tags] : []) : remotes))
     } else if (sub === 'clone' && words.length === 2) add(...chips.filter(isUrl))
     else if (sub === 'remote' && words[2] === 'add' && words.length === 4) add(...chips.filter(isUrl))
     else if (sub === 'remote' && words.length === 2) add('-v')
+    else if (sub === 'tag') {
+      if (words.length === 2) add('-a', '-l', '-d')
+      else if (last === '-m') message()
+      else if (words.includes('-a') && !words.includes('-m') && words.length >= 4) add('-m')
+      else if (last === '-d') add(...tags)
+    } else if (sub === 'show' && words.length === 2) add('HEAD', ...tags, ...branches)
   }
 
   // The host's command line: gh pr and glab mr.
@@ -93,8 +100,23 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
       view: ['--comments'],
       merge: command === 'gh' ? ['--merge', '--squash', '--delete-branch'] : ['--remove-source-branch', '--yes'],
     }
-    if (words.length === 2) add('create', 'view', 'list', 'merge')
+    if (words.length === 2) add('create', 'view', 'list', 'merge', ...(command === 'gh' ? ['checks'] : []))
     else add(...(flags[words[2]] ?? []).filter((flag) => !words.includes(flag)))
+  }
+  // Checks and logs: gh run view, glab ci status and glab ci trace.
+  if (command === 'gh' && sub === 'run') {
+    if (words.length === 2) add('view')
+    else if (words.length >= 3 && words[2] === 'view' && !words.includes('--log-failed')) add('--log-failed')
+  }
+  if (command === 'glab' && sub === 'ci' && words.length === 2) add('status', 'trace')
+  // Releases and tags.
+  if ((command === 'gh' || command === 'glab') && sub === 'release') {
+    if (words.length === 2) add('create', 'list', 'view', 'delete')
+    else if (words[2] === 'delete') add(...(['--yes', command === 'gh' ? '--cleanup-tag' : '--with-tag'].filter((flag) => !words.includes(flag))))
+    else if (words[2] === 'create') {
+      if (words.length >= 4 && last !== '--notes' && last !== '-N') add(...(words.includes('--notes') || words.includes('-N') || words.includes('--generate-notes') ? [] : ['--notes', ...(command === 'gh' ? ['--generate-notes'] : [])]))
+      if (last === '--notes' || last === '-N') message()
+    }
   }
 
   return [...found.values()].filter((word) => word.text.startsWith(partial) && word.text !== partial)

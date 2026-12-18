@@ -20,7 +20,7 @@ describe('level sets', () => {
 
   it('holds eight Rookie levels and the Pro ones built so far', () => {
     expect(inSet(levels, 'rookie')).toHaveLength(8)
-    expect(inSet(levels, 'pro')).toHaveLength(7)
+    expect(inSet(levels, 'pro')).toHaveLength(8)
   })
 
   it('gives every level a command tag for its card, so the Logbook and homepage can draw it', () => {

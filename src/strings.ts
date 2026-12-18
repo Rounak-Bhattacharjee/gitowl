@@ -14,6 +14,11 @@ export const hosts = {
     comments: 'gh pr view --comments',
     create: 'gh pr create --fill',
     merge: 'gh pr merge --merge --delete-branch',
+    check: 'checks',
+    checkFailed: 'checks failed',
+    checkGreen: 'checks are green',
+    status: 'gh pr checks',
+    logHow: 'gh run view, then the run number from that list, then --log-failed, prints the log.',
   },
   gitlab: {
     id: 'gitlab',
@@ -28,6 +33,11 @@ export const hosts = {
     comments: 'glab mr view --comments',
     create: 'glab mr create --fill --yes',
     merge: 'glab mr merge --remove-source-branch --yes',
+    check: 'pipeline',
+    checkFailed: 'pipeline failed',
+    checkGreen: 'pipeline is green',
+    status: 'glab ci status',
+    logHow: 'glab ci trace test prints the log of the job called test.',
   },
 } as const
 export type Words = (typeof hosts)[keyof typeof hosts]
@@ -358,7 +368,7 @@ export const strings = {
       goals: (met: number, total: number) => `${met} of ${total} ${total === 1 ? 'goal' : 'goals'}`,
       label: (id: number, title: string, status: string, extra: string) => `Level ${id}, ${title}, ${status}${extra ? `, ${extra}` : ''}`,
       // The commands each level is about, shown on its card.
-      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr'],
+      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr', 'pr checks run view'],
     },
     strip: {
       label: 'What you get',
@@ -761,7 +771,7 @@ export const strings = {
       `Real ${tool} asks these questions one at a time, then opens your browser to finish signing in. gitowl picked the usual answers and signed in a made-up account. This is a simulation: no real sign-in happened and nothing was sent.`,
     authNoToken: (tool: string) => `gitowl never asks for a real token. Use ${tool} auth login, which signs in a made-up account.`,
     requestScope: (tool: string, group: string) =>
-      `gitowl simulates ${tool} ${group} create, view, list and merge only. This is a simulation: nothing is sent to ${tool === 'gh' ? 'GitHub' : 'GitLab'}.`,
+      `gitowl simulates ${tool} ${group} create, view, list${tool === 'gh' ? ', checks' : ''} and merge only. This is a simulation: nothing is sent to ${tool === 'gh' ? 'GitHub' : 'GitLab'}.`,
     requestFill: (tool: string) =>
       `Real ${tool} would now ask for a title and a description. gitowl cannot ask: add --fill to use your commit message, or --title "..." to write your own.`,
     requestMethod: (tool: string, flag: string) =>
@@ -770,6 +780,23 @@ export const strings = {
       `Real ${tool} would now ask you to confirm. gitowl cannot ask: add --yes to ${action} without the questions.`,
     requestRebase: () => `gitowl does not simulate a rebase merge. Use the merge commit, or --squash to make one commit.`,
     requestPlaceholder: (text: string) => `${text} is a placeholder: type the real text instead.`,
+    tagMessage: 'Real git would open a text editor for the tag message here. In gitowl, add the message with -m, for example: git tag -a v1.0.0 -m "First stable menu"',
+    checksScope: (tool: string) =>
+      `gitowl simulates ${tool === 'gh' ? 'gh pr checks and gh run view' : 'glab ci status and glab ci trace'} only. This is a simulation: nothing is sent to ${tool === 'gh' ? 'GitHub' : 'GitLab'}.`,
+    runNeedsId: 'Real gh would now ask which run to show. gitowl cannot ask: add the run number that gh pr checks printed, then --log-failed.',
+    runPassed: 'That run passed, so it has no failed log. Use gh pr checks to see the result.',
+    traceNeedsJob: 'Real glab would now ask which job to show. gitowl cannot ask: add the job name that glab ci status printed, for example: glab ci trace test',
+    tracePassed: 'That job passed, so there is nothing to fix in its log. Use glab ci status to see the result.',
+    releaseScope: (tool: string) =>
+      `gitowl simulates ${tool} release create, list, view and delete only. This is a simulation: nothing is sent to ${tool === 'gh' ? 'GitHub' : 'GitLab'}.`,
+    releaseNotes: (tool: string) =>
+      tool === 'gh'
+        ? 'Real gh would now ask for a title and notes. gitowl cannot ask: add --notes "..." to write them, or --generate-notes to list the commits.'
+        : 'Real glab would now ask for notes. gitowl cannot ask: add --notes "..." to write them.',
+    releaseGenerate: 'glab has no --generate-notes. Write the notes yourself: --notes "..."',
+    releaseGenerated: 'gitowl’s generated notes are simplified: real GitHub also lists pull requests and links. The idea is the same: it writes the list for you.',
+    releaseTagCreated: (tag: string, branch: string) =>
+      `The tag ${tag} was not on the host, so the release made one at the newest commit of ${branch}. A tag you made on your own computer has to be pushed first: git push origin ${tag}.`,
   },
   concepts: {
     terminal: {
@@ -1432,6 +1459,62 @@ export const strings = {
         `git push: the ${w.pr} page shows your new commit.`,
         `Nobody to review you? Comment on your own ${w.pr}: it works the same.`,
       ],
+    },
+    l16: {
+      title: 'Level 8: Red cross',
+      report: (w: Words) => `Your order page ${w.pr} has a red cross: the ${w.checkFailed}. Find out why, fix it and push.`,
+      takeaway: 'A red check comes with a log. Read it before you change anything.',
+      pills: (w: Words) => ['Total fixed', `Green ${w.check}`],
+      note: (w: Words) => `The ${w.check} on your ${w.pr} failed. **Read the log, fix what it names and push**: it runs again by itself.`,
+      learn: (w: Words) => `Every push to a ${w.pr}’s branch runs the ${w.check} again, so you can fix, push and watch it turn green.`,
+      welcome: (w: Words) => `You are on order-total. ${w.status} shows what failed.`,
+      goals: (w: Words) => ['order-total has a commit that fixes the total', `The fix is pushed, on the same ${w.pr} (${w.mark}9), and the ${w.checkGreen}`],
+      test: 'the order total adds up',
+      step: {
+        done: 'Fixed, pushed and green. Press Check it.',
+        then: 'These commands finish the level from where you are. The echo lines write order.html the way it should read; in real life you would edit it with code order.html:',
+        repoGone: 'The repository is gone, and its history with it. Press Reset level.',
+        lostBranch: 'Your order commit is no longer on the branch of the request. Never rewrite a branch that is being checked. Press Reset level.',
+        second: (w: Words) => `That is a second branch or ${w.pr} for one change, or main changed on the team repository. Press Reset level.`,
+        elsewhere: (w: Words, here: string) => `The fix belongs on order-total, the branch of the ${w.pr}, not on ${here}.`,
+        elsewhereHow: (w: Words) => `${w.status} names the branch. git switch order-total moves to it.`,
+        loose: 'You wrote order.html where the branch isn’t. Git won’t switch branches over a loose copy of a file the branch already has.',
+        looseHow: 'rm order.html removes it. Then git switch order-total, and make the fix there.',
+        leftovers: 'Your folder has other changes that aren’t committed. They would end up in the fix.',
+        leftoversHow: 'git status lists them. git restore undoes an edit, and git restore --staged unstages one.',
+        spoiled: 'Your commit on order-total changes more than the total. A fix for a failing check should hold only what the log names.',
+        extra: 'The pushed commit changes more than order.html. It is on the branch now, and a rewrite would hide it from the request. Press Reset level.',
+        behind: 'Your copy of order-total is missing the commit that is being checked. A push would be rejected.',
+        behindHow: 'git reset --hard origin/order-total makes your copy match the pushed one. Then make the fix again.',
+        mainFix: (w: Words) => `The fix is on your own main, not on the branch of the ${w.pr}, so the ${w.check} didn’t run again.`,
+        mainFixHow: 'git reset --hard origin/main on main puts it back. Then git switch order-total and make the fix again.',
+        edit: (w: Words) => `The ${w.checkFailed}. Read the log: it names the file, the line, and what it expected.`,
+        editHow: (w: Words) => `${w.status} shows the failed run. ${w.logHow} Then fix that line in order.html: code order.html opens the editor.`,
+        stillRed: (w: Words) => `You pushed, and the ${w.check} ran again: it is still red. Read the new log.`,
+        stillRedHow: (w: Words) => `${w.status} shows the new run. ${w.logHow} The line it names is still not right.`,
+        commit: 'The fix is in the file, but git only pushes commits.',
+        commitHow: 'git commit -am "Fix the total" saves it on the branch. Then git push sends it.',
+        push: (w: Words) => `The fix is only on your laptop. The ${w.check} runs on what is pushed.`,
+        pushHow: (w: Words) => `The branch is already linked to its copy, so a plain git push is enough. Then ${w.status} shows the new result.`,
+      },
+      debrief: (w: Words) =>
+        `Every push to the branch of a ${w.pr} runs the ${w.check} again. The log named the file, the line and what it expected, so the fix was one line. Read the log first, fix what it names, push, and watch it turn green. Many teams also refuse to merge until the ${w.check} is green: here nothing was blocked, but expect that on a real project.`,
+      realWorld: (w: Words) =>
+        w.id === 'github'
+          ? [
+              'Use a practice repository that has a workflow in .github/workflows (or add one that runs your tests).',
+              'Push a branch and open a pull request: gh pr create --fill.',
+              'gh pr checks shows the result. If it is red, gh run view, then the run number, then --log-failed, prints why.',
+              'Fix the file, commit, git push: the checks run again by themselves.',
+              'No command line? The Checks tab on the pull request page shows the same log.',
+            ]
+          : [
+              'Use a practice repository that has a .gitlab-ci.yml (or add one that runs your tests).',
+              'Push a branch and open a merge request: glab mr create --fill --yes.',
+              'glab ci status shows the result. If it is red, glab ci trace followed by the job name prints why.',
+              'Fix the file, commit, git push: the pipeline runs again by itself.',
+              'No command line? The Pipelines page of the project shows the same log.',
+            ],
     },
   },
 } as const

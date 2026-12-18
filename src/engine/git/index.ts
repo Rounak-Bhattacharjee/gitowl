@@ -3,15 +3,18 @@ import { strings } from '../../strings'
 import type { Command, CommandResult } from '../commands'
 import { code } from '../code'
 import { gh, glab } from '../gh'
+import { ghRun, glabCi, prChecks } from '../ci'
 import { requests } from '../pr'
+import { releases } from '../release'
 import { branchCommands } from './branches'
 import { configCommand } from './config'
 import { error, print, type RepoCommand } from './context'
 import { init, localCommands } from './local'
 import { findRepo } from './model'
 import { clone, remoteCommands } from './remote'
+import { tagCommands } from './tags'
 
-const REPO_COMMANDS: Record<string, RepoCommand> = { ...localCommands, ...branchCommands, ...remoteCommands }
+const REPO_COMMANDS: Record<string, RepoCommand> = { ...localCommands, ...branchCommands, ...remoteCommands, ...tagCommands }
 
 export const GIT_SUBCOMMANDS = ['clone', 'config', 'init', ...Object.keys(REPO_COMMANDS)].sort()
 
@@ -19,7 +22,7 @@ export const GIT_SUBCOMMANDS = ['clone', 'config', 'init', ...Object.keys(REPO_C
 const NOT_SIMULATED = [
   'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'describe',
   'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'range-diff', 'rebase', 'reflog',
-  'revert', 'rm', 'shortlog', 'show', 'sparse-checkout', 'stash', 'submodule', 'tag', 'worktree',
+  'revert', 'rm', 'shortlog', 'sparse-checkout', 'stash', 'submodule', 'worktree',
 ]
 
 /** Git's weighted Damerau-Levenshtein distance: swap 0, substitution 2, insertion 1, deletion 3. */
@@ -83,9 +86,28 @@ export const git: Command = (context): CommandResult => {
 const pullRequests = requests('gh', git)
 const mergeRequests = requests('glab', git)
 
+const ghReleases = releases('gh')
+const glabReleases = releases('glab')
+
 export const gitCommands: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['git', git],
-  ['gh', (context) => (context.args[0] === 'pr' ? pullRequests(context) : gh(context))],
-  ['glab', (context) => (context.args[0] === 'mr' ? mergeRequests(context) : glab(context))],
+  [
+    'gh',
+    (context) => {
+      const [group, action] = context.args
+      if (group === 'pr') return action === 'checks' ? prChecks(context) : pullRequests(context)
+      if (group === 'run') return ghRun(context)
+      return group === 'release' ? ghReleases(context) : gh(context)
+    },
+  ],
+  [
+    'glab',
+    (context) => {
+      const [group] = context.args
+      if (group === 'mr') return mergeRequests(context)
+      if (group === 'ci') return glabCi(context)
+      return group === 'release' ? glabReleases(context) : glab(context)
+    },
+  ],
   ['code', code],
 ])

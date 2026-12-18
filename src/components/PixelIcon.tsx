@@ -33,6 +33,8 @@ export const ART: Record<number, readonly string[]> = {
   14: ['............', '..########..', '..#oooooo#..', '..#o####o#..', '..#o#oo#o#..', '..#o####o#..', '..#oooooo#..', '..#oooowo#..', '..#oooooo#..', '..#oooooo#..', '..########..', '............'],
   // Pro 7 Mia's comment: a speech bubble with a tick
   15: ['............', '.##########.', '.#oooooooo#.', '.#ooooo#oo#.', '.#oooo#ooo#.', '.#o#o#oooo#.', '.#oo#ooooo#.', '.#oooooooo#.', '.####oo#####', '....#oo#....', '.....##.....', '............'],
+  // Pro 8 Red cross: a box with a cross, the red check
+  16: ['............', '.##########.', '.#oooooooo#.', '.#o#oooo#o#.', '.#oo#oo#oo#.', '.#ooo##ooo#.', '.#ooo##ooo#.', '.#oo#oo#oo#.', '.#o#oooo#o#.', '.#oooooooo#.', '.##########.', '............'],
 }
 
 // The homepage value cards and How it works cards.

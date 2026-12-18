@@ -8,10 +8,11 @@ import { GH_USER } from './gh'
 import { merge3 } from './git/merge3'
 import { addCommit, ancestors, findRepo, mergeBase, newestFirst, pullsOf, saveRepo, serverKey, setPulls, treeOf, type GitWorld, type PullRequest, type Repo, type Tree } from './git/model'
 import type { Line } from './types'
+import { table } from './table'
 
-type Tool = 'gh' | 'glab'
+export type Tool = 'gh' | 'glab'
 
-type Kind = {
+export type Kind = {
   tool: Tool
   /** The word after the tool: gh pr, glab mr. */
   group: 'pr' | 'mr'
@@ -21,12 +22,12 @@ type Kind = {
   mark: string
 }
 
-const KINDS: Record<Tool, Kind> = {
+export const KINDS: Record<Tool, Kind> = {
   gh: { tool: 'gh', group: 'pr', host: 'github.com', hostName: 'GitHub', noun: 'pull request', mark: '#' },
   glab: { tool: 'glab', group: 'mr', host: 'gitlab.com', hostName: 'GitLab', noun: 'merge request', mark: '!' },
 }
 
-type Spec = { flags: Record<string, string>; valued: Record<string, string> }
+export type Spec = { flags: Record<string, string>; valued: Record<string, string> }
 
 const SPECS: Record<Tool, Record<string, Spec>> = {
   gh: {
@@ -43,9 +44,9 @@ const SPECS: Record<Tool, Record<string, Spec>> = {
   },
 }
 
-type Parsed = { flags: Set<string>; values: Map<string, string>; operands: string[]; failure?: string }
+export type Parsed = { flags: Set<string>; values: Map<string, string>; operands: string[]; failure?: string }
 
-function parse(args: string[], spec: Spec): Parsed {
+export function parse(args: string[], spec: Spec): Parsed {
   const result: Parsed = { flags: new Set(), values: new Map(), operands: [] }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
@@ -65,15 +66,15 @@ function parse(args: string[], spec: Spec): Parsed {
   return result
 }
 
-const lines = (...text: string[]): Line[] => text.map((line) => [line])
-const errors = (...text: string[]): CommandResult => ({ errors: text })
+export const lines = (...text: string[]): Line[] => text.map((line) => [line])
+export const errors = (...text: string[]): CommandResult => ({ errors: text })
 
-const PLACEHOLDER = /<[^<>\n]+>/
+export const PLACEHOLDER = /<[^<>\n]+>/
 
-type Target = { world: GitWorld; repo: Repo; root: string; key: string; url: string; name: string; branches: ReadonlyMap<string, string> }
+export type Target = { world: GitWorld; repo: Repo; root: string; key: string; url: string; name: string; branches: ReadonlyMap<string, string> }
 
 /** Finds the hosted repository the folder's `origin` points at, or says why not. */
-function locate(context: CommandContext, kind: Kind): Target | CommandResult {
+export function locate(context: CommandContext, kind: Kind): Target | CommandResult {
   const found = findRepo(context.fs, context.cwd)
   if (!found) return errors(kind.tool === 'gh' ? 'failed to run git: fatal: not a git repository (or any of the parent directories): .git' : 'fatal: not a git repository (or any of the parent directories): .git')
   const { repo, root } = found
@@ -101,18 +102,18 @@ function locate(context: CommandContext, kind: Kind): Target | CommandResult {
   return { world, repo, root, key, url: url.replace(/\.git\/?$/, '').replace(/^git@([^:]+):/, 'https://$1/'), name: key.split('/').slice(1).join('/'), branches }
 }
 
-const isTarget = (found: Target | CommandResult): found is Target => 'key' in found
+export const isTarget = (found: Target | CommandResult): found is Target => 'key' in found
 
-const address = (target: Target, kind: Kind, number: number) =>
+export const address = (target: Target, kind: Kind, number: number) =>
   `https://${kind.host}/${target.name}${kind.tool === 'gh' ? '/pull/' : '/-/merge_requests/'}${number}`
 
 /** Commits on `head` that `base` does not have, newest first. */
-function ahead(world: GitWorld, head: string, base: string) {
+export function ahead(world: GitWorld, head: string, base: string) {
   const known = ancestors(world, base)
   return newestFirst(world, [...ancestors(world, head)].filter((id) => !known.has(id)))
 }
 
-function resolve(target: Target, kind: Kind, operand: string | undefined): PullRequest | CommandResult {
+export function resolve(target: Target, kind: Kind, operand: string | undefined): PullRequest | CommandResult {
   const all = pullsOf(target.world, target.key)
   if (operand === undefined) {
     const branch = 'branch' in target.repo.head ? target.repo.head.branch : undefined
@@ -126,7 +127,7 @@ function resolve(target: Target, kind: Kind, operand: string | undefined): PullR
   return errors(number ? `Could not resolve to a ${kind.tool === 'gh' ? 'PullRequest' : 'MergeRequest'} with the number of ${number[1]}. (repository.pullRequest)` : `no ${kind.noun}s found for branch "${operand}"`)
 }
 
-const isPull = (found: PullRequest | CommandResult): found is PullRequest => 'number' in found
+export const isPull = (found: PullRequest | CommandResult): found is PullRequest => 'number' in found
 
 const replace = (world: GitWorld, key: string, pull: PullRequest) =>
   setPulls(world, key, pullsOf(world, key).map((each) => (each.number === pull.number ? pull : each)))
@@ -217,10 +218,10 @@ function list(kind: Kind, target: Target): CommandResult {
   if (!open.length) return { out: lines('', `No open ${kind.noun}s in ${target.name}`, '') }
   if (kind.tool === 'gh') {
     return {
-      out: lines('', `Showing ${open.length} of ${open.length} open pull request${open.length === 1 ? '' : 's'} in ${target.name}`, '', ...open.map((pull) => `${kind.mark}${pull.number}\t${pull.title}\t${pull.head}\tabout 1 minute ago`)),
+      out: [...lines('', `Showing ${open.length} of ${open.length} open pull request${open.length === 1 ? '' : 's'} in ${target.name}`, ''), ...table(open.map((pull) => [`${kind.mark}${pull.number}`, pull.title, pull.head, 'about 1 minute ago']), [1, 2])],
     }
   }
-  return { out: lines(`Showing ${open.length} open merge request${open.length === 1 ? '' : 's'} on ${target.name}. (Page 1)`, '', ...open.map((pull) => `!${pull.number}\t${target.name}!${pull.number}\t${pull.title}\t(${pull.base}) ← (${pull.head})`), '') }
+  return { out: [...lines(`Showing ${open.length} open merge request${open.length === 1 ? '' : 's'} on ${target.name}. (Page 1)`, ''), ...table(open.map((pull) => [`!${pull.number}`, `${target.name}!${pull.number}`, pull.title, `(${pull.base}) ← (${pull.head})`]), [2]), ['']] }
 }
 
 /** Each file takes the side that changed it; a file both sides changed is merged line by line. Undefined when that is not clean. */
