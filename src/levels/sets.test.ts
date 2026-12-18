@@ -18,9 +18,9 @@ describe('level sets', () => {
     expect(two.filter((level) => isLastInSet(two, level)).map((level) => level.id)).toEqual([3, 5])
   })
 
-  it('holds eight Rookie levels and the Pro ones built so far', () => {
+  it('holds eight Rookie levels and the nine Pro ones', () => {
     expect(inSet(levels, 'rookie')).toHaveLength(8)
-    expect(inSet(levels, 'pro')).toHaveLength(8)
+    expect(inSet(levels, 'pro')).toHaveLength(9)
   })
 
   it('gives every level a command tag for its card, so the Logbook and homepage can draw it', () => {

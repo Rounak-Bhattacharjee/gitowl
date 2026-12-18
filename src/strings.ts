@@ -19,6 +19,12 @@ export const hosts = {
     checkGreen: 'checks are green',
     status: 'gh pr checks',
     logHow: 'gh run view, then the run number from that list, then --log-failed, prints the log.',
+    releaseCreate: 'gh release create',
+    releaseDrop: 'gh release delete v1.0.0 --yes --cleanup-tag',
+    releaseDropKeepTag: 'gh release delete v1.0.0 --yes',
+    releaseList: 'gh release list',
+    releasePage: 'the Releases page',
+    notesHow: 'The notes say what is in it; --generate-notes would write a list for you.',
   },
   gitlab: {
     id: 'gitlab',
@@ -38,6 +44,12 @@ export const hosts = {
     checkGreen: 'pipeline is green',
     status: 'glab ci status',
     logHow: 'glab ci trace test prints the log of the job called test.',
+    releaseCreate: 'glab release create',
+    releaseDrop: 'glab release delete v1.0.0 --yes --with-tag',
+    releaseDropKeepTag: 'glab release delete v1.0.0 --yes',
+    releaseList: 'glab release list',
+    releasePage: 'the Releases page',
+    notesHow: 'The notes say what is in it.',
   },
 } as const
 export type Words = (typeof hosts)[keyof typeof hosts]
@@ -368,7 +380,7 @@ export const strings = {
       goals: (met: number, total: number) => `${met} of ${total} ${total === 1 ? 'goal' : 'goals'}`,
       label: (id: number, title: string, status: string, extra: string) => `Level ${id}, ${title}, ${status}${extra ? `, ${extra}` : ''}`,
       // The commands each level is about, shown on its card.
-      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr', 'pr checks run view'],
+      tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr', 'pr checks run view', 'tag -a push release'],
     },
     strip: {
       label: 'What you get',
@@ -1498,7 +1510,7 @@ export const strings = {
         pushHow: (w: Words) => `The branch is already linked to its copy, so a plain git push is enough. Then ${w.status} shows the new result.`,
       },
       debrief: (w: Words) =>
-        `Every push to the branch of a ${w.pr} runs the ${w.check} again. The log named the file, the line and what it expected, so the fix was one line. Read the log first, fix what it names, push, and watch it turn green. Many teams also refuse to merge until the ${w.check} is green: here nothing was blocked, but expect that on a real project.`,
+        `Every push to the branch of a ${w.pr} runs the ${w.check} again. The log named the file, the line and what it expected, so the fix was one line. Read the log first, fix what it names, push, and watch it turn green. Many teams also refuse to merge until the ${w.check} is green: here nothing was blocked, but expect that on a real project. Mia merges your order page once the ${w.check} ${w.id === 'github' ? 'are' : 'is'} green.`,
       realWorld: (w: Words) =>
         w.id === 'github'
           ? [
@@ -1515,6 +1527,52 @@ export const strings = {
               'Fix the file, commit, git push: the pipeline runs again by itself.',
               'No command line? The Pipelines page of the project shows the same log.',
             ],
+    },
+    l17: {
+      title: 'Level 9: The right commit',
+      report: 'The bakery site launches today as v1.0.0. Main has one unfinished commit on top of it, so tag the launch, not the newest.',
+      takeaway: 'A tag marks one exact commit. Check which commit before you tag.',
+      pills: ['Launch tagged', 'Tag pushed', 'Release published'],
+      note: (w: Words) => `Your order page is merged, so the site is ready to launch. Launch day: **v1.0.0 is the commit called “Add order page”**, not the newest one: that one isn’t ready. Tag it, send the tag to the team repository, and publish a release with notes on ${w.name}.`,
+      learn: (w: Words) => `A tag is a name for one commit. A release is the page on ${w.name} for that tag, with notes people can read.`,
+      welcome: 'You are on main, up to date. git log --oneline lists the commits, newest first.',
+      goals: (w: Words) => ['An annotated tag v1.0.0 on “Add order page”', 'The tag is on the team repository', `A release for v1.0.0, with notes, on ${w.name}`],
+      notes: 'Launch: the order page',
+      tagMessage: 'Launch',
+      step: {
+        done: 'Tagged, pushed and released. Press Check it.',
+        then: 'These commands finish the level from where you are:',
+        repoGone: 'The repository is gone, and its history with it. Press Reset level.',
+        mainChanged: 'Main on the team repository is no longer as Mia left it. A release must point at history nobody has rewritten. Press Reset level.',
+        branches: 'The team repository has a branch it should not have. Press Reset level.',
+        stray: (names: string) => `The team repository has something it should not: ${names}. Only v1.0.0 belongs there.`,
+        strayHow: (w: Words) => `${w.tool} release delete <tag> --yes removes a release, and git push --delete origin <tag> removes a tag. Real hosts let you do this, but anyone who already saw it may have the wrong version.`,
+        trap: `The release made its own tag, on the newest commit: the unfinished one. It is not the launch, and it is not annotated. This is why you push the tag first.`,
+        trapHow: (w: Words) => `${w.releaseDrop} removes the release and its tag. Deleting a release is a last resort: people who already saw it may have the wrong version. Then tag the launch, push the tag and make the release again.`,
+        noNotes: 'The release has no notes. People open this page to read what is in it.',
+        noNotesHow: (w: Words) => `${w.releaseDropKeepTag} removes the release and keeps the tag. Then make it again with --notes.`,
+        hostWrong: 'The team repository has v1.0.0, but on the wrong commit or without a message. A tag that is already out is not moved by a plain push.',
+        hostWrongHow: 'git push --delete origin v1.0.0 removes it from the team repository. Then tag the launch and push the tag again.',
+        wrongCommit: 'Your v1.0.0 marks the newest commit, the unfinished one, or another commit than “Add order page”.',
+        wrongCommitHow: 'git tag -d v1.0.0 deletes your tag. git log --oneline shows the hash of “Add order page”; git tag -a v1.0.0 -m "Launch" and that hash tags it.',
+        light: 'Your v1.0.0 is on the right commit but it is only a name: no message, no author. A release should sit on an annotated tag.',
+        lightHow: 'git tag -d v1.0.0 deletes it. git tag -a v1.0.0 -m "Launch" and the hash of “Add order page” makes it again; -a makes it annotated.',
+        start: 'The tag goes on the launch commit, but HEAD is one commit past it.',
+        startHow: 'git log --oneline shows the hash of “Add order page”. git tag -a v1.0.0 -m "Launch" followed by that hash tags it; -a makes it annotated.',
+        push: 'The tag exists only on your laptop. A plain git push does not send tags.',
+        pushHow: 'git push origin v1.0.0 sends that one tag.',
+        release: (w: Words) => `The tag is on the team repository. The release is the page people see, on ${w.name}.`,
+        releaseHow: (w: Words) => `${w.releaseCreate} v1.0.0 --notes "Launch: the order page". ${w.notesHow}`,
+      },
+      debrief: (w: Words) =>
+        `A tag fixes one commit under one name, so v1.0.0 always means the same files. An annotated tag also records who tagged it and why. A plain git push does not send tags: you sent this one by name. A release is the page on ${w.name} for a tag. Make the release before the tag is on the team repository and ${w.name} makes a plain tag on the newest commit for you, which here was the unfinished one. Deleting the release and its tag is the way back, but do it quickly, before anyone downloads it.`,
+      realWorld: (w: Words) => [
+        'In a practice repository, git log --oneline lists the commits. Pick the one you want to release.',
+        'git tag -a v1.0.0 -m "Launch" followed by its hash tags it.',
+        'git push origin v1.0.0 sends the tag.',
+        `${w.releaseCreate} v1.0.0 --notes "What is in it" publishes the release.`,
+        w.id === 'github' ? 'No command line? Releases, then Draft a new release, on the repository page, does the same.' : 'No command line? Deploy, then Releases, on the project page, does the same.',
+      ],
     },
   },
 } as const

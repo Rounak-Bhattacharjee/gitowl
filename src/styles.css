@@ -250,6 +250,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .ref { padding-inline: var(--s-2); border: var(--line) solid var(--border-strong); border-radius: var(--r-small); font: var(--fw-medium) var(--fs-label) var(--font-mono); color: var(--text); }
 .ref.is-head { border-color: transparent; background: var(--info-tint); color: var(--info-text); }
 .ref.is-remote { border-style: dashed; border-color: var(--info-text); color: var(--info-text); }
+.ref.is-tag { border-color: transparent; background: var(--ok-tint); color: var(--ok-text); }
 .graph circle.is-incoming { fill: var(--surface); stroke: var(--info-text); stroke-dasharray: var(--s-1) var(--line-2); }
 .graph-note { margin-block-start: auto; font: var(--type-caption); color: var(--text-soft); }
 .view > .tree, .view > .graph { margin: var(--s-4) var(--s-4) 0; }

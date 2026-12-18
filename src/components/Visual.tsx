@@ -153,7 +153,7 @@ const Arrow = ({ command, next }: { command: string; next: boolean }) => (
   </p>
 )
 
-const REF_CLASS = { head: 'ref is-head', branch: 'ref', remote: 'ref is-remote' }
+const REF_CLASS = { head: 'ref is-head', branch: 'ref', remote: 'ref is-remote', tag: 'ref is-tag' }
 
 function Commit({ commit, incoming }: { commit: LogEntry; incoming?: boolean }) {
   return (
