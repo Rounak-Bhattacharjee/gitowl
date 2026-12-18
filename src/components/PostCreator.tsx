@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanName, NAME_MAX } from '../badges'
 import type { SetId } from '../levels'
 import { drawPost, loadArt, toBlob } from '../postImage'
 import { strings } from '../strings'
+import { Confetti } from './Confetti'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { PinStand } from './PinStand'
 
 const FREE_FILE_AFTER_MS = 10_000
+
+// Behind the name step: round the pin and down the sides, clear of the words, slots and buttons.
+const NAME_CONFETTI = [[6, 9], [17, 2], [27, 18], [11, 28], [31, 4], [68, 3], [77, 15], [88, 7], [93, 27], [70, 27], [5, 43], [93, 45], [2, 56], [97, 58], [3, 95], [11, 99], [88, 98], [95, 93]]
 
 function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -59,7 +64,30 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
   const heading = useRef<HTMLHeadingElement>(null)
   // The image is made ahead of the press: Safari only opens the share sheet straight from a tap.
   const file = useRef<File>(undefined)
-  const [canShare, setCanShare] = useState(false)
+  // Asked up front with an empty image, so the buttons are right from the first frame.
+  const [canShare, setCanShare] = useState(() => !!navigator.canShare?.({ files: [new File([], 'post.png', { type: 'image/png' })] }))
+  const card = useRef<HTMLDivElement>(null)
+  const nameHeight = useRef(0)
+
+  // The name card grows into the post card instead of jumping. --d-move is 0ms under reduced motion.
+  useLayoutEffect(() => {
+    const dialog = card.current?.closest('dialog')
+    if (step !== 'post' || !dialog?.animate || !nameHeight.current) return
+    const style = getComputedStyle(dialog)
+    const height = (px: number) => ({ height: `${px}px`, overflow: 'hidden' })
+    const grow = dialog.animate([height(nameHeight.current), height(dialog.getBoundingClientRect().height)], {
+      duration: parseFloat(style.getPropertyValue('--d-move')) || 0,
+      easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
+    })
+    // The body is a scroller: while the card is still short it would draw a scrollbar, and keep it.
+    const body = card.current!.parentElement!
+    body.style.overflow = 'hidden'
+    void grow.finished.finally(() => (body.style.overflow = ''))
+  }, [step])
+  const toPost = () => {
+    nameHeight.current = card.current?.closest('dialog')?.getBoundingClientRect().height ?? 0
+    setStep('post')
+  }
 
   const full = () => `${caption}\n${location.origin}${location.pathname}`
 
@@ -94,20 +122,8 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     if (step === 'post') heading.current?.focus({ preventScroll: true })
   }, [step])
 
-  // Where the device has no share sheet (most desktop browsers), Share saves the image and copies the caption instead.
   const share = async () => {
     if (!file.current) return
-    if (!canShare) {
-      saveFile(file.current, file.current.name)
-      try {
-        await navigator.clipboard.writeText(full())
-        setMessage(text.shareSaved)
-      } catch {
-        captionField.current?.select()
-        setMessage(text.copyFailed)
-      }
-      return
-    }
     try {
       await navigator.share({ files: [file.current], text: full() })
     } catch (error) {
@@ -132,16 +148,26 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
 
   return (
     <Dialog label={text.creator(set)} closeLabel={text.close} onClose={onClose} className={step === 'name' ? 'card post-card is-name' : 'card post-card is-post'}>
-      <p className="post-band">{text.yourPin(set)}</p>
+      <div ref={card} hidden />
+      {/* The card's header, as on every other card. It says what to do; the image already names the set. */}
+      {step === 'post' && (
+        <h2 ref={heading} tabIndex={-1} className="post-band">
+          {text.postTitle}
+        </h2>
+      )}
       {step === 'name' ? (
         <form
-          className="post-step"
+          className="post-step is-naming"
           onSubmit={(event) => {
             event.preventDefault()
-            setStep('post')
+            toPost()
           }}
         >
+          <Confetti sets={[{ spots: NAME_CONFETTI }]} />
           {/* The arcade name screen: the real field lies unseen over the letters, so typing, paste and phone keyboards all work. */}
+          <div className={`name-pin is-${set}`}>
+            <PinStand set={set} won />
+          </div>
           <div className="arcade">
             <h2>
               <label htmlFor="post-name">{text.nameTitle}</label>
@@ -169,7 +195,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
               className="text-link"
               onClick={() => {
                 setTyped('')
-                setStep('post')
+                toPost()
               }}
             >
               {text.skip}
@@ -181,25 +207,28 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
         </form>
       ) : (
         <div className="post-step is-post">
-          <h2 ref={heading} tabIndex={-1} className="sr-only">
-            {text.postTitle}
-          </h2>
           <canvas ref={canvas} className="post-image" role="img" aria-label={`${name ? text.post[set].named(name) : text.post[set].unnamed}. ${text.post[set].sub}`} />
           <div className="post-side">
-            <div className="post-caption">
-              <label htmlFor="post-caption" className="sr-only">
-                {text.caption}
-              </label>
-              <textarea id="post-caption" ref={captionField} value={caption} rows={3} onChange={(event) => setCaption(event.target.value)} />
-              <button type="button" className="icon-button" aria-label={text.copy} title={text.copy} onClick={copy}>
-                <Icon name={message === text.copied ? 'tick' : 'copy'} />
-              </button>
-            </div>
+            {/* A caption goes with a share. Without a share sheet the image is saved on its own, and the words are the person's to write. */}
+            {canShare && (
+              <div className="post-caption">
+                <label htmlFor="post-caption" className="sr-only">
+                  {text.caption}
+                </label>
+                <textarea id="post-caption" ref={captionField} value={caption} rows={3} spellCheck={false} onChange={(event) => setCaption(event.target.value)} />
+                <button type="button" className="icon-button" aria-label={text.copy} title={text.copy} onClick={copy}>
+                  <Icon name={message === text.copied ? 'tick' : 'copy'} />
+                </button>
+              </div>
+            )}
             <div className="post-actions">
-              <button type="button" className="sticker-btn is-primary is-big" onClick={share}>
-                {text.share}
-              </button>
-              <button type="button" className="sticker-btn" onClick={download}>
+              {/* Without a share sheet (some desktop browsers) there is only the image to save. */}
+              {canShare && (
+                <button type="button" className="sticker-btn is-primary is-big" onClick={share}>
+                  {text.share}
+                </button>
+              )}
+              <button type="button" className={canShare ? 'sticker-btn' : 'sticker-btn is-primary is-big'} onClick={download}>
                 {text.download}
               </button>
             </div>

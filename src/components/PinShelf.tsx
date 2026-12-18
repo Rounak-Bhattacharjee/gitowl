@@ -3,11 +3,9 @@ import { earnedSets, SET_IDS } from '../badges'
 import { inSet, levels, type SetId } from '../levels'
 import { record, type Progress } from '../progress'
 import { strings } from '../strings'
-import { Pin } from './Pin'
+import { Confetti } from './Confetti'
+import { PinStand } from './PinStand'
 import { PostCreator } from './PostCreator'
-
-// Copies of the pin stacked behind its face, so it has an edge when it spins.
-const LAYERS = [4, 3, 2, 1]
 
 // Where the confetti comes to rest, as [across %, down %] of the section. On a phone the pins fill the width,
 // so the squares stay above the heading and below the last line.
@@ -57,15 +55,7 @@ function Shelf({ progress }: { progress: Progress }) {
 
   return (
     <section className={`pin-shelf ${arrival}`} aria-labelledby="pin-shelf-heading">
-      {earned.length > 0 && (
-        <div className="pin-confetti" aria-hidden="true">
-          {Object.entries(CONFETTI).map(([width, spots]) =>
-            spots.map(([x, y], at) => (
-              <i key={`${width}-${at}`} className={width} style={{ insetInlineStart: `${x}%`, insetBlockStart: `${y}%`, '--step': (at * 7) % 20 } as CSSProperties} />
-            )),
-          )}
-        </div>
-      )}
+      {earned.length > 0 && <Confetti sets={Object.entries(CONFETTI).map(([className, spots]) => ({ className, spots }))} />}
       <header>
         <h2 id="pin-shelf-heading" className="home-h2">{text.heading}</h2>
         <p className="home-lead">{lead}</p>
@@ -75,20 +65,7 @@ function Shelf({ progress }: { progress: Progress }) {
           const won = earned.includes(set)
           const face = (
             <>
-              <span className="pin-stand" aria-hidden="true">
-                <span className="pin-drop">
-                  <span className="pin-spin">
-                    {won && LAYERS.map((layer) => (
-                      <span key={layer} className="pin-layer" style={{ '--layer': layer } as CSSProperties}>
-                        <Pin set={set} small />
-                      </span>
-                    ))}
-                    <Pin set={set} small />
-                  </span>
-                </span>
-                {won && LAYERS.map((spark) => <i key={spark} className="pin-spark" />)}
-                <span className="pin-shade" />
-              </span>
+              <PinStand set={set} won={won} />
               <b>{strings.sets.names[set]}</b>
               <span className="pin-state">{won ? text.yours : text.progress(passedIn(set), inSet(levels, set).length)}</span>
             </>
