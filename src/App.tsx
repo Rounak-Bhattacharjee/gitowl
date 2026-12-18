@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
+import { setComplete } from './badges'
 import { ClearCard } from './components/ClearCard'
 import { Dialog } from './components/Dialog'
 import { EditorSheet } from './components/EditorSheet'
@@ -16,6 +17,8 @@ import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
 import { Privacy, PRIVACY_ROUTE } from './components/Privacy'
+import { PostCreator } from './components/PostCreator'
+import { SetFinish } from './components/SetFinish'
 import { PhoneBar } from './components/PhoneBar'
 import { PhoneLevelFoot, PhoneLevelHead } from './components/PhoneLevel'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
@@ -280,7 +283,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
   // Mia's note is a card on desktop and the top of the level card on phone and tablet.
   // On a computer it opens only the first time a level is opened; a phone or tablet always starts with it.
-  const [card, setCard] = useState<'note' | 'clear' | 'levels' | 'reset' | 'shell' | undefined>(() => (opensNote(record(progress, levels[index].id), isNarrow()) ? 'note' : undefined))
+  const [card, setCard] = useState<'note' | 'clear' | 'finish' | 'post' | 'levels' | 'reset' | 'shell' | undefined>(() => (opensNote(record(progress, levels[index].id), isNarrow()) ? 'note' : undefined))
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
@@ -293,6 +296,8 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   const [editing, setEditing] = useState<string>()
   // The clear card has been opened for this pass: the bar then offers the next level straight away.
   const [clearSeen, setClearSeen] = useState(false)
+  // Set once a pass in this visit finishes the whole set: Level clear then leads to its pin.
+  const [finished, setFinished] = useState(false)
   // XP the last pass paid, for Level clear.
   const [earned, setEarned] = useState(0)
   const [full, setFull] = useState(false)
@@ -517,7 +522,10 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
 
   const checkIt = () => {
     const next = check(stage)
-    if (next.checked === 'clear') setEarned(xpEarned(progress, level.id, spent))
+    if (next.checked === 'clear') {
+      setEarned(xpEarned(progress, level.id, spent))
+      if (!setComplete(progress, level.set) && setComplete(passLevel(progress, level.id, spent), level.set)) setFinished(true)
+    }
     setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, spent) : failCheck(old, level.id)))
     setStage(next)
   }
@@ -685,7 +693,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           last={isLast}
         />
       )}
-      {card === 'note' && <LevelNote key={level.id} number={levelNumber(level)} level={level} point={hit === undefined ? undefined : point} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
+      {card === 'note' && <LevelNote key={level.id} number={levelNumber(level)} level={level} point={hit === undefined ? undefined : point} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} beginnerTip={level.set === 'pro' && levelNumber(level) === 1 && !setComplete(progress, 'rookie')} onClose={closeCard} />}
       {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
       {phone && hintShowing && !picture && !card && (
         <Dialog label={strings.hints.label} closeLabel={strings.hints.close} onClose={closeHint} className="card hint-card">
@@ -740,9 +748,19 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
           onClose={() => setCard(undefined)}
           onReplay={playAgain}
           onNext={isLast ? undefined : () => pick(index + 1)}
+          onFinish={finished ? () => setCard('finish') : undefined}
           onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
         />
       )}
+      {card === 'finish' && (
+        <SetFinish
+          set={level.set}
+          onNextSet={level.set === 'rookie' ? () => { setCard(undefined); onPick(levels.indexOf(inSet(levels, 'pro')[0])) } : undefined}
+          onShare={() => setCard('post')}
+          onClose={closeCard}
+        />
+      )}
+      {card === 'post' && <PostCreator set={level.set} onClose={closeCard} />}
     </div>
   )
 }

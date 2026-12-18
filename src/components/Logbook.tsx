@@ -9,6 +9,7 @@ import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { SetPicker } from './SetPicker'
+import { PinShelf } from './PinShelf'
 import { PixelIcon } from './PixelIcon'
 import { Stars } from './Stars'
 
@@ -117,6 +118,8 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
           </div>
         ))}
       </dl>
+
+      <PinShelf progress={progress} />
 
       <section className="lb-levels" aria-labelledby="lb-levels">
         {/* The cards say what they are, as the homepage level grid does; the heading is for screen readers. */}

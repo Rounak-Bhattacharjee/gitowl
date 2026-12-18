@@ -94,6 +94,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
         </Block>
         <Block {...row("pv-leaves", 2)} heading={text.leaves.heading}>
           <p><Marked>{text.leaves.body}</Marked></p>
+          <p><Marked>{text.leaves.pins}</Marked></p>
         </Block>
         <Block {...row("pv-feedback", 3)} heading={text.feedback.heading}>
           <p><Marked>{text.feedback.body}</Marked></p>

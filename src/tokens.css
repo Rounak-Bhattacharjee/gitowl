@@ -124,6 +124,15 @@
   --type-caption: var(--fw-regular) var(--fs-small)/var(--leading) var(--font-body);         /* meta and supporting lines */
   --type-code: var(--fw-regular) var(--fs-term)/var(--leading-term) var(--font-mono);        /* terminal */
   --type-code-sm: var(--fw-medium) var(--fs-label)/var(--leading) var(--font-mono);          /* inline commands, terminal bars */
+
+  /* Set pins and the share image (owner 2026-12-18): the same in both themes, since the image leaves the app. */
+  --pin-ink: #1F1B16; --pin-paper: #FFFEFD; --pin-shine: #FFFFFF;
+  --pin-1: #F2B705; --pin-1-lite: #FFE38A; --pin-1-fill: #FFC933;   /* Rookie, gold */
+  --pin-2: #2D5BD3; --pin-2-lite: #BCD3FF; --pin-2-fill: #8FB0FF;   /* Pro, blue */
+  --post-bg: #1F1B16; --post-shadow: #000000; --post-paper: #FFFEFD; --post-text: #201B15; --post-soft: #605B56; --post-dot: #C2BDB7;
+  --post-band: #F2B705; --post-on-band: #3D2C00;
+  --post-term: #17161C; --post-term-text: #ECEAF1; --post-ok: #5BD48E; --post-berry: #D63A87; --post-blue: #8FB0FF;
+  --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --rays: 320px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {

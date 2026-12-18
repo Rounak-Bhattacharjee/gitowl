@@ -21,11 +21,13 @@ type Props = {
   /** Best stars, when the level was already passed on arrival: the card says so instead of counting attempts. */
   passedStars?: number
   onClose: () => void
+  /** Pro's first level, for a player who hasn't finished Rookie: a way back to it. */
+  beginnerTip?: boolean
   /** Opened again mid-level, only to read: the button just closes. */
   reading?: boolean
 }
 
-export function LevelNote({ number, level, point, title, attempt, met, passedStars, onClose, reading }: Props) {
+export function LevelNote({ number, level, point, title, attempt, met, passedStars, onClose, reading, beginnerTip }: Props) {
   const text = strings.note
   const passed = passedStars !== undefined
   const groups = [
@@ -55,6 +57,11 @@ export function LevelNote({ number, level, point, title, attempt, met, passedSta
           <p><Marked text={level.note} /></p>
         </div>
       </div>
+      {beginnerTip && (
+        <p className="beginner-tip">
+          {text.beginner} <a className="text-link" href="#/level/1">{text.startRookie}</a>
+        </p>
+      )}
       {level.concept && <ConceptCard id={level.concept} />}
       {point && <FoldedPoint {...point} open />}
       {level.learn && (
