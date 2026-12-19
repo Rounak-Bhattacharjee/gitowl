@@ -161,7 +161,7 @@ describe('gh release and glab release', () => {
     expect(run(made, 'gh release delete v1.0.0').all).toContain('--yes')
     expect(releasesOf(made.git, key)).toHaveLength(1)
     const gone = run(made, 'gh release delete v1.0.0 --yes --cleanup-tag')
-    expect(gone.text).toEqual(['✓ Deleted release v1.0.0', '✓ Deleted tag v1.0.0'])
+    expect(gone.text).toEqual(['✓ Deleted release and tag v1.0.0'])
     made = gone.state
     expect(releasesOf(made.git, key)).toHaveLength(0)
     expect(serverTagsOf(made.git, key).size).toBe(0)
@@ -198,7 +198,7 @@ describe('gh release and glab release', () => {
     const state = start(LAB)
     const lab = serverKey(LAB)!
     const made = run(state, 'glab release create v1.0.0 --notes "First stable menu"')
-    expect(made.text.slice(0, 3)).toEqual(['• Validating tag repo=juniper-studio/juniper-bakery tag=v1.0.0', '• Creating or updating release repo=juniper-studio/juniper-bakery tag=v1.0.0', '✓ Release succeeded after 0.62s.'])
+    expect(made.text.slice(0, 3)).toEqual(['• Validating tag v1.0.0', '• Creating or updating release repo=juniper-studio/juniper-bakery tag=v1.0.0', '✓ Release succeeded after 0.62 seconds.'])
     expect(releasesOf(made.state.git, lab)).toHaveLength(1)
     expect(run(state, 'glab release create v1 --generate-notes').all).toContain('glab has no --generate-notes')
     expect(run(state, 'glab release create v1').all).toContain('--notes "..."')

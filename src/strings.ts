@@ -736,6 +736,7 @@ export const strings = {
     stagingEmpty: ['Files you ', 'git add', ' wait here'],
     onBranch: (name: string) => `on ${name}`,
     nextCommit: 'Next commit',
+    older: (count: number) => `${count} older ${count === 1 ? 'commit' : 'commits'}: git log shows ${count === 1 ? 'it' : 'them'}`,
     filesReady: (count: number) => (count ? `${count} ${count === 1 ? 'file' : 'files'} ready` : 'nothing yet'),
     notRepo: 'You are not inside a git repository here. Inside one, its working folder, staging area and commits show here.',
     notRepoGraph: 'You are not inside a git repository here. Inside one, its history shows here.',
@@ -766,6 +767,7 @@ export const strings = {
     branchMoved: (branch: string, id: string) => `${branch} now points at ${id}`,
     switched: (branch: string) => `You are now on ${branch}.`,
     staging: 'The staging area changed.',
+    unmarked: (path: string) => `${path} is no longer marked as a conflict`,
     trackingMoved: (name: string, message: string) => `${name} is now at “${message}”`,
     tracks: (branch: string, upstream: string) => `${branch} now tracks ${upstream}`,
     newRemote: (name: string) => `New remote: ${name}`,
@@ -1492,7 +1494,7 @@ export const strings = {
         w.id === 'github'
           ? [
               'Install the GitHub command line from cli.github.com, then run gh auth login and follow the browser steps.',
-              'In a practice clone, run git switch -c gift-cards, edit a file, then git commit -am "Add gift card page".',
+              'In a practice clone, run git switch -c gift-cards, edit or add a file, then git add . and git commit -m "Add gift card page".',
               'git push -u origin gift-cards.',
               'gh pr create --fill, then open the address it prints in your browser.',
               'gh pr merge --merge --delete-branch (or press Merge on the page). Run git pull on main.',
@@ -1500,7 +1502,7 @@ export const strings = {
             ]
           : [
               'Install the GitLab command line (glab) from gitlab.com/gitlab-org/cli, then run glab auth login and follow the steps.',
-              'In a practice clone, run git switch -c gift-cards, edit a file, then git commit -am "Add gift card page".',
+              'In a practice clone, run git switch -c gift-cards, edit or add a file, then git add . and git commit -m "Add gift card page".',
               'git push -u origin gift-cards.',
               'glab mr create --fill --yes, then open the address it prints in your browser.',
               'glab mr merge --remove-source-branch --yes (or press Merge on the page). Then git switch main, git pull and git branch -d gift-cards.',

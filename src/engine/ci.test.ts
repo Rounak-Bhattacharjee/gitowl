@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFs, HOME } from './fs'
+import { runFor } from './ci'
 import { gitCommands } from './git'
 import { createWorld, pullsOf, serverKey, setCheck, teammatePush } from './git/model'
 import { createShell, execute, lineText, type ShellState } from './shell'
@@ -114,7 +115,7 @@ describe('glab ci status and glab ci trace', () => {
 
   it('accepts the job number as well as its name', () => {
     const status = run(lab(), 'glab ci status')
-    const job = /#(\d+)\)/.exec(status.text[0])![1]
+    const job = runFor(status.state.git, serverKey(LAB)!, 1)!.job
     expect(run(status.state, `glab ci trace ${job}`).text.join('\n')).toContain('FAIL  prices.html')
   })
 

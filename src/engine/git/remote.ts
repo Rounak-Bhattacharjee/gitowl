@@ -324,7 +324,7 @@ export const push: RepoCommand = (context) => {
 type Fetched = { repo: Repo; lines: Line[] } | { failure: CommandResult }
 
 /** Brings remote-tracking refs up to date with the hosted repository. Your branches and files stay as they are. */
-function download({ git, repo }: RepoContext, remoteName: string, only: string | undefined, prune: boolean): Fetched {
+function download({ git, repo }: RepoContext, remoteName: string, only: string | undefined, prune: boolean, everyTag = false): Fetched {
   const url = repo.remotes.get(remoteName)
   if (url === undefined) return { failure: error(`fatal: '${remoteName}' does not appear to be a git repository`, ...COULD_NOT_READ) }
   const blocked = unreachable(git, url)
@@ -353,11 +353,19 @@ function download({ git, repo }: RepoContext, remoteName: string, only: string |
       refs.push([` - [deleted]         ${'(none)'.padEnd(10)} -> ${ref}`])
     }
   }
+  // Tags come along as with real git: the ones on history you now have, or every one with --tags. A tag you already have stays as it is.
+  const reached = new Set((only === undefined ? [...server.values()] : [server.get(only)!]).flatMap((id) => [...ancestors(git, id)]))
+  const tags = new Map(repo.tags)
+  for (const [name, found] of [...serverTagsOf(git, serverKey(url)!)].sort(([a], [b]) => a.localeCompare(b))) {
+    if (tags.has(name) || !(everyTag || reached.has(found.target))) continue
+    tags.set(name, found)
+    refs.push([` * [new tag]         ${name.padEnd(10)} -> ${name}`])
+  }
   const count = objectCount(git, tips, repo.tracking.values())
   const sent: Line[] = count
     ? [[`remote: Enumerating objects: ${count}, done.`], [`remote: Total ${count} (delta 0), reused ${count} (delta 0), pack-reused 0 (from 0)`], [`Unpacking objects: 100% (${count}/${count}), done.`]]
     : []
-  return { repo: { ...repo, tracking }, lines: refs.length ? [...sent, [`From ${url.replace(/\.git\/?$/, '')}`], ...refs] : [] }
+  return { repo: { ...repo, tracking, ...(tags.size && { tags }) }, lines: refs.length ? [...sent, [`From ${url.replace(/\.git\/?$/, '')}`], ...refs] : [] }
 }
 
 /** The remote a bare "git fetch" or "git pull" talks to. */
@@ -370,7 +378,7 @@ function usualRemote(repo: Repo): string | undefined {
 const NO_REMOTE = ['fatal: No remote repository specified.  Please, specify either a URL or a', 'remote name from which new revisions should be fetched.']
 
 export const fetch: RepoCommand = (context) => {
-  const { flags, operands, failure } = options(context, { '-p': 'prune', '--prune': 'prune', '--all': 'all' })
+  const { flags, operands, failure } = options(context, { '-p': 'prune', '--prune': 'prune', '--all': 'all', '-t': 'tags', '--tags': 'tags' })
   if (failure) return failure
   if (operands.length > 2) return error(strings.simulator.gitOptions('fetch'))
   const { repo, fs, root } = context
@@ -381,7 +389,7 @@ export const fetch: RepoCommand = (context) => {
   let next = repo
   const lines: Line[] = []
   for (const name of names) {
-    const got = download({ ...context, repo: next }, name, operands[1], flags.has('prune'))
+    const got = download({ ...context, repo: next }, name, operands[1], flags.has('prune'), flags.has('tags'))
     if ('failure' in got) return got.failure
     next = got.repo
     lines.push(...got.lines)
@@ -505,8 +513,10 @@ export function clone(context: GitContext): CommandResult {
     if (!written.ok) return error(`error: unable to create file ${gitPath(context, full)}`)
     fs = written.fs
   }
+  const tags = serverTagsOf(git, serverKey(url)!)
   const repo: Repo = {
     ...emptyRepo(branch),
+    ...(tags.size && { tags: new Map(tags) }),
     branches: new Map([[branch, id]]),
     index: new Map(tree),
     remotes: new Map([['origin', url]]),
