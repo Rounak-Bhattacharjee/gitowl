@@ -1,3 +1,4 @@
+import { NewWords } from './ConceptCard'
 import { useEffect, useRef, useState } from 'react'
 import { createFs } from '../engine/fs'
 import { gh, GH_LOGGED_OUT } from '../engine/gh'
@@ -155,6 +156,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
           <p>{text.intro.note}</p>
         </div>
       </div>
+      <NewWords words={text.intro.words(levelNumber(PUSH_LEVEL))} />
       <div className="done-when">
         <ul>
           {text.intro.steps.map((line, at) => (

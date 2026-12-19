@@ -158,6 +158,12 @@ export const strings = {
       title: 'Get set up',
       note: 'Two quick things before your first ticket. It’s all practice: no real account or password.',
       steps: ['Choose your terminal', 'Practise signing in to GitHub'],
+      words: (push: number) =>
+        [
+          ['GitHub', 'A website that keeps a shared copy of a project online, so a team can work on it. GitLab is another one.'],
+          ['`gh`', 'GitHub’s program for the terminal. With it, your terminal can sign in to GitHub.'],
+          ['Push', `Sending your commits from your computer to the online copy. You practise it in level ${push}.`],
+        ] as const,
       start: 'Start setup',
     },
     terminal: 'Which terminal?',
@@ -706,6 +712,7 @@ export const strings = {
     from: 'Mia',
     band: (id: number) => `Level ${id}`,
     learn: 'You’ll learn:',
+    newWords: (count: number) => `New words (${count})`,
     goals: 'Goals',
     keep: 'Keep',
     attempt: (n: number) => `Attempt ${n}`,
@@ -968,6 +975,9 @@ export const strings = {
   },
   levels: {
     l1: {
+      words: [
+        ['Path', 'The address of a folder or file, such as `projects/juniper-bakery`. Each slash goes one folder deeper.'],
+      ],
       title: 'Level 1: Where am I?',
       report: 'Day one at the studio. The Juniper Bakery brief is somewhere in projects, and Mia needs you working from its folder.',
       takeaway: 'Most terminal mistakes happen in the wrong folder: check pwd before you change anything.',
@@ -1060,6 +1070,9 @@ export const strings = {
       ],
     },
     l3: {
+      words: [
+        ['Repository', 'A project folder that git keeps the history of. People often say “repo”.'],
+      ],
       title: 'Level 3: Save point',
       report: 'The client sees the bakery site tomorrow. Mia wants a safe copy saved before anyone touches it.',
       takeaway: 'Run git init in your home folder and git tracks everything you own: check pwd first.',
@@ -1161,6 +1174,11 @@ export const strings = {
       ],
     },
     l6: {
+      words: [
+        ['Commit id', 'The short code git gives each commit, such as `a1b2c3d`. `git log --oneline` lists them.'],
+        ['`HEAD~2`', '`HEAD` is the commit you are on. `HEAD~1` is the one before it, and `HEAD~2` is two before.'],
+        ['Tracked file', 'A file git already watches, because you added it before. A brand new file is untracked until you add it.'],
+      ],
       title: 'Level 6: Wrong branch',
       report: 'Your AI assistant committed the newsletter form straight to main. Luckily, nothing has been pushed yet.',
       takeaway: 'Rewriting main is safe only before a push: make the branch first, then reset.',
@@ -1195,6 +1213,9 @@ export const strings = {
       ],
     },
     l7: {
+      words: [
+        ['Review', 'A teammate reads your changes before they join `main`. They may ask you to fix something.'],
+      ],
       title: 'Level 7: Ship it',
       report: 'Mia approved the pricing page. The bakery opens online tonight, and the newsletter still waits for review.',
       takeaway: 'A merge pulls into the branch you are on: check git status before you merge.',
@@ -1225,6 +1246,11 @@ export const strings = {
       ],
     },
     l8: {
+      words: [
+        ['GitHub and GitLab', 'Websites that keep a shared copy of a project online. They work much the same, so pick either one.'],
+        ['`origin`', 'The usual nickname for the address of that online copy. You type `origin` instead of the whole address.'],
+        ['Upstream', 'The online branch that yours is linked to. Once they are linked, typing `git push` is enough.'],
+      ],
       title: 'Level 8: Launch day',
       report: 'Launch day. Mia made the team repository and is waiting to review your newsletter branch.',
       takeaway: 'If a push says authentication failed, sign in with gh auth login, never your password.',
@@ -1259,6 +1285,11 @@ export const strings = {
       ],
     },
     l9: {
+      words: [
+        ['`.env` file', 'A file of private settings that your code reads. Keep it on your computer only.'],
+        ['Secret key', 'A password your code uses to reach an online service. Anyone who has it can use that service as you.'],
+        ['Tracked file', 'A file git already has saved or staged. Listing it in `.gitignore` later does not make git stop watching it.'],
+      ],
       title: 'Level 1: Keep it secret',
       report: 'Your AI assistant added online orders, and put its secret key in a file called .env. Commit the work without sharing the key.',
       takeaway: 'Ignore .env before your first git add, and replace any key you have pushed.',
@@ -1316,6 +1347,10 @@ export const strings = {
       ],
     },
     l10: {
+      words: [
+        ['`origin`', 'git’s nickname for the address you cloned from.'],
+        ['`origin/newsletter`', 'Your computer’s copy of the team’s `newsletter` branch, as it was when you last downloaded it.'],
+      ],
       lesson: {
         why: '**This happens because of your terminal.** In Git Bash and on a Mac, `rm` takes `-rf`. In PowerShell, `rm` is a nickname for `Remove-Item`, which doesn’t know `-rf`.',
         worked: 'PowerShell’s `rm` is `Remove-Item`. To delete a folder it takes `-Recurse -Force`.',
@@ -1360,6 +1395,11 @@ export const strings = {
       ],
     },
     l11: {
+      words: [
+        ['`origin/main`', 'Your computer’s copy of the team’s `main`, as it was when you last downloaded or sent commits.'],
+        ['Behind', 'The team’s branch has commits that yours does not have yet.'],
+        ['Fast-forward', 'If you added no commits of your own, git simply moves your branch up to the newest one.'],
+      ],
       title: 'Level 3: Look first',
       report: 'Mia pushed holiday hours to main this morning. Your laptop hasn’t seen them, and style.css still has your red test background.',
       takeaway: '“Up to date” means up to date with your last download: fetch before you believe it.',
@@ -1400,6 +1440,12 @@ export const strings = {
       ],
     },
     l12: {
+      words: [
+        ['Rejected push', 'git would not send your commits, because the online copy has commits you don’t. Nothing was lost.'],
+        ['Diverged', 'You and the team have each added commits that the other does not have.'],
+        ['Merge commit', 'A commit that joins two sets of changes into one history.'],
+        ['Rebase', 'Another way to combine work: it rewrites your commits so they come after the team’s. Here you will use merge.'],
+      ],
       title: 'Level 4: Rejected',
       report: 'You committed a banner and ran git push. Git refused: Mia pushed to main first.',
       takeaway: 'A rejected push is git protecting your team’s work: pull, read, then push. Never force it.',
@@ -1443,6 +1489,11 @@ export const strings = {
       ],
     },
     l13: {
+      words: [
+        ['Conflict', 'You and a teammate changed the same lines, so git asks you which to keep.'],
+        ['Conflict markers', 'Lines git adds around the two versions: `<<<<<<<`, `=======` and `>>>>>>>`. Delete them before you commit.'],
+        ['Abort', 'Cancel the merge. Your files go back to how they were before it.'],
+      ],
       title: 'Level 5: Both of us',
       report: 'Mia and you both changed the opening hours in index.html. Pull her work in and keep her hours, 9 to 6.',
       takeaway: 'A conflict is git asking you to choose, not an error. Edit, add, commit. Unsure? Abort.',
@@ -1486,6 +1537,16 @@ export const strings = {
       ],
     },
     l14: {
+      words: (w: Words): readonly (readonly [string, string])[] =>
+        w.id === 'github'
+          ? [
+            ['Protected branch', 'A branch you cannot push to directly. Changes get in through a pull request.'],
+            ['`gh`', 'GitHub’s program for the terminal. You type `gh` commands to open and merge pull requests.'],
+          ]
+          : [
+            ['Protected branch', 'A branch you cannot push to directly. Changes get in through a merge request.'],
+            ['`glab`', 'GitLab’s program for the terminal. You type `glab` commands to open merge requests and merge them.'],
+          ],
       title: 'Level 6: Through the front door',
       report: (w: Words) => `Team main now only takes changes through ${w.prs}. Your gift card page is committed on a branch, on your laptop only.`,
       takeaway: (w: Words) => `Branch, push, ${w.pr}, merge, delete the branch. Never push straight to main.`,
@@ -1549,6 +1610,14 @@ export const strings = {
             ],
     },
     l15: {
+      words: (w: Words): readonly (readonly [string, string])[] =>
+        w.id === 'github'
+          ? [
+            ['Review comment', 'A note a teammate leaves on your pull request, asking you about a change.'],
+          ]
+          : [
+            ['Review comment', 'A note a teammate leaves on your merge request, asking you about a change.'],
+          ],
       title: 'Level 7: Mia’s comment',
       report: (w: Words) => `Your menu ${w.pr} is open, and Mia asked for changes. Fix it on the same branch so the same ${w.pr} updates.`,
       takeaway: 'Review feedback is just another commit on the same branch.',
@@ -1594,6 +1663,18 @@ export const strings = {
       ],
     },
     l16: {
+      words: (w: Words): readonly (readonly [string, string])[] =>
+        w.id === 'github'
+          ? [
+            ['Check', 'A test that GitHub runs for you after you push. A red cross means it failed.'],
+            ['Workflow', 'A file in the `.github/workflows` folder that tells GitHub which checks to run.'],
+            ['Log', 'The text printed while the check runs. It tells you what failed and where.'],
+          ]
+          : [
+            ['Pipeline', 'The tests GitLab runs for you after you push. A red cross means they failed.'],
+            ['Job', 'One step of a pipeline, such as running the tests.'],
+            ['Log', 'The text printed while the job runs. It tells you what failed and where.'],
+          ],
       title: 'Level 8: Red cross',
       report: (w: Words) => `Your order page ${w.pr} has a red cross: the ${w.checkFailed}. Find out why, fix it and push.`,
       takeaway: 'A red check comes with a log. Read it before you change anything.',
@@ -1650,6 +1731,10 @@ export const strings = {
             ],
     },
     l17: {
+      words: [
+        ['Version number', 'A name for one release, such as `v1.0.0`. Each new release gets a higher number.'],
+        ['Annotated tag', 'A tag that also stores who made it, when, and a short message.'],
+      ],
       title: 'Level 9: The right commit',
       report: 'The bakery site launches today as v1.0.0. Main has one unfinished commit on top of it, so tag the launch, not the newest.',
       takeaway: 'A tag marks one exact commit. Check which commit before you tag.',

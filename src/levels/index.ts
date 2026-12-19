@@ -20,7 +20,7 @@ import { numberIn } from './sets'
 import type { Level } from './types'
 
 export { inSet, isLastInSet, numberIn, type SetId } from './sets'
-export { hintsOf, type ConceptId, type Goal, type Hint, type Level, type Step } from './types'
+export { hintsOf, type ConceptId, type Goal, type Hint, type Level, type Step, type Word } from './types'
 
 export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17]
 

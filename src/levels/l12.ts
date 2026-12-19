@@ -75,6 +75,7 @@ export const l12: Level = {
   takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
+  words: text.words,
   learn: text.learn,
   pills: onePerGoal(text.pills),
   debrief: text.debrief,

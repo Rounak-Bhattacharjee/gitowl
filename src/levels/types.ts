@@ -52,6 +52,9 @@ export type Lesson = {
 /** Where one shell behaves differently. */
 export type ShellNote = { lesson?: Lesson }
 
+/** A word this level uses for the first time, and what it means in plain words. */
+export type Word = readonly [term: string, meaning: string]
+
 export type ConceptId = 'terminal' | 'git' | 'staging' | 'branch'
 
 export type Level = {
@@ -73,6 +76,8 @@ export type Level = {
   goals: readonly Goal[]
   /** One to three, covering every goal once. */
   pills: readonly Pill[]
+  /** Listed, folded, in Mia's note. */
+  words?: readonly Word[]
   /** Mia's message, shown when the level opens. */
   note: string
   /** The takeaway in the note, for levels without a concept card. */

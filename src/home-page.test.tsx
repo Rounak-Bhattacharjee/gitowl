@@ -24,16 +24,16 @@ describe('homepage hero', () => {
     expect(html).toContain('Continue level 2')
     expect(html).toContain('1 of 5 goals')
     // One goal at a time: the first one still open, not a list.
-    expect(html).toContain('Make a folder called notes')
-    expect(html).not.toContain('Move ideas.txt into notes')
+    expect(html).toContain('Notes set up')
+    expect(html).not.toContain('Ideas moved')
   })
 
-  it('moves on to the third goal for older saves that kept only a count of two', () => {
+  it('names the group of the third goal for older saves that kept only a count of two', () => {
     let progress = startLevel(passLevel(startLevel(fresh(), 1, 1), 1, 0), 2, 5)
     progress = { ...progress, levels: { ...progress.levels, 2: { ...progress.levels[2], goalsMet: 2, metGoals: [] } } }
     const html = render(progress)
     expect(html).toContain('2 of 5 goals')
-    expect(html).toContain('Add an empty notes/todo.md')
+    expect(html).toContain('Notes set up')
   })
 
   it('goes back to the sample when every level is passed', () => {
