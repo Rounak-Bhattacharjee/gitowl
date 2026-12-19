@@ -7,14 +7,36 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GitOwl" />
     <meta property="og:title" content="GitOwl: learn git by fixing it" />
-    <meta property="og:description" content="Eight small incidents in a simulated terminal. Type real git commands, see what changed, then do it for real." />
+    <meta property="og:description" content="Small incidents in a simulated terminal, from your first commit to pull requests and releases. Type real commands, see what changed, then do it for real." />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/logomark.svg" />
     <title>GitOwl</title>
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app draws over it: nothing at first, then loading, then a way out if it never arrives. -->
+      <div class="boot">
+        <div class="boot-load" role="status">
+          <img class="boot-logo is-light" src="/logo-light.svg" alt="" width="374" height="128" />
+          <img class="boot-logo is-dark" src="/logo-dark.svg" alt="" width="374" height="128" />
+          <span class="boot-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+          <p>Loading GitOwl</p>
+          <noscript><p>GitOwl needs JavaScript. Turn it on and reload.</p></noscript>
+        </div>
+        <div class="state-page boot-stuck">
+          <div class="home-wrap"><header class="home-bar"><a class="home-logo" href="/" aria-label="GitOwl home"><img src="/logo-dark.svg" alt="" width="374" height="128" /></a></header></div>
+          <div class="home-wrap state-main">
+            <div class="state-open">
+              <span class="boot-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="state-head"><span class="state-code">Loading</span> <span class="home-h2">Still on its way.</span></p>
+              <p class="home-lead">Check your connection, then reload. GitOwl needs JavaScript turned on.</p>
+              <div class="state-actions"><a class="sticker-btn is-primary is-big" href="">Reload the page</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

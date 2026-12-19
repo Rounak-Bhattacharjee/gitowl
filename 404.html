@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/logomark.svg" />
+    <title>Page not found · GitOwl</title>
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Shown until the app draws over it: nothing at first, then loading, then a way out if it never arrives. -->
+      <div class="boot">
+        <div class="boot-load" role="status">
+          <img class="boot-logo is-light" src="/logo-light.svg" alt="" width="374" height="128" />
+          <img class="boot-logo is-dark" src="/logo-dark.svg" alt="" width="374" height="128" />
+          <span class="boot-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+          <p>Loading GitOwl</p>
+          <noscript><p>GitOwl needs JavaScript. Turn it on and reload.</p></noscript>
+        </div>
+        <div class="state-page boot-stuck">
+          <div class="home-wrap"><header class="home-bar"><a class="home-logo" href="/" aria-label="GitOwl home"><img src="/logo-dark.svg" alt="" width="374" height="128" /></a></header></div>
+          <div class="home-wrap state-main">
+            <div class="state-open">
+              <span class="boot-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="state-head"><span class="state-code">Loading</span> <span class="home-h2">Still on its way.</span></p>
+              <p class="home-lead">Check your connection, then reload. GitOwl needs JavaScript turned on.</p>
+              <div class="state-actions"><a class="sticker-btn is-primary is-big" href="">Reload the page</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

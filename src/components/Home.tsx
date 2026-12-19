@@ -89,7 +89,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
               <div className="hero-actions">
                 {start}
                 <a className="text-link" href="#path">
-                  {returning ? text.pickLevel : text.seeLevels}
+                  {returning ? text.pickLevel : text.seeLevels(shown.length)}
                   <Icon name="down" />
                 </a>
               </div>
@@ -145,7 +145,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 {startLabel}
               </button>
             </div>
-            <ol className="lv-grid" aria-label={text.path.levelsLabel}>
+            <ol className="lv-grid" aria-label={text.path.levelsLabel(strings.sets.names[set])}>
               {cards.map((card) => (
                 <li key={card.id}>
                   <LevelCard card={card} onOpen={onOpen} />

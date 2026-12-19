@@ -154,6 +154,18 @@ export function save(progress: Progress, storage: Pick<Storage, 'setItem' | 'rem
   }
 }
 
+/** Whether this browser will keep anything: writes a throwaway item and takes it straight out. */
+export function canSave(storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): boolean {
+  try {
+    if (!storage) return false
+    storage.setItem(`${STORAGE_KEY}.check`, '1')
+    storage.removeItem(`${STORAGE_KEY}.check`)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Clear my data: takes the saved item out of this browser. Returns false when the browser refused. */
 export function clearSaved(storage: Pick<Storage, 'removeItem'> | undefined = safeStorage()): boolean {
   try {

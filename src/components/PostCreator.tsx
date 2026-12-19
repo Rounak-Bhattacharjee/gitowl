@@ -66,6 +66,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
   const file = useRef<File>(undefined)
   // Asked up front with an empty image, so the buttons are right from the first frame.
   const [canShare, setCanShare] = useState(() => !!navigator.canShare?.({ files: [new File([], 'post.png', { type: 'image/png' })] }))
+  const [made, setMade] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const nameHeight = useRef(0)
 
@@ -105,12 +106,20 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
 
   useEffect(() => {
     if (step !== 'post' || !ready || !canvas.current) return
-    drawPost(canvas.current, set, name, logo)
     file.current = undefined
+    setMade(false)
+    try {
+      drawPost(canvas.current, set, name, logo)
+    } catch {
+      setMessage(text.imageFailed)
+      return
+    }
     let current = true
     void toBlob(canvas.current).then((blob) => {
-      if (!current || !blob) return
+      if (!current) return
+      if (!blob) return setMessage(text.imageFailed)
       file.current = new File([blob], text.file(set), { type: 'image/png' })
+      setMade(true)
       setCanShare(!!navigator.canShare?.({ files: [file.current] }))
     })
     return () => {
@@ -228,11 +237,13 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
                   {text.share}
                 </button>
               )}
-              <button type="button" className={canShare ? 'sticker-btn' : 'sticker-btn is-primary is-big'} onClick={download}>
-                {text.download}
-              </button>
+              {message !== text.imageFailed && (
+                <button type="button" className={canShare ? 'sticker-btn' : 'sticker-btn is-primary is-big'} onClick={download} aria-disabled={!made}>
+                  {text.download}
+                </button>
+              )}
             </div>
-            <p role="status" className="post-status">
+            <p role="status" className={message === text.imageFailed ? 'post-status is-error' : 'post-status'}>
               {message}
             </p>
           </div>

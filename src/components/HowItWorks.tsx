@@ -1,4 +1,4 @@
-import { hintsOf } from '../levels'
+import { hintsOf, levelNumber } from '../levels'
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { profiles } from '../engine/profiles'
 import { promptLines, type Session } from '../engine/session'
@@ -74,7 +74,7 @@ function Demo({ item, index, total }: { item: Item; index: number; total: number
     <div className="how-split">
       <div className="how-side">
         <p className="how-meta">
-          <span>{text.from(item.level.id, shortTitle(item.level.title))}</span>
+          <span>{text.from(levelNumber(item.level), shortTitle(item.level.title))}</span>
           <span className="how-pips" aria-hidden="true">
             {Array.from({ length: total }, (_, pip) => (
               <i key={pip} className={pip === index ? 'is-on' : undefined} />

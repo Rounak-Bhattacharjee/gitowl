@@ -24,6 +24,9 @@ export { hintsOf, type ConceptId, type Goal, type Hint, type Level, type Step } 
 
 export const levels: readonly Level[] = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17]
 
+/** The Rookie level that pushes: the one the practice sign-in is for. */
+export const PUSH_LEVEL = l8
+
 /** The number the player sees: each set counts from 1. */
 export const levelNumber = (level: Level) => numberIn(levels, level)
 

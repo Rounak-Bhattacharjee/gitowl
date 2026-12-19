@@ -6,6 +6,7 @@ import { createWorld } from '../engine/git/model'
 import { createSession, enter, promptLines, type Session } from '../engine/session'
 import { createShell, lineText } from '../engine/shell'
 import type { ShellId } from '../engine/types'
+import { levelNumber, PUSH_LEVEL } from '../levels'
 import { where } from '../levels/setup'
 import { IN_SITE, SITE } from '../levels/story'
 import type { Theme } from '../progress'
@@ -225,11 +226,11 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
                     {done ? (
                       <>
                         <b>{text.doneTitle}</b>
-                        <p>{text.doneBody}</p>
+                        <p>{text.doneBody(levelNumber(PUSH_LEVEL))}</p>
                       </>
                     ) : text.guidance[step as 0 | 1 | 2]}
                   </div>
-                  {fromLevel && <p className="setup-note">{text.restartLevel}</p>}
+                  {fromLevel && <p className="setup-note">{text.restartLevel(levelNumber(PUSH_LEVEL))}</p>}
                 </>
               ) : (
                 phoneChoices
@@ -254,7 +255,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
           <div className="mission-head">
             <h1 id="setup-title" ref={heading} tabIndex={-1}>{title}</h1>
           </div>
-          {!settings && <p className="brief">{github ? text.githubStory : text.story}</p>}
+          {!settings && <p className="brief">{github ? text.githubStory(levelNumber(PUSH_LEVEL)) : text.story}</p>}
         </div>
       </section>
       <main className={`work show-${pane}`}>
@@ -283,12 +284,12 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
                     {done ? (
                       <>
                         <p className="lb-note-head"><Icon name="tick" />{text.doneTitle}</p>
-                        <p>{text.doneBody}</p>
+                        <p>{text.doneBody(levelNumber(PUSH_LEVEL))}</p>
                       </>
                     ) : text.guidance[step as 0 | 1 | 2]}
                   </div>
                   <p className="setup-note">{text.browser}</p>
-                  {fromLevel && <p className="setup-note">{text.restartLevel}</p>}
+                  {fromLevel && <p className="setup-note">{text.restartLevel(levelNumber(PUSH_LEVEL))}</p>}
                 </>
               ) : (
                 choices

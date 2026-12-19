@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
-import type { Hint } from '../levels'
+import { PUSH_LEVEL, type Hint } from '../levels'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
@@ -46,7 +46,7 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
           <p>{withCode(hint.text)}</p>
           {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
           {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
-          {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
+          {showSetup && <a className="text-link" href={`#/setup/github/${PUSH_LEVEL.id}`}>{strings.logbook.practice}</a>}
         </div>
         <div className="hint-nav">
           {shown > 1 && !done && (
@@ -80,7 +80,7 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
       <div className="tip-body" aria-live="polite">
         <p>{hint.text}</p>
         {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
-        {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
+        {showSetup && <a className="text-link" href={`#/setup/github/${PUSH_LEVEL.id}`}>{strings.logbook.practice}</a>}
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
         {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
       </div>

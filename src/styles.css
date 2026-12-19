@@ -526,6 +526,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .sticker-btn.is-primary { background: var(--act); color: var(--on-act); }
 .sticker-btn.is-big { min-block-size: var(--goal-h); padding-inline: var(--s-6); font: var(--type-button); }
 .sticker-btn:active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
+.sticker-btn[aria-disabled="true"] { opacity: var(--muted); cursor: default; }
 .text-link { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--target-min); color: var(--text); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: var(--s-1); }
 
 /* type */
@@ -2201,7 +2202,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
   .name-pin .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out) var(--d-move); }
   .name-pin .pin-spark:nth-of-type(2) { animation-delay: calc(var(--d-move) + var(--d-quick)); }
   .name-pin .pin-spark:nth-of-type(3) { animation-delay: calc(var(--d-move) + var(--d-base)); }
-  .name-pin .pin-spark:nth-of-type(4) { animation-delay: calc(var(--d-move) + var(--d-press)); }
+  .name-pin .pin-spark:nth-of-type(4) { animation-delay: calc(var(--state-at, 0s) + var(--d-move) + var(--d-press)); }
 }
 .arcade { position: relative; display: grid; justify-items: center; gap: var(--s-6); inline-size: 100%; padding-block: var(--s-4); }
 .card.post-card .arcade h2 { padding: 0; color: var(--text); font: var(--type-h2); }
@@ -2239,3 +2240,57 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-status:empty { display: none; }
 .post-status { color: var(--text-soft); font: var(--type-caption); }
 .beginner-tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding-inline: var(--s-3); border-radius: var(--r-ctl); background: var(--tip-tint); color: var(--text); }
+
+/* Dead ends and first load: not found, crashed, loading, failed to load. */
+.state-page { min-block-size: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.state-main { flex: 1; display: grid; place-items: center; align-content: center; padding-block: var(--s-8); }
+.state-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); padding-block-end: var(--sticker); }
+.state-more { flex-basis: 100%; justify-content: center; }
+/* not found: an open page, set like the hero: one display number, a section headline, the lead */
+.state-open { inline-size: 100%; max-inline-size: var(--hero-copy); display: grid; justify-items: center; gap: var(--s-6); text-align: center; }
+.state-head { display: grid; gap: var(--s-5); }
+.state-code { font: var(--type-h1); }
+.state-open .mini-term, .state-open .state-actions { justify-self: stretch; }
+.state-open .mini-term { text-align: start; border: var(--line-2) solid var(--sticker-line); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.state-code.is-alert { color: var(--no-text); }
+.state-open .state-actions { justify-content: center; }
+.state-caret { display: inline-block; inline-size: 1ch; block-size: var(--fs-term); vertical-align: text-bottom; background: currentColor; }
+/* plays once: the number lands, the command runs, the error shakes it. Only the caret keeps going. */
+@media (prefers-reduced-motion: no-preference) {
+  .state-code { animation: state-land var(--d-move) var(--ease-pop) var(--state-at, 0s) backwards; }
+  .state-code.is-alert { animation: state-land var(--d-move) var(--ease-pop) backwards, shake var(--d-base) var(--ease-move) calc(var(--d-slow) + var(--d-base)); }
+  .state-head .home-h2, .state-open > .home-lead { animation: arrive var(--d-base) var(--ease-out) calc(var(--state-at, 0s) + var(--d-quick)) backwards; }
+  .state-open .mini-term { animation: arrive var(--d-base) var(--ease-out) calc(var(--state-at, 0s) + var(--d-base)) backwards, shake var(--d-base) var(--ease-move) calc(var(--state-at, 0s) + var(--d-slow) + var(--d-base)); }
+  .state-open .mini-line:nth-child(1) { animation: state-line var(--d-quick) steps(1, end) calc(var(--state-at, 0s) + var(--d-move)) backwards; }
+  .state-open .mini-line:nth-child(n + 2) { animation: state-line var(--d-quick) steps(1, end) calc(var(--state-at, 0s) + var(--d-slow)) backwards; }
+  .state-open .state-actions > * { animation: arrive var(--d-base) var(--ease-out) calc(var(--state-at, 0s) + var(--d-move)) backwards; }
+  .state-open .state-actions > * + * { animation-delay: calc(var(--d-move) + var(--d-press)); }
+  .state-caret { animation: caret calc(var(--d-slow) * 2) steps(1) infinite; }
+}
+@keyframes state-land { from { opacity: 0; scale: 1.6; rotate: var(--logo-tilt); } }
+@keyframes state-line { from { opacity: 0; } }
+.boot { min-block-size: 100dvh; display: grid; place-items: center; }
+.boot > * { grid-area: 1 / 1; }
+.boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-in 0s var(--d-boot) both, boot-out 0s var(--d-stuck) forwards; }
+.boot-stuck { --state-at: var(--d-stuck); justify-self: stretch; align-self: stretch; animation: boot-in 0s var(--d-stuck) both; }
+.boot-logo { inline-size: var(--logo-w); block-size: auto; }
+.boot-logo.is-dark, [data-theme="dark"] .boot-logo.is-light { display: none; }
+[data-theme="dark"] .boot-logo.is-dark { display: block; }
+.boot-pips { display: flex; gap: var(--s-2); }
+.boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
+@keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes boot-out { from, to { visibility: hidden; } }
+@keyframes boot-pip { 50% { opacity: var(--muted); } }
+@media (prefers-reduced-motion: no-preference) {
+  .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
+  .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
+  .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
+}
+@media (max-width: 40rem) {
+  .state-main { padding-block: var(--s-6); }
+  .state-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  .state-more { flex-basis: auto; }
+  .state-open { gap: var(--s-5); }
+}
+.post-status.is-error { font-weight: var(--fw-strong); color: var(--no-text); }
+.lb-safe-copy p.lb-nosave { font-weight: var(--fw-strong); color: var(--no-text); }

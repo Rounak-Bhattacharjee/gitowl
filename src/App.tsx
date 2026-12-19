@@ -31,7 +31,9 @@ import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import type { HostId, ShellId } from './engine/types'
-import { hintsOf, inSet, isLastInSet, levelNumber, levels, type SetId } from './levels'
+import { hintsOf, inSet, isLastInSet, levelNumber, levels, PUSH_LEVEL, type SetId } from './levels'
+import { isKnownAddress } from './routes'
+import { NotFound } from './components/NotFound'
 import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, saveFile, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
 import { hosts, strings } from './strings'
@@ -72,7 +74,8 @@ export function App() {
   const levelRoute = logbookHash?.[1] ? `#/level/${logbookHash[1]}` : route
   const playIndex = levelFromHash(levelRoute)
   const liveLevel = useRef(playIndex === undefined || logbook || privacy ? undefined : playIndex)
-  const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
+  const missing = !isKnownAddress(location.pathname, route)
+  const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:\d+|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
   // Another tab saved or cleared: follow it, so this tab's older copy never writes cleared data back.
@@ -85,7 +88,7 @@ export function App() {
     return () => window.removeEventListener('storage', follow)
   }, [])
   // Each screen names its browser tab; the homepage is just the product.
-  const page = logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
+  const page = missing ? strings.states.missing.page : logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
   useEffect(() => {
     document.title = page ? strings.home.tabTitle(page) : 'GitOwl'
   }, [page])
@@ -185,6 +188,10 @@ export function App() {
   const logbookHref = logbook ? route : behind ? `#/logbook/${behind}` : '#/logbook'
   const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(numberOf(barLevel)), onClick: () => openStart(barLevel) }
 
+  if (missing) {
+    const path = location.pathname === '/' || location.pathname === '/index.html' ? route.slice(1) : location.pathname
+    return <NotFound path={path} progress={progress} theme={theme} onTheme={toggleTheme} />
+  }
   if (!logbook && !learn && !privacy && !setupStep && playIndex === undefined) {
     return (
       <Home
@@ -204,7 +211,7 @@ export function App() {
   // The Logbook and What the what! keep the level you came from alive behind them, so its work is still there.
   const away = logbook || learn || privacy
   const shown = learn || privacy ? liveLevel.current : logbook && liveLevel.current !== playIndex ? undefined : playIndex
-  const fromLevel = suffix === '/8'
+  const fromLevel = suffix === `/${PUSH_LEVEL.id}`
   const fromLogbook = suffix === '/logbook'
 
   // Setup is laid out like a level: full height, its own header and action bar, no footer.
@@ -217,8 +224,8 @@ export function App() {
         settings={fromLogbook && setupStep === 'terminal'}
         terminalHref={fromLogbook ? undefined : `#/setup/terminal${suffix}`}
         githubHref={`#/setup/github${suffix}`}
-        exitHref={fromLogbook ? '#/logbook' : fromLevel ? '#/level/8' : '#/level/1'}
-        exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel : strings.starter.start}
+        exitHref={fromLogbook ? '#/logbook' : fromLevel ? `#/level/${PUSH_LEVEL.id}` : '#/level/1'}
+        exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel(levelNumber(PUSH_LEVEL)) : strings.starter.start}
         fromLevel={fromLevel}
         xp={progress.xp}
         streak={progress.streak}
@@ -559,7 +566,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   )
 
   const hintPanel = (sheet: boolean) => (
-    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={hintsOf(stepFor(stage))} shown={stage.hintsShown} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage).length ? () => setPane('picture') : undefined} />
+    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={hintsOf(stepFor(stage))} shown={stage.hintsShown} showSetup={level.id === PUSH_LEVEL.id && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage).length ? () => setPane('picture') : undefined} />
   )
 
   // Phone and tablet: the terminal's title strip holds what looks at it and what clears it.

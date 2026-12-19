@@ -120,6 +120,21 @@ export const l2: Level = {
   welcome: text.welcome,
   note: text.note,
   learn: text.learn,
+  shellNotes: {
+    powershell: {
+      lesson: {
+        ...text.lesson,
+        after: (_, command) => /^\s*touch(\s|$)/i.test(command),
+        // New-Item takes one name at a time, so each file gets its own line.
+        right: (typed) => {
+          const names = typed.trim().split(/\s+/).slice(1)
+          return (names.length ? names : ['notes/todo.md']).map((name) => `New-Item ${name}`)
+        },
+        example: 'touch notes/todo.md',
+        used: (command) => /^\s*(new-item|ni)\b/i.test(command),
+      },
+    },
+  },
   pills: [
     { label: text.pills[0], goals: [0, 1, 2] },
     { label: text.pills[1], goals: [3] },
