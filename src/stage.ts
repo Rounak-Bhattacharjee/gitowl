@@ -37,7 +37,11 @@ export type Stage = {
   fresh: string[]
   /** Set by Check it; cleared by the next command. */
   checked?: 'clear' | 'open'
+  /** Differs for every fresh start, so the picture forgets folders opened or closed by hand. */
+  start: number
 }
+
+let starts = 0
 
 export function createStage(listed: Level, shell: ShellId, setupDone = false, host: HostId = 'github'): Stage {
   // A level that depends on the host is played as its GitHub or GitLab version.
@@ -45,7 +49,7 @@ export function createStage(listed: Level, shell: ShellId, setupDone = false, ho
   const state = level.start(shell, setupDone)
   // A real terminal often greets you; this line says what to try first.
   const session = { ...createSession(state), scrollback: [[level.welcome]] }
-  return { level, session, setupDone, host, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
+  return { level, session, setupDone, host, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [], start: ++starts }
 }
 
 /** "git add" for "git add .", "gh pr" for "gh pr create", "mkdir" for "mkdir notes". Undefined for an empty line. */
@@ -118,7 +122,9 @@ export function hintFocus(stage: Stage): string[] {
     while (path !== '/' && !fs.has(path)) path = path.slice(0, path.lastIndexOf('/')) || '/'
     return path
   })
-  return [...new Set(places)]
+  // A branch that is not there (not made yet, or renamed) has nothing to light.
+  const repo = findRepo(fs, stage.session.shell.cwd)?.repo
+  return [...new Set(places)].filter((place) => !place.startsWith('branch:') || !!repo?.branches.has(place.slice('branch:'.length)))
 }
 
 export const setSession = (stage: Stage, session: Session): Stage => ({ ...stage, session })
@@ -272,6 +278,8 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
       told.add(`${name.slice(name.indexOf('/') + 1)} ${id}`)
       out.push(text.trackingMoved(name, subject(after.git.commits.get(id)!)))
     }
+    // "git add" and "git restore --staged" clear a conflict mark, and the second changes nothing else.
+    if (repo.merging) for (const path of was.merging?.conflicts ?? []) if (!repo.merging.conflicts.includes(path)) out.push(text.unmarked(path))
     for (const [name, to] of repo.upstream) if (JSON.stringify(was.upstream.get(name)) !== JSON.stringify(to)) out.push(text.tracks(name, `${to.remote}/${to.branch}`))
     const remotes = compare(was.remotes, repo.remotes)
     for (const [name] of remotes.set) out.push(remotes.isNew(name) ? text.newRemote(name) : text.remoteChanged(name))
@@ -317,6 +325,8 @@ export type RepoView =
       tree: TreeNode
       /** The commits on the branch you are on, newest first. */
       log: LogEntry[]
+      /** Commits of this branch that the list leaves out. */
+      older: number
       /** Commits fetched from the upstream branch that yours does not have yet. */
       incoming: LogEntry[]
       /** Remote-tracking names, such as "origin/main". */
@@ -431,9 +441,10 @@ export function repoView(state: ShellState): RepoView {
   const upstream = 'branch' in repo.head ? repo.upstream.get(repo.head.branch) : undefined
   const theirs = upstream && repo.tracking.get(`${upstream.remote}/${upstream.branch}`)
   const incoming = entries([...ancestors(git, theirs)].filter((id) => !onHead.has(id)))
+  const older = Math.max(0, onHead.size - MAX_COMMITS)
   const remotes = [...repo.tracking.keys()].sort().map((name) => ({ name, tip: place.get(repo.tracking.get(name)!) }))
   const tags = [...(repo.tags ?? [])].sort(([a], [b]) => a.localeCompare(b)).map(([name, found]) => ({ name: `tag: ${name}`, tip: place.get(found.target) }))
-  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log: entries(onHead), incoming, remotes, tags, ignored: [...ignored].sort(), commits, edges, lanes, working, staged }
+  return { kind: 'repo', path: showPath(state.shell, root), root, head, tree, log: entries(onHead), older, incoming, remotes, tags, ignored: [...ignored].sort(), commits, edges, lanes, working, staged }
 }
 
 /** One line for the closed phone sheet, and the graph's screen-reader text. */

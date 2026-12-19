@@ -1,5 +1,5 @@
 // Releases: `gh release` on GitHub, `glab release` on GitLab. A release is a tag with a title and notes, kept on the fake host.
-// Output wording is from memory of the real tools, not checked against them: see the [verify] list in HANDOFF.md.
+// Success and error wording was compared with the gh v2.103.2 and glab source on 2026-12-19, not run live: see HANDOFF.md.
 import { strings } from '../strings'
 import type { Command, CommandResult } from './commands'
 import { GH_USER } from './gh'
@@ -71,7 +71,7 @@ function create(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): C
   let tip = tags.get(tag)?.target
   if (!tip) {
     // No such tag on the host: it makes one, on the newest commit of the branch (the host's default unless you say), and a lightweight one.
-    if (flags.has('verify')) return errors(`tag ${tag} doesn't exist in the repo ${name}, aborting due to --verify-tag`)
+    if (flags.has('verify')) return errors(`tag ${tag} doesn't exist in the repo ${name}, aborting due to --verify-tag flag`)
     made = values.get('target') ?? defaultBranch(target)
     tip = target.branches.get(made)
     if (!tip) return errors(tool === 'gh' ? `HTTP 422: Validation Failed (https://api.github.com/repos/${name}/releases)\nrelease.target_commitish is invalid` : `could not find the ref "${made}"`)
@@ -89,7 +89,7 @@ function create(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): C
   const out: Line[] =
     tool === 'gh'
       ? lines(releaseLink(target, kind, tag))
-      : lines(`• Validating tag repo=${name} tag=${tag}`, `• Creating or updating release repo=${name} tag=${tag}`, '✓ Release succeeded after 0.62s.')
+      : lines(`• Validating tag ${tag}`, `• Creating or updating release repo=${name} tag=${tag}`, '✓ Release succeeded after 0.62 seconds.')
   return { git: next, out, tips }
 }
 
@@ -99,8 +99,8 @@ function list(kind: Kind, target: Target): CommandResult {
     if (!all.length) return errors('no releases found')
     return { out: table([['TITLE', 'TYPE', 'TAG NAME', 'PUBLISHED'], ...[...all].reverse().map((release, at) => [release.title, at === 0 ? 'Latest' : '', release.tag, 'about 1 minute ago'])], [0]) }
   }
-  if (!all.length) return { out: lines('', 'No releases available on ' + target.name, '') }
-  return { out: [...lines(`Showing ${all.length} release${all.length === 1 ? '' : 's'} on ${target.name}. (Page 1)`, ''), ...table([...all].reverse().map((release) => [release.title, release.tag, 'about 1 minute ago']), [0]), ['']] }
+  if (!all.length) return { out: lines('', `No releases available on ${target.name}.`, '') }
+  return { out: [...lines(`Showing ${all.length} release${all.length === 1 ? '' : 's'} on ${target.name}.`, ''), ...table([['Name', 'Tag', 'Created'], ...[...all].reverse().map((release) => [release.title, release.tag, 'about 1 minute ago'])], [0]), ['']] }
 }
 
 function view(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): CommandResult {
@@ -111,7 +111,7 @@ function view(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): Com
   const link = releaseLink(target, kind, found.tag)
   if (parsed.flags.has('web')) return { out: lines(`Opening ${link.replace('https://', '')} in your browser.`) }
   const body = found.notes ? found.notes.split('\n').map((line) => `  ${line}`) : ['  No description provided']
-  if (kind.tool === 'gh') return { out: lines(found.title, `${GH_USER} released this about 1 minute ago`, '', ...body, '', `View on GitHub: ${link}`) }
+  if (kind.tool === 'gh') return { out: lines(found.tag, `${GH_USER} released this about 1 minute ago`, '', ...body, '', `View on GitHub: ${link}`) }
   return { out: lines(`title:\t${found.title}`, `tag:\t${found.tag}`, `author:\t${GH_USER}`, `url:\t${link}`, '--', ...body) }
 }
 
@@ -124,16 +124,25 @@ function remove(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): C
   if (extra.length) return errors(`accepts 1 arg(s), received ${parsed.operands.length}`)
   if (!parsed.flags.has('yes')) return { errors: [`Real ${tool} would now ask you to confirm.`], tips: [strings.simulator.requestYes(tool, 'delete')] }
   const all = releasesOf(world, key)
-  if (!all.some((release) => release.tag === tag)) return errors(tool === 'gh' ? 'release not found' : `release "${tag}" not found`)
+  const found = all.find((release) => release.tag === tag)
+  if (!found) return errors(tool === 'gh' ? 'release not found' : `release "${tag}" not found`)
   let next: GitWorld = { ...world, releases: new Map(world.releases).set(key, all.filter((release) => release.tag !== tag)) }
-  const out: Line[] = tool === 'gh' ? lines(`✓ Deleted release ${tag}`) : lines(`• Deleting release repo=${name} tag=${tag}`, '✓ Release deleted')
+  let dropped = false
   if (parsed.flags.has('tag')) {
     const tags = new Map(serverTagsOf(world, key))
-    if (tags.delete(tag)) {
-      next = { ...next, serverTags: new Map(next.serverTags).set(key, tags) }
-      out.push(...(tool === 'gh' ? lines(`✓ Deleted tag ${tag}`) : lines(`✓ Tag ${tag} deleted`)))
-    }
+    dropped = tags.delete(tag)
+    if (dropped) next = { ...next, serverTags: new Map(next.serverTags).set(key, tags) }
   }
+  // gh says it in one line; glab names the release, not the tag, in both of its success lines.
+  const out: Line[] =
+    tool === 'gh'
+      ? lines(`✓ Deleted release${dropped ? ' and tag' : ''} ${tag}`, ...(dropped ? [] : [`! Note that the ${tag} git tag still remains in the repository`]))
+      : lines(
+          `• Validating tag repo=${name} tag=${tag}`,
+          `• Deleting release repo=${name} tag=${tag}`,
+          `✓ Release "${found.title}" deleted.`,
+          ...(dropped ? [`• Deleting associated tag "${tag}".`, `✓ Tag "${found.title}" deleted.`] : []),
+        )
   return { git: next, out }
 }
 

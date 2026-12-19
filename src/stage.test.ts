@@ -381,3 +381,47 @@ describe('the pictures say what happened', () => {
     expect(type(release, 'gh release create v1.0.0 --notes "Launch"').changed).toEqual(['New release on github.com: v1.0.0'])
   })
 })
+
+describe('pictures audit, second round', () => {
+  const at = (id: number, ...lines: string[]) => type(createStage(level(id), 'gitbash'), ...lines)
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+
+  it('counts the commits the Repo list leaves out', () => {
+    const view = repo(at(13))
+    expect(view.log).toHaveLength(6)
+    expect(view.log.length + view.older).toBeGreaterThan(6)
+    expect(repo(at(4)).older).toBe(0)
+  })
+
+  it('lights no branch that is not there', () => {
+    expect(hintFocus(showHint(at(17)))).toEqual(['branch:main'])
+    expect(hintFocus(showHint(at(17, 'git branch -m trunk')))).toEqual([])
+  })
+
+  it('gives every fresh start its own number', () => {
+    const first = at(1)
+    expect(reset(first).start).not.toBe(first.start)
+    expect(type(first, 'pwd').start).toBe(first.start)
+  })
+
+  it('says when a conflict mark is cleared', () => {
+    const stuck = at(13, 'git pull --no-rebase')
+    expect(type(stuck, 'git restore --staged index.html').changed).toEqual(['index.html is no longer marked as a conflict'])
+  })
+
+  it('brings tags along on fetch', () => {
+    const trap = at(17, 'gh release create v1.0.0 --notes "Launch"')
+    expect(repo(trap).tags).toEqual([])
+    const fetched = type(trap, 'git fetch')
+    expect(repo(fetched).tags.map((tag) => tag.name)).toEqual(['tag: v1.0.0'])
+    expect(fetched.said).toContain('[new tag]')
+    expect(fetched.changed).toContain('New tag: v1.0.0')
+    // The hints still lead out of the trap with the wrong tag now on your copy too.
+    const solved = type(fetched, ...(fetched.level.step(fetched.session.shell).commands ?? []))
+    expect(solved.goals.every(Boolean)).toBe(true)
+  })
+})

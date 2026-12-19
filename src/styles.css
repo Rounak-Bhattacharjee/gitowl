@@ -190,6 +190,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .file .ext-html { color: var(--file-html); }
 .file .ext-md { color: var(--file-md); }
 .commits { display: grid; gap: var(--s-4); }
+.older { font: var(--type-caption); color: var(--text-soft); }
 .commit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); row-gap: var(--s-2); font-size: var(--fs-ui); }
 .commit i { flex: none; inline-size: var(--commit-dot); block-size: var(--commit-dot); border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 var(--focus-width) var(--surface); }
 .commit-subject { min-inline-size: 0; overflow-wrap: anywhere; }

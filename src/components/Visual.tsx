@@ -214,6 +214,7 @@ function Zones({ view, focus, fresh }: { view: Repo; focus: readonly string[]; f
             <Commit key={commit.id} commit={commit} />
           ))}
         </ol>
+        {view.older > 0 && <p className="older">{text.older(view.older)}</p>}
       </Zone>
     </>
   )

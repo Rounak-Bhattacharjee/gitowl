@@ -1,6 +1,6 @@
 // Checks on a pull request: `gh pr checks` and `gh run view` on GitHub, `glab ci status` and `glab ci trace` on GitLab.
 // The fake host runs one test per request, worked out from the hosted branch each time you ask, so a push re-runs it.
-// Output wording is from memory of the real tools, not checked against them: see the [verify] list in HANDOFF.md.
+// Status, run view and log layout was compared with the gh v2.103.2 and glab source on 2026-12-19, not run live: see HANDOFF.md.
 import { strings } from '../strings'
 import type { Command, CommandContext, CommandResult } from './commands'
 import { ancestors, checkAt, pullsOf, type CheckRule, type GitWorld, type PullRequest } from './git/model'
@@ -129,7 +129,7 @@ function ci(context: CommandContext): CommandResult {
   if (!run) return errors(`no pipelines found for branch "${found.pull.head}"`)
   const state = run.passed ? 'success' : 'failed'
   if (action === 'status') {
-    return { out: lines(`(${state}) • ${run.passed ? '00:09' : '00:12'}  ${run.rule.name}  ${run.rule.name}  (#${run.job})`, `Pipeline state: ${state}`) }
+    return { out: lines(`(${state}) • ${run.passed ? '00m 09s' : '00m 12s'}  ${run.rule.name}  ${run.rule.name}`, `Pipeline state: ${state}`) }
   }
   const typed = parsed.operands[0]
   if (typed === undefined) return { errors: ['no job specified'], tips: [strings.simulator.traceNeedsJob] }

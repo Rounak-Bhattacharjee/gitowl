@@ -663,6 +663,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
               </button>
             </div>
             <Visual
+              key={stage.start}
               view={view}
               summary={repoSummary(view)}
               selected={selected}

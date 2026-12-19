@@ -251,7 +251,7 @@ function merge(context: CommandContext, kind: Kind, target: Target, pull: PullRe
   if (kind.tool === 'gh' && !['merge', 'squash'].some((flag) => flags.has(flag))) {
     return { errors: ['--merge, --rebase, or --squash required when not running interactively'], tips: [strings.simulator.requestMethod('gh', '--merge')] }
   }
-  if (pull.state === 'merged') return errors(kind.tool === 'gh' ? `! Pull request ${label} was already merged` : `merge request !${pull.number} has already been merged`)
+  if (pull.state === 'merged') return errors(kind.tool === 'gh' ? `! Pull request ${label} was already merged` : 'this merge request has already been merged')
   if (pull.state === 'closed') return errors(kind.tool === 'gh' ? `Pull request ${label} is closed` : `merge request !${pull.number} is closed`)
 
   const { world, key } = target
@@ -260,7 +260,7 @@ function merge(context: CommandContext, kind: Kind, target: Target, pull: PullRe
   const common = mergeBase(world, baseTip, headTip)
   const tree = mergeTrees(treeOf(world, common), treeOf(world, baseTip), treeOf(world, headTip))
   if (!tree) {
-    return errors(kind.tool === 'gh' ? `X Pull request ${label} is not mergeable: the merge commit cannot be cleanly created.` : `merge request !${pull.number} cannot be merged: it has conflicts`)
+    return errors(kind.tool === 'gh' ? `X Pull request ${label} is not mergeable: the merge commit cannot be cleanly created.` : 'merge conflicts exist; resolve the conflicts and try again, or merge locally')
   }
   const squash = flags.has('squash')
   const message = squash
