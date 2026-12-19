@@ -1710,7 +1710,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .line-del .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
   .app .term-run { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-5)); margin: 0; padding-inline: var(--s-4); border: var(--line) solid var(--term-soft); border-radius: var(--r-chip); background: transparent; color: var(--term-text); font: var(--type-ui); }
   .app .term-run.is-idle { border-color: transparent; color: var(--term-soft); }
-  .term-screen .again { display: inline; padding: 0; color: inherit; font: inherit; text-decoration: underline dotted var(--term-soft); text-underline-offset: var(--s-1); }
+  /* a taller target than the line (24px at least): the margin gives the room back, so lines stay put */
+  .term-screen .again { display: inline; padding: var(--line-2) 0; margin-block: calc(var(--line-2) * -1); color: inherit; font: inherit; text-decoration: underline dotted var(--term-soft); text-underline-offset: var(--s-1); }
 
   /* the words to tap */
   .words { flex: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--s-2); min-block-size: calc(var(--target-min) * 2 + var(--s-6)); max-block-size: 34%; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3); background: var(--term-bar); }
@@ -1751,8 +1752,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .setup-cue { flex-basis: 100%; font: var(--type-caption); color: var(--text); text-wrap: pretty; }
   .setup-task .auth-steps .setup-cue { padding-inline-start: calc(var(--mark) + var(--s-3)); }
   .setup-pick { display: grid; gap: var(--s-2); }
-  .setup-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-chip); background: var(--surface); overflow: hidden; }
-  .setup-seg label { display: grid; place-items: center; min-block-size: var(--target-min); font: var(--type-ui); cursor: pointer; user-select: none; }
+  .setup-seg { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-chip); background: var(--surface); overflow: hidden; }
+  .setup-seg label { display: grid; place-items: center; min-block-size: var(--target-min); padding-inline: var(--s-1); font: var(--type-ui); cursor: pointer; user-select: none; }
   .setup-seg label + label { border-inline-start: var(--line-2) solid var(--sticker-line); }
   .setup-seg label:has(input:checked) { background: var(--tip-tint); }
   .setup-seg label:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
@@ -1867,6 +1868,23 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .level-foot p { flex-basis: 100%; font: var(--type-body); }
   .level-foot.is-wrong { background: var(--no-tint); }
   .level-foot.is-correct { background: var(--ok-tint); }
+}
+/* narrow phones: thinner card margins keep the terminal's title strip on one row */
+@media (max-width: 22.5rem) {
+  .app:not(.is-setup) .panes .phone-setup, .app .phone-setup { padding-inline: var(--s-2) calc(var(--s-2) + var(--sticker)); }
+  .app:not(.is-setup) .phone-setup .term-bar { gap: var(--s-1); padding-inline: var(--s-2) 0; }
+}
+/* short phones held upright: the words take one row that scrolls, and the terminal gives up room, so Hint and Check it stay on screen */
+@media (max-width: 40rem) and (max-height: 36rem) and (orientation: portrait) {
+  .app:not(.is-setup) .phone-setup .term { flex: 1 1 0; }
+  .app:not(.is-setup) .phone-setup .term-screen { min-block-size: var(--s-7); }
+  .app:not(.is-setup) .level-frame .words { flex-wrap: nowrap; min-block-size: 0; overflow-x: auto; }
+  .level-frame .word-list { display: contents; }
+  .app:not(.is-setup) .level-task { flex-shrink: 0; }
+}
+/* a long "Last change" scrolls instead of covering the picture */
+@media (max-width: 40rem) {
+  .changed { max-block-size: var(--s-9); }
 }
 /* full screen: only the terminal, and Check it once there is something to check */
 @media (max-width: 64rem) {
