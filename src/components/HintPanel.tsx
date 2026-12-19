@@ -4,7 +4,7 @@ import { strings } from '../strings'
 import { Icon } from './Icon'
 
 /** The commands, file names and flags in a hint, set apart so they do not drown in the sentence. */
-const CODE = /(git (?:init|status|add|commit|log|diff|branch|switch|checkout|merge|reset|restore|remote|push)\b|cd \.\.|\b(?:pwd|ls|cd|mkdir|touch|echo|cat|mv|rm|New-Item)\b|[\w-]+(?:\/[\w.-]+)+|\b[\w-]+\.(?:md|txt|html|css|js)\b|--?[a-z][\w-]*)/g
+const CODE = /(git (?:init|status|add|commit|log|diff|branch|switch|checkout|merge|reset|restore|remote|push)\b|cd \.\.|\b(?:pwd|ls|cd|mkdir|touch|echo|cat|mv|rm|New-Item)\b|[\w-]+(?:\/[\w.-]+)+|\b[\w-]+\.(?:md|txt|html|css|js)\b|(?<![\w-])--?[a-z][\w-]*)/g
 function withCode(text: string): ReactNode {
   return text.split(CODE).map((part, at) => (at % 2 ? <code key={at}>{part}</code> : <Fragment key={at}>{part}</Fragment>))
 }
