@@ -1,6 +1,7 @@
-import type { ConceptId } from '../levels'
+import type { ConceptId, Word } from '../levels'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Marked } from './Marked'
 
 /** A tiny picture of the idea, drawn with the same parts as the live view. */
 function Picture({ id }: { id: ConceptId }) {
@@ -70,6 +71,26 @@ export function ConceptCard({ id }: { id: ConceptId }) {
       {text.body.map((line) => (
         <p key={line}>{line}</p>
       ))}
+    </details>
+  )
+}
+
+/** The words a level uses for the first time, folded like the concept card so the note stays short. */
+export function NewWords({ words }: { words: readonly Word[] }) {
+  return (
+    <details className="concept new-words">
+      <summary>
+        <h3>{strings.note.newWords(words.length)}</h3>
+        <Icon name="down" />
+      </summary>
+      <dl>
+        {words.map(([term, meaning]) => (
+          <div key={term}>
+            <dt><Marked text={term} /></dt>
+            <dd><Marked text={meaning} /></dd>
+          </div>
+        ))}
+      </dl>
     </details>
   )
 }

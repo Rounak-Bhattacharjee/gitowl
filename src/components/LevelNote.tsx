@@ -1,6 +1,6 @@
 import type { Level } from '../levels'
 import { strings } from '../strings'
-import { ConceptCard } from './ConceptCard'
+import { ConceptCard, NewWords } from './ConceptCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { FoldedPoint, type Point } from './LearningPoint'
@@ -58,6 +58,7 @@ export function LevelNote({ number, level, point, title, attempt, met, passedSta
         </div>
       </div>
       {level.concept && <ConceptCard id={level.concept} />}
+      {level.words && <NewWords words={level.words} />}
       {point && <FoldedPoint {...point} open />}
       {level.learn && (
         <p className="learn">

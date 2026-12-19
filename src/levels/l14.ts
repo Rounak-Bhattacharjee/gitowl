@@ -117,6 +117,7 @@ function make(host: HostId): Level {
     takeaway: text.takeaway(w),
     welcome: text.welcome,
     note: text.note(w),
+    words: text.words(w),
     learn: text.learn(w),
     pills: onePerGoal(text.pills(w)),
     debrief: text.debrief(w),

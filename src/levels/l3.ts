@@ -18,6 +18,7 @@ export const l3: Level = {
   takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
+  words: text.words,
   pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'git',
