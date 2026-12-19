@@ -104,7 +104,7 @@ function make(host: HostId): Level {
   const level: Level = {
     id: 17,
     set: 'pro',
-    chapter: 3,
+    chapter: 5,
     title: text.title,
     report: text.report,
     takeaway: text.takeaway,

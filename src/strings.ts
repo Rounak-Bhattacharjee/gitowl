@@ -146,7 +146,7 @@ export const strings = {
     logoAlt: 'GitOwl',
     xp: 'XP',
     streak: 'Day streak',
-    chapters: ['Find your way', 'Save your work', 'Branches', 'Working together'],
+    chapters: ['Find your way', 'Save your work', 'Branches', 'Join the team', 'Stay in sync', 'Review and release'],
     dark: 'Switch to dark theme',
     light: 'Switch to light theme',
   },
