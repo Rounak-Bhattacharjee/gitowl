@@ -69,7 +69,7 @@ function look(state: ShellState, last = ''): Step {
 export const l12: Level = {
   id: 12,
   set: 'pro',
-  chapter: 3,
+  chapter: 4,
   title: text.title,
   report: text.report,
   takeaway: text.takeaway,

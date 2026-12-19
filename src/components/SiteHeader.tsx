@@ -8,7 +8,7 @@ import { SkipLink } from './SkipLink'
 
 export const FAQ_ROUTE = '#/learn/faq'
 
-export type SitePage = 'home' | 'learn' | 'logbook' | 'privacy' | 'setup' | 'level'
+export type SitePage = 'home' | 'learn' | 'logbook' | 'privacy' | 'setup' | 'level' | 'missing'
 
 type Props = {
   page: SitePage

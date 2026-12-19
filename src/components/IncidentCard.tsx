@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Line, ShellId } from '../engine/types'
 import { sampleRun, shortTitle } from '../home'
-import type { Level } from '../levels'
+import { levelNumber, type Level } from '../levels'
 import { strings } from '../strings'
 import { Row } from './Terminal'
 
@@ -18,9 +18,9 @@ export function IncidentCard({ level, shell, onShell }: { level: Level; shell: S
   const names = strings.home.shells.names
   const runs = useMemo(() => SHELLS.map((id) => ({ id, lines: sampleRun(level, id, level.step(level.start(id)).commands ?? []) })), [level])
   return (
-    <figure className="ticket" aria-label={text.label(level.id)}>
+    <figure className="ticket" aria-label={text.label(levelNumber(level))}>
       <div className="ticket-band">
-        <span>{text.band(level.id)}</span>
+        <span>{text.band(levelNumber(level))}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
       </div>
       <div className="ticket-body">

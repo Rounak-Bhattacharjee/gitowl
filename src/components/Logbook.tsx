@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
-import { exportProgress, fresh, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
+import { canSave, exportProgress, fresh, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
@@ -28,6 +28,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const resetButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const shown = inSet(levels, set)
+  const [saving] = useState(() => canSave())
   // Each set opens on the level to play next.
   const nextIn = (list: readonly Level[]) => nextLevel(progress, list.map((level) => level.id))
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([nextIn(inSet(levels, 'rookie')), nextIn(inSet(levels, 'pro'))].filter((id) => id !== undefined)))
@@ -87,7 +88,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   }
 
   const reset = () => {
-    setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell }))
+    setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell, host: old.host }))
     setAsking(false)
     setOpen(new Set([inSet(levels, 'rookie')[0].id, inSet(levels, 'pro')[0].id]))
     setMessage(text.resetDone)
@@ -202,6 +203,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
         <div className="lb-safe-copy">
           <h2 id="lb-safe" className="lb-h2">{text.safeHeading}</h2>
           <p>{text.safeBody}</p>
+          {!saving && <p className="lb-nosave" role="alert">{text.notSaving}</p>}
         </div>
         <div className="lb-safe-actions">
           <button type="button" className="sticker-btn" onClick={download}>{text.export}</button>

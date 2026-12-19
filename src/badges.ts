@@ -33,7 +33,8 @@ const ROWS = 32
 const SHADOW = 1.5
 
 // The set's own level picture: the folder for Rookie, the key for Pro.
-const ICON: Record<SetId, number> = { rookie: 1, pro: 9 }
+// Each set’s pin wears the picture of its first level.
+const ICON = (set: SetId) => inSet(levels, set)[0].id
 const NUMBER: Record<SetId, number> = { rookie: 1, pro: 2 }
 
 // A point-top hexagon on the grid: two cells wider each row, then straight sides.
@@ -81,7 +82,7 @@ function cells(set: SetId, named: boolean): string[] {
     }),
   )
   const top = named ? 6 : 10
-  ART[ICON[set]].forEach((row, y) => Array.from(row).forEach((cell, x) => { if (cell !== '.') grid[top + y][8 + x] = cell }))
+  ART[ICON(set)].forEach((row, y) => Array.from(row).forEach((cell, x) => { if (cell !== '.') grid[top + y][8 + x] = cell }))
   if (named) for (let y = 20; y < 26; y++) grid[y] = grid[y].map((cell) => (cell === 'f' ? '#' : cell))
   for (const [x, y] of [[6, 10], [6, 11], [6, 12], [7, 9], [8, 8]]) if (grid[y][x] === 'f') grid[y][x] = 'w'
   return grid.map((row) => row.join(''))

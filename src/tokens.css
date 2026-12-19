@@ -36,6 +36,7 @@
 
   /* motion: transform and opacity only, once per action, nothing while typing */
   --d-press: 90ms; --d-quick: 160ms; --d-base: 260ms; --d-move: 460ms; --d-slow: 700ms;
+  --d-boot: 400ms; --d-stuck: 10s;   /* before the loading screen shows, and before it gives up: not motion, so reduced motion keeps them */
   --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-move: cubic-bezier(.5, 0, .2, 1);
 
   /* extra signal colours */

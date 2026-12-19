@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
 import type { ShellId } from '../engine/types'
 import { sampleSession } from '../home'
-import { levels } from '../levels'
+import { levelNumber, levels, PUSH_LEVEL } from '../levels'
 import { strings } from '../strings'
 import { MiniTerm } from './HowItWorks'
 import { Icon } from './Icon'
@@ -340,7 +340,7 @@ export function Learn({ shell }: { shell: ShellId }) {
           <p className="home-lead">{text.faq.lead}</p>
         </div>
         <ul>
-          {text.faq.items.map((item, index) => {
+          {text.faq.items(levelNumber(PUSH_LEVEL)).map((item, index) => {
             const isOpen = open === index
             return (
               <li key={item.q} className={`faq-item tone-${(index % 4) + 1}${isOpen ? ' is-open' : ''}`}>
