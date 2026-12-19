@@ -95,7 +95,7 @@ function Folder({ view, focus, fresh }: { view: RepoView; focus: readonly string
       </ul>
       {view.kind === 'repo' && (
         <p className="legend">
-          {(['changed', 'staged', 'saved'] as const).map((state) => (
+          {(['conflict', 'changed', 'staged', 'saved'] as const).filter((state) => state !== 'conflict' || view.working.some((file) => file.kind === 'conflict')).map((state) => (
             <span key={state}>
               <span className={`tag tag-${state}`}>{text.states[state]}</span>
               {text.legend[state]}
@@ -112,7 +112,7 @@ function Files({ files, ignored = NOTHING, fresh, empty }: { files: readonly Fil
   return (
     <ul className="files">
       {files.map((file) => (
-        <li key={file.path} className={fresh(file.path) ? 'file is-fresh' : 'file'}>
+        <li key={file.path} className={['file', fresh(file.path) && 'is-fresh', file.kind === 'conflict' && 'is-conflict'].filter(Boolean).join(' ')}>
           <Icon name="file" className={fileTone(file.path)} />
           <span className="file-name">{file.path}</span>
           <span className="file-kind">{strings.repo.kinds[file.kind]}</span>
@@ -238,7 +238,7 @@ export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fre
   // Inside a repository, paths read from its folder, and every change ends as a sentence.
   const said = changed
     .map((line) => (view.kind === 'repo' ? line.replaceAll(`${view.path}/`, '').replaceAll(`${view.path}\\`, '') : line))
-    .map((line) => (/[.”]$/.test(line) ? line : `${line}.`))
+    .map((line) => (/\.”?$/.test(line) ? line : `${line}.`))
     .join(' ')
   const tabs = (['repo', 'folder', 'graph'] as const).map((id) => ({ id, text: text.tabs[id], icon: id }))
   return (
@@ -254,7 +254,7 @@ export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fre
         {selected === 'folder' ? (
           <Folder view={view} focus={focus} fresh={freshSet} />
         ) : view.kind !== 'repo' ? (
-          <p className="empty is-alone">{selected === 'repo' ? <WithCommand parts={text.notRepo} /> : text.noGraph}</p>
+          <p className="empty is-alone">{selected === 'repo' ? text.notRepo : text.notRepoGraph}</p>
         ) : selected === 'repo' ? (
           <Zones view={view} focus={focus} fresh={freshSet} />
         ) : view.commits.length ? (

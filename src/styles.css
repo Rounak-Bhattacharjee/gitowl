@@ -231,7 +231,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .tag { padding: var(--line-2) var(--s-2); border-radius: var(--r-small); font: var(--fw-strong) var(--fs-micro) var(--font-body); color: var(--text-soft); white-space: nowrap; }
 .tag-fresh { background: var(--act-tint); color: var(--act-text); }
 .tag-here, .tag-saved { background: var(--info-tint); color: var(--info-text); }
-.tag-changed { background: var(--no-tint); color: var(--no-text); }
+.tag-changed, .tag-conflict { background: var(--no-tint); color: var(--no-text); }
+.file.is-conflict .file-kind { color: var(--no-text); font-weight: var(--fw-strong); }
 .tag-staged { background: var(--ok-tint); color: var(--ok-text); }
 .legend { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: var(--s-2) var(--s-3); margin-block-start: auto; padding-block-start: var(--s-3); border-block-start: var(--line) solid var(--border); font: var(--type-caption); color: var(--text-soft); }
 .legend > span { display: contents; }

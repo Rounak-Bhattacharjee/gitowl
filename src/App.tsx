@@ -563,8 +563,9 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   )
 
   // Phone and tablet: the terminal's title strip holds what looks at it and what clears it.
+  // Pressing these must not blur the command line first: the rows hidden while typing would come back and move the button from under the finger.
   const phoneTools = (
-    <div className="term-tools">
+    <div className="term-tools" onPointerDown={(event) => event.preventDefault()}>
       <button ref={pictureOpen} type="button" className="strip-button goal-picture" aria-label={`${strings.peek.label}: ${peek}. ${strings.peek.open}`} title={strings.peek.label} onClick={() => setPane('picture')}>
         <Icon name="graph" />
       </button>

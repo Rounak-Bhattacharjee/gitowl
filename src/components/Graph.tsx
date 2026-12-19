@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { RepoView } from '../stage'
 import { strings } from '../strings'
 
@@ -16,7 +17,23 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
   const rows = [...view.commits].reverse()
   const columns = Math.max(1, ...view.commits.map((commit) => commit.row + 1))
   const x = (lane: number) => LANE / 2 + lane * LANE
-  const heights = rows.map((commit) => (view.remotes.some((remote) => remote.tip?.col === commit.col) || view.tags.some((tag) => tag.tip?.col === commit.col) ? ROW_WITH_REMOTE : ROW))
+  const least = rows.map((commit) => (view.remotes.some((remote) => remote.tip?.col === commit.col) || view.tags.some((tag) => tag.tip?.col === commit.col) ? ROW_WITH_REMOTE : ROW))
+  // Where labels wrap onto more lines (a narrow phone), the row grows with them and the drawing follows.
+  const list = useRef<HTMLOListElement>(null)
+  const [measured, setMeasured] = useState<readonly number[]>([])
+  useLayoutEffect(() => {
+    const items = [...(list.current?.children ?? [])] as HTMLElement[]
+    const measure = () => {
+      const next = items.map((item) => item.offsetHeight)
+      setMeasured((old) => (old.join() === next.join() ? old : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(measure)
+    items.forEach((item) => watch.observe(item))
+    return () => watch.disconnect()
+  }, [view])
+  const heights = least.map((own, at) => Math.max(own, measured[at] ?? 0))
   // Rows are newest first; a commit's column counts from the oldest.
   const middle = heights.map((own, at) => heights.slice(0, at).reduce((sum, each) => sum + each, 0) + own / 2)
   const y = (col: number) => middle[view.commits.length - 1 - col]
@@ -39,9 +56,9 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
           <circle key={commit.id} className={commit.col === headTip ? 'is-head' : commit.incoming ? 'is-incoming' : undefined} cx={x(commit.row)} cy={y(commit.col)} r={DOT} />
         ))}
       </svg>
-      <ol>
+      <ol ref={list}>
         {rows.map((commit, at) => (
-          <li key={commit.id} style={{ blockSize: heights[at] }}>
+          <li key={commit.id} style={{ minBlockSize: least[at] }}>
             <p className="graph-subject">{commit.subject}</p>
             <p className="graph-refs">
               <code>{commit.id}</code>

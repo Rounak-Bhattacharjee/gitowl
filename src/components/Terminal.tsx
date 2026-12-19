@@ -270,7 +270,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       <div className="term-bar">
         <b>{profiles[session.shell.shell].label}</b>
         {onChangeShell && (
-          <button type="button" className="term-change" aria-label={text.changeShell} onClick={onChangeShell}>
+          <button type="button" className="term-change" aria-label={text.changeShell} onPointerDown={phone ? (event) => event.preventDefault() : undefined} onClick={onChangeShell}>
             {strings.starter.change}
           </button>
         )}

@@ -3,8 +3,8 @@
 import { HOME, list, joinPath, writeFile, type FileSystem } from './engine/fs'
 import { gitCommands } from './engine/git'
 import { inspect } from './engine/git/local'
-import { sameTree } from './engine/git/diff'
-import { ancestors, findRepo, newestFirst, short, subject, type Repo } from './engine/git/model'
+import { changes, sameTree } from './engine/git/diff'
+import { ancestors, findRepo, headId, newestFirst, short, subject, treeOf, type GitWorld, type Repo } from './engine/git/model'
 import { suggest } from './engine/suggest'
 import { createSession, enter, promptLines, type Session } from './engine/session'
 import { lineText, type ShellState } from './engine/shell'
@@ -48,10 +48,10 @@ export function createStage(listed: Level, shell: ShellId, setupDone = false, ho
   return { level, session, setupDone, host, goals: goalStatus(level, state), hintsShown: 0, changed: [], said: '', fresh: [] }
 }
 
-/** "git add" for "git add .", "mkdir" for "mkdir notes". Undefined for an empty line. */
+/** "git add" for "git add .", "gh pr" for "gh pr create", "mkdir" for "mkdir notes". Undefined for an empty line. */
 function commandName(line: string) {
   const [first, second] = line.trim().split(/\s+/)
-  return first ? (first === 'git' && second ? `git ${second}` : first) : undefined
+  return first ? (/^(git|gh|glab)$/.test(first) && second ? `${first} ${second}` : first) : undefined
 }
 
 /** Enter: runs the typed line, then re-checks the goals against the files and repositories. */
@@ -178,6 +178,50 @@ const repos = (fs: FileSystem) => {
   return found
 }
 
+/** What the Staging area box lists: each file waiting for the next commit, with what it would save. */
+function waiting(git: GitWorld, repo: Repo) {
+  const unmerged = new Set(repo.merging?.conflicts)
+  const staged = changes(treeOf(git, headId(repo)), repo.index).filter((change) => !unmerged.has(change.path))
+  return JSON.stringify(staged.map((change) => [change.path, repo.index.get(change.path) ?? null]))
+}
+
+/** Keys added or given another value, and keys taken away. */
+function compare<T>(was: ReadonlyMap<string, T> | undefined, now: ReadonlyMap<string, T> | undefined) {
+  const set = [...(now ?? [])].filter(([key, value]) => JSON.stringify(was?.get(key)) !== JSON.stringify(value))
+  const gone = [...(was?.keys() ?? [])].filter((key) => !now?.has(key))
+  return { set, gone, isNew: (key: string) => !was?.has(key) }
+}
+
+/** What changed on the team repositories and in your account: none of it shows in your own folders. */
+function describeHosted(before: GitWorld, after: GitWorld, told: ReadonlySet<string>): string[] {
+  const text = strings.changes
+  const out: string[] = []
+  for (const host of after.signedIn) if (!before.signedIn.has(host)) out.push(text.signedIn(host))
+  for (const key of new Set([...after.servers.keys(), ...(after.serverTags?.keys() ?? []), ...(after.releases?.keys() ?? []), ...(after.pulls?.keys() ?? [])])) {
+    const host = key.split('/')[0]
+    const branches = compare(before.servers.get(key), after.servers.get(key))
+    // A push already reads as "origin/… is now at", so it is not said twice.
+    for (const [name, id] of branches.set) if (!told.has(`${name} ${id}`)) out.push(text.serverBranch(name, host, subject(after.commits.get(id)!)))
+    for (const name of branches.gone) out.push(text.serverDeleted(name, host))
+    const tags = compare(before.serverTags?.get(key), after.serverTags?.get(key))
+    for (const [name] of tags.set) out.push(tags.isNew(name) ? text.serverTag(name, host) : text.serverTagMoved(name, host))
+    for (const name of tags.gone) out.push(text.serverTagDeleted(name, host))
+    const releases = compare(
+      new Map(before.releases?.get(key)?.map((release) => [release.tag, release])),
+      new Map(after.releases?.get(key)?.map((release) => [release.tag, release])),
+    )
+    for (const [tag] of releases.set) out.push(text.release(tag, host))
+    for (const tag of releases.gone) out.push(text.releaseDeleted(tag, host))
+    const request = host === 'gitlab.com' ? text.mergeRequest : text.pullRequest
+    for (const pull of after.pulls?.get(key) ?? []) {
+      const was = before.pulls?.get(key)?.find((each) => each.number === pull.number)
+      if (!was) out.push(text.opened(request(pull.number), pull.title))
+      else if (was.state !== pull.state) out.push(text.closed(request(pull.number), pull.state))
+    }
+  }
+  return out
+}
+
 export function describeChanges(before: ShellState, after: ShellState): string[] {
   const text = strings.changes
   const show = (path: string) => showPath(after.shell, path)
@@ -196,6 +240,8 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
 
   const old = repos(before.fs)
   const now = repos(after.fs)
+  // Branch and commit pairs a "origin/…" line has already reported.
+  const told = new Set<string>()
   for (const [root, repo] of now) {
     const was = old.get(root)
     if (!was) {
@@ -216,10 +262,32 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
     const head = 'branch' in repo.head ? repo.head.branch : undefined
     const wasHead = 'branch' in was.head ? was.head.branch : undefined
     if (head !== wasHead && head) out.push(text.switched(head))
-    if (!sameTree(repo.index, was.index)) out.push(text.staging)
-    for (const [name, id] of repo.tracking) if (was.tracking.get(name) !== id) out.push(text.trackingMoved(name, subject(after.git.commits.get(id)!)))
+    // Only when the Staging area box changes: switching or pulling rewrites the index and leaves it empty.
+    // A commit that empties it is already said.
+    const staged = waiting(after.git, repo)
+    const committed = staged === '[]' && headId(repo) !== headId(was) && ancestors(after.git, headId(repo)).has(headId(was)!)
+    if (!sameTree(repo.index, was.index) && staged !== waiting(before.git, was) && !committed) out.push(text.staging)
+    for (const [name, id] of repo.tracking) {
+      if (was.tracking.get(name) === id) continue
+      told.add(`${name.slice(name.indexOf('/') + 1)} ${id}`)
+      out.push(text.trackingMoved(name, subject(after.git.commits.get(id)!)))
+    }
+    for (const [name, to] of repo.upstream) if (JSON.stringify(was.upstream.get(name)) !== JSON.stringify(to)) out.push(text.tracks(name, `${to.remote}/${to.branch}`))
+    const remotes = compare(was.remotes, repo.remotes)
+    for (const [name] of remotes.set) out.push(remotes.isNew(name) ? text.newRemote(name) : text.remoteChanged(name))
+    for (const name of remotes.gone) out.push(text.remoteRemoved(name))
+    const tags = compare(was.tags, repo.tags)
+    for (const [name] of tags.set) out.push(tags.isNew(name) ? text.newTag(name) : text.tagMoved(name))
+    for (const name of tags.gone) out.push(text.deletedTag(name))
+    const config = compare(was.config, repo.config)
+    for (const [name, value] of config.set) out.push(text.setting(name, value))
+    for (const name of config.gone) out.push(text.settingRemoved(name))
   }
   for (const root of old.keys()) if (!now.has(root)) out.push(text.removedRepo(show(root)))
+  const global = compare(before.git.globalConfig, after.git.globalConfig)
+  for (const [name, value] of global.set) out.push(text.setting(name, value))
+  for (const name of global.gone) out.push(text.settingRemoved(name))
+  out.push(...describeHosted(before.git, after.git, told))
   return out
 }
 
@@ -228,8 +296,8 @@ export function describeChanges(before: ShellState, after: ShellState): string[]
 /** A folder or file in the folder map. Folders on the way to where you stand start open; the others start closed and open on a tap, so looking inside is the player's choice. */
 export type TreeNode = { path: string; name: string; dir: boolean; here: boolean; open: boolean; children: TreeNode[]; state?: FileState }
 /** How a file in a repository stands: not staged, in the next commit, or the same as the last one. */
-export type FileState = 'changed' | 'staged' | 'saved' | 'ignored'
-export type FileKind = 'clean' | 'new' | 'modified' | 'deleted' | 'renamed' | 'untracked'
+export type FileState = 'conflict' | 'changed' | 'staged' | 'saved' | 'ignored'
+export type FileKind = 'conflict' | 'clean' | 'new' | 'modified' | 'deleted' | 'renamed' | 'untracked'
 /** A file in one of the three git zones. `path` is relative to the repository. */
 export type FileChip = { path: string; kind: FileKind }
 export type Point = { col: number; row: number }
@@ -339,13 +407,16 @@ export function repoView(state: ShellState): RepoView {
   const unstaged = new Map(seen.unstaged.map((change) => [change.path, change.kind as FileKind]))
   const untracked = new Set(seen.untracked)
   const ignored = new Set(seen.ignored)
+  // A conflicted file is neither staged nor unstaged to git, so it is named here or it would read as saved.
+  const unmerged = new Set(seen.unmerged)
   // Ignored files are listed apart: they are neither changes nor anything to add.
   const paths = [...new Set([...seen.work.keys(), ...unstaged.keys()])].filter((path) => !ignored.has(path)).sort()
-  const working = paths.map((path) => ({ path, kind: untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
+  const working = paths.map((path) => ({ path, kind: unmerged.has(path) ? 'conflict' : untracked.has(path) ? 'untracked' : (unstaged.get(path) ?? 'clean') }) as FileChip)
   const staged = seen.staged.map((change) => ({ path: change.path, kind: change.kind as FileKind }))
   const changed = new Set(working.filter((file) => file.kind !== 'clean').map((file) => `${root}/${file.path}`))
   const ready = new Set(staged.map((file) => `${root}/${file.path}`))
-  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : ignored.has(file.slice(root.length + 1)) ? 'ignored' : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
+  const stuck = new Set(seen.unmerged.map((path) => `${root}/${path}`))
+  const tree = folderTree(state, (file) => (!file.startsWith(`${root}/`) ? undefined : ignored.has(file.slice(root.length + 1)) ? 'ignored' : stuck.has(file) ? 'conflict' : changed.has(file) ? 'changed' : ready.has(file) ? 'staged' : 'saved'))
   const tip = 'branch' in repo.head ? repo.branches.get(repo.head.branch) : repo.head.detached
   const refsAt = (id: string): Ref[] => [
     ...names.filter((name) => repo.branches.get(name) === id).map((name): Ref => ({ name, kind: name === head ? 'head' : 'branch' })),

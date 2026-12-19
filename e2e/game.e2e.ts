@@ -191,6 +191,38 @@ test.describe('on a phone, 375 px wide', () => {
     await expect(page).toHaveURL(/#\/level\/1/)
   })
 
+  test('one tap opens the picture while the command line has focus', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    await run(page, 'pwd')
+    await page.locator('button.goal-picture').tap()
+    await expect(page.getByRole('button', { name: 'Close the picture' })).toBeVisible()
+  })
+
+  test('branch labels that wrap in the graph are not cut off', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 16)
+    await page.locator('button.goal-picture').click()
+    await page.getByRole('tab', { name: 'Graph' }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.graph li')].filter((row) => [...row.querySelectorAll('.graph-refs')].some((refs) => refs.getBoundingClientRect().bottom > row.getBoundingClientRect().bottom + 1)).length,
+        ),
+      )
+      .toBe(0)
+    // Each dot stays level with its row.
+    const off = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.graph li')].map((row) => row.getBoundingClientRect())
+      return [...document.querySelectorAll('.graph circle')].map((dot) => {
+        const box = dot.getBoundingClientRect()
+        const middle = box.top + box.height / 2
+        return Math.min(...rows.map((row) => Math.abs(middle - (row.top + row.height / 2))))
+      })
+    })
+    expect(Math.max(...off)).toBeLessThan(2)
+  })
+
   test('Check it shows once the last goal is met, and the picture sheet hands focus back', async ({ page }) => {
     await seed(page)
     await openLevel(page, 1)

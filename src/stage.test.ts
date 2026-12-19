@@ -335,3 +335,49 @@ describe('the picture with a teammate and ignored files', () => {
     expect(project.children.map((node) => node.name)).not.toContain('.git')
   })
 })
+
+describe('the pictures say what happened', () => {
+  const said = (id: number, ...lines: string[]) => type(createStage(level(id), 'gitbash'), ...lines)
+  const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
+
+  it('shows a conflicted file as a conflict, never as saved', () => {
+    const view = repoView(said(13, 'git pull --no-rebase').session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    expect(view.working.find((file) => file.path === 'index.html')?.kind).toBe('conflict')
+    const flat = (node: TreeNode): TreeNode[] => [node, ...node.children.flatMap(flat)]
+    expect(flat(view.tree).find((node) => node.name === 'index.html')?.state).toBe('conflict')
+    expect(repoSummary(view)).toContain('uncommitted changes')
+  })
+
+  it('mentions the staging area only when its box changes', () => {
+    const line = 'The staging area changed.'
+    expect(said(7, 'git switch main').changed).not.toContain(line)
+    expect(said(7, 'git switch main', 'git merge pricing').changed).not.toContain(line)
+    expect(said(6, 'git branch signup', 'git reset --hard HEAD~2').changed).not.toContain(line)
+    expect(said(5, 'git add pricing.html').changed).toContain(line)
+    expect(said(5, 'git add pricing.html', 'git restore --staged pricing.html').changed).toContain(line)
+  })
+
+  it('names what changed outside your files', () => {
+    expect(said(5, 'git tag v1').changed).toEqual(['New tag: v1'])
+    expect(said(5, 'git config user.name Ada').changed).toEqual(['Setting saved: user.name = Ada'])
+    expect(said(5, `git remote add extra ${GH}`).changed).toEqual(['New remote: extra'])
+    expect(said(8, 'gh auth login').changed).toEqual(['You are signed in to github.com.'])
+    const pushed = ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter']
+    expect(said(8, ...pushed, 'git push -u origin newsletter').changed).toEqual(['newsletter now tracks origin/newsletter'])
+  })
+
+  it('names what changed on the team repository', () => {
+    const open = ['git push -u origin gift-cards', 'gh pr create --fill']
+    const created = said(14, ...open)
+    expect(created.ran).toBe('gh pr')
+    expect(created.changed[0]).toMatch(/^New pull request #\d+: /)
+    const merged = said(14, ...open, 'gh pr merge --merge').changed.join(' ')
+    expect(merged).toContain('main on github.com is now at')
+    expect(merged).toMatch(/Pull request #\d+ is now merged/)
+    expect(said(14, ...open, 'git push origin --delete gift-cards').changed).toContain('Branch deleted on github.com: gift-cards')
+    const release = said(17, 'git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0')
+    expect(release.changed).toEqual(['New tag on github.com: v1.0.0'])
+    expect(type(release, 'gh release create v1.0.0 --notes "Launch"').changed).toEqual(['New release on github.com: v1.0.0'])
+  })
+})
