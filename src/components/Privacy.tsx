@@ -144,6 +144,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
           <p><Marked>{text.licence.body}</Marked></p>
           <p className="pv-links">
             <Outside href="/THIRD-PARTY-NOTICES.txt" label={text.licence.notices} note={text.newTab} />
+            <Outside href={`${REPO_URL}/tree/main/public/licenses`} label={text.licence.fonts} note={text.newTab} />
             <Outside href={`${REPO_URL}/blob/main/LICENSE`} label={text.licence.source} note={text.newTab} />
           </p>
         </Block>

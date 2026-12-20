@@ -105,15 +105,15 @@ export const strings = {
     file: (set: string) => `gitowl-${set}-post.png`,
     post: {
       rookie: {
-        named: (name: string) => `${name} is levelling up`,
-        unnamed: 'Levelling up',
+        named: (name: string) => `${name} ships with git`,
+        unnamed: 'Shipping with git',
         sub: 'Learning git by fixing it',
         terminal: ['$ git push -u origin first-change', '✓ branch set up to track origin'],
         caption: 'I’m not an engineer, but I can commit and push now. Learned it by fixing things, in GitOwl’s practice terminal.',
       },
       pro: {
-        named: (name: string) => `${name} levelled up again`,
-        unnamed: 'Levelled up again',
+        named: (name: string) => `${name} handles team git`,
+        unnamed: 'Team git, handled',
         sub: 'Practised team git, hands-on',
         terminal: ['$ git merge menu-prices', '✓ Merge made by the \'ort\' strategy.'],
         caption: 'I can now sort a merge conflict without panicking. Team git, learned by fixing things on GitOwl.',
@@ -299,7 +299,7 @@ export const strings = {
       progress: (done: number, total: number) => `${done} of ${total} levels done`,
       exact: 'See the exact text',
       send: 'Send on GitHub',
-      next: 'This opens a public GitHub issue under your GitHub username, filled in with your results, browser, system, terminal and window size, and anything you wrote. Read it, then press Submit.',
+      next: 'Opens a public GitHub issue under your username. Read it, then press Submit.',
       noAccount: 'No account?',
       copy: 'Copy it',
       noAccountAfter: 'and message it to me.',
@@ -488,7 +488,6 @@ export const strings = {
       help: 'Help',
       source: 'Source on GitHub',
       privacy: 'Privacy and terms',
-      licences: 'Font licences',
       newTab: ', opens in a new tab',
     },
     shells: {
@@ -615,6 +614,7 @@ export const strings = {
       heading: 'Licence and credits',
       body: 'The code is MIT licensed. The logo, artwork, game text and levels are all rights reserved. The fonts Bricolage Grotesque, Jersey 10 and JetBrains Mono are used under the SIL Open Font Licence, and the game is built with React (MIT). GitOwl was built by one person with the help of an AI coding assistant.',
       notices: 'Third-party notices',
+      fonts: 'Font licences',
       source: 'Source and licence on GitHub',
     },
     contact: {

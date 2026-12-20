@@ -52,7 +52,7 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await expect(dialog.getByRole('textbox')).toHaveValue(`${NAME} img`)
   await dialog.getByRole('textbox').fill(NAME)
   await dialog.getByRole('button', { name: 'Create my post' }).click()
-  await expect(dialog.getByRole('img', { name: `${NAME} is levelling up. Learning git by fixing it` })).toBeVisible()
+  await expect(dialog.getByRole('img', { name: `${NAME} ships with git. Learning git by fixing it` })).toBeVisible()
   await shot(page, 'post')
 
   const file = page.waitForEvent('download')
@@ -175,7 +175,7 @@ test.describe('phone', () => {
     await shot(page, 'phone-name')
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Continue without a name' }).click()
-    await expect(dialog.getByRole('img', { name: 'Levelling up. Learning git by fixing it' })).toBeVisible()
+    await expect(dialog.getByRole('img', { name: 'Shipping with git. Learning git by fixing it' })).toBeVisible()
     await shot(page, 'phone-post')
     expect(await dialog.evaluate((element) => element.querySelector('.card-body')!.scrollWidth <= element.clientWidth)).toBe(true)
     for (const button of await dialog.locator('button:visible').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
