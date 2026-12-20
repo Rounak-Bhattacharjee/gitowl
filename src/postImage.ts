@@ -30,14 +30,15 @@ function drawPin(context: CanvasRenderingContext2D, set: SetId, x: number, y: nu
 }
 
 /** The headline, wrapped by word and made smaller until it fits its column. */
-function wrap(context: CanvasRenderingContext2D, text: string, width: number, height: number) {
+function wrap(context: CanvasRenderingContext2D, text: string, width: number, height: number, breakWords = false): { size: number; lines: string[] } {
   const family = token('--font-pixel')
   let size = 108
   let lines: string[]
   for (;;) {
     context.font = `${size}px ${family}`
     lines = []
-    for (const word of text.split(' ')) {
+    const words = text.split(' ').flatMap((word) => (breakWords ? pieces(context, word, width) : [word]))
+    for (const word of words) {
       const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word
       if (lines.length && context.measureText(joined).width <= width) lines[lines.length - 1] = joined
       else lines.push(word)
@@ -45,7 +46,20 @@ function wrap(context: CanvasRenderingContext2D, text: string, width: number, he
     if (size <= 40 || (lines.length * size * 0.95 <= height && lines.every((line) => context.measureText(line).width <= width))) break
     size -= 4
   }
+  // A name with no spaces can still be wider than its column at the smallest size: start again, breaking it.
+  if (!breakWords && lines.some((line) => context.measureText(line).width > width)) return wrap(context, text, width, height, true)
   return { size, lines }
+}
+
+/** A word cut into parts that each fit the width, between whole letters. */
+function pieces(context: CanvasRenderingContext2D, word: string, width: number) {
+  const parts = ['']
+  for (const { segment } of new Intl.Segmenter().segment(word)) {
+    const last = parts[parts.length - 1]
+    if (last && context.measureText(last + segment).width > width) parts.push(segment)
+    else parts[parts.length - 1] = last + segment
+  }
+  return parts
 }
 
 const TICKET = { x: 160, y: 156, width: 880, height: 780, radius: 30 }

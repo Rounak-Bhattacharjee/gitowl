@@ -27,6 +27,9 @@ function saveFile(blob: Blob, name: string) {
 // One letter to a slot suits these scripts. Others join letters, stack marks or run right to left, so they show as one word.
 const SLOTTED = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N} \-'’.]*$/u
 
+/** A CSS time in milliseconds. The build shortens `460ms` to `.46s`, so both units turn up. */
+const milliseconds = (time: string) => (parseFloat(time) || 0) * (time.trim().endsWith('ms') ? 1 : 1000)
+
 /** The typed name, a letter to a slot, with a block cursor on the next one. Decorative: the field says it all. */
 function NameSlots({ value }: { value: string }) {
   if (!SLOTTED.test(value)) {
@@ -77,7 +80,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     const style = getComputedStyle(dialog)
     const height = (px: number) => ({ height: `${px}px`, overflow: 'hidden' })
     const grow = dialog.animate([height(nameHeight.current), height(dialog.getBoundingClientRect().height)], {
-      duration: parseFloat(style.getPropertyValue('--d-move')) || 0,
+      duration: milliseconds(style.getPropertyValue('--d-move')),
       easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
     })
     // The body is a scroller: while the card is still short it would draw a scrollbar, and keep it.
@@ -85,6 +88,12 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     body.style.overflow = 'hidden'
     void grow.finished.finally(() => (body.style.overflow = ''))
   }, [step])
+  // Nothing moves while the player types: the first letter lands the pin and ends the confetti and sparks.
+  const finishDecoration = (field: HTMLElement) => {
+    field.closest('dialog')?.getAnimations?.({ subtree: true }).forEach((each) => {
+      if ((each as CSSAnimation).animationName?.startsWith('pin-')) each.finish()
+    })
+  }
   const toPost = () => {
     nameHeight.current = card.current?.closest('dialog')?.getBoundingClientRect().height ?? 0
     setStep('post')
@@ -186,7 +195,10 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
               id="post-name"
               className="arcade-input"
               value={typed}
-              onChange={(event) => setTyped((event.nativeEvent as InputEvent).isComposing ? event.target.value : cleanName(event.target.value))}
+              onChange={(event) => {
+                finishDecoration(event.currentTarget)
+                setTyped((event.nativeEvent as InputEvent).isComposing ? event.target.value : cleanName(event.target.value))
+              }}
               onCompositionEnd={(event) => setTyped(cleanName(event.currentTarget.value))}
               autoComplete="off"
               spellCheck={false}

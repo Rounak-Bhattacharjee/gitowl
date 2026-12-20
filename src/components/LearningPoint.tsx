@@ -147,7 +147,7 @@ export function LearningPoint({ onClose, onSwitch, sheet, ...point }: Point & { 
           </button>
         </div>
       ) : (
-        <div className="point-foot point-later">
+        <div className="point-foot">
           <button type="button" className="point-done" onClick={onClose}>
             {words.done}
           </button>

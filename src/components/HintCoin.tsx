@@ -10,7 +10,7 @@ export function HintCoin({ hints }: { hints: number }) {
     last.current = hints
   }, [hints])
   return drops > 0 ? (
-    <span key={drops} className="hint-coin" aria-hidden="true">
+    <span key={drops} className="hint-coin" aria-hidden="true" onAnimationEnd={() => setDrops(0)}>
       <Icon name="coin" />
     </span>
   ) : null

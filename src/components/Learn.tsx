@@ -199,7 +199,8 @@ export function Learn({ shell }: { shell: ShellId }) {
 
   // Arriving by the "?", the app puts focus on the questions instead.
   useEffect(() => {
-    if (location.hash !== FAQ_ROUTE) heading.current?.focus({ preventScroll: true })
+    if (location.hash === FAQ_ROUTE) document.getElementById('learn-faq')?.focus({ preventScroll: true })
+    else heading.current?.focus({ preventScroll: true })
   }, [])
 
   // Arrow keys on the cards move along the cards.

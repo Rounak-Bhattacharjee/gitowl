@@ -295,7 +295,7 @@ export const strings = {
       run: 'Test report',
       yourWords: 'your words go here',
       runStates: { done: 'done', stuck: 'stuck', open: 'open', todo: 'to do' },
-      sent: 'Sent with your answer',
+      sent: 'Goes with your answer',
       progress: (done: number, total: number) => `${done} of ${total} levels done`,
       exact: 'See the exact text',
       send: 'Send on GitHub',
@@ -378,7 +378,7 @@ export const strings = {
         { q: 'What is the difference between git and GitHub?', a: 'git runs on your computer and keeps the history. GitHub is a website that stores a copy, so other people can see it and work on it too.', picture: 'graph' },
         { q: 'Where does git keep my history?', a: 'In a hidden folder called .git inside your project. Delete that folder and the project forgets its past, so leave it alone.', picture: 'eye' },
         { q: 'Do I need a GitHub account to start?', a: `No. Every level runs on a practice remote. You need an account when you push your own project, and Rookie level ${push} shows you how.`, picture: 'key' },
-        { q: 'Do I have to memorise commands?', a: 'No. Tap a command chip in a level and see what git did. Commands stick through use, not drilling.', picture: 'terminal' },
+        { q: 'Do I have to memorise commands?', a: 'No. Pick a command under the terminal and see what git does. Commands stick through use, not drilling.', picture: 'terminal' },
       ] as const,
     },
     end: {
@@ -465,7 +465,7 @@ export const strings = {
         mistype: { title: 'You’ll mistype.', short: 'Typos cost nothing.', body: 'You get git’s own suggestion, exactly like on your machine.' },
         break: { title: 'You’ll break things.', short: 'Nothing is lost for good.', body: 'Reset the level, or follow the hint to put it back.' },
         see: { title: 'You’ll see why.', short: 'The repo redraws as you type.', body: 'Every command redraws the repo: commits, branches and where HEAD points.' },
-        stuck: { title: 'You’ll never be stuck.', short: 'Three hints, then the answer.', body: 'A nudge, the command family, then the full answer. Check looks at the repo, not your commands, so any route that works passes.' },
+        stuck: { title: 'You’ll never be stuck.', short: 'Three hints, then the answer.', body: 'A nudge, the command family, then the full answer. Check it looks at the repo, not your commands, so any route that works passes.' },
       },
       hint: (shown: number) => `Hint ${shown} of 3`,
       // The band over each demo: which level it comes from, and where it sits in the four.
