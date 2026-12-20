@@ -40,6 +40,16 @@ describe('the name on the post', () => {
     expect(Array.from(cleanName('𠀋'.repeat(20)))).toHaveLength(NAME_MAX)
   })
 
+  it('never cuts a letter from its marks', () => {
+    const letter = 'कि'
+    expect(cleanName(letter.repeat(20))).toBe(letter.repeat(NAME_MAX))
+  })
+
+  it('leaves nothing invisible behind a removed emoji', () => {
+    expect(cleanName('🥐👩🏽‍🍳 Jo')).toBe('Jo')
+    expect(cleanName('❤️ Jo')).toBe('Jo')
+  })
+
   it('has no leading or doubled spaces', () => {
     expect(cleanName('   Mo   Li')).toBe('Mo Li')
   })

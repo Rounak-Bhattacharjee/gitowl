@@ -164,6 +164,15 @@ export function App() {
       } else window.scrollTo(0, 0)
       landing.current = undefined
     }
+    // Coming home from another page, focus goes to the heading instead of being lost.
+    const home = route === '' || route === '#/'
+    if (home && lastRoute.current !== route && lastRoute.current.startsWith('#/') && lastRoute.current !== '#/') {
+      const heading = document.querySelector<HTMLElement>('main h1')
+      if (heading) {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+    }
     lastRoute.current = route
   }, [route, logbook, learn, privacy, playIndex, setupStep])
 
@@ -241,7 +250,7 @@ export function App() {
   return (
     <>
       {shown !== undefined && (
-        <div hidden={away}>
+        <div className={away ? 'level-away' : undefined} inert={away}>
           <Play onPlaying={setSet} onShell={onShell} key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
         </div>
       )}

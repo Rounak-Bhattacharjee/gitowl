@@ -17,7 +17,10 @@ export const NAME_MAX = 12
  *  It is only ever drawn as text, and lives in the open screen's memory alone. */
 export function cleanName(raw: string): string {
   const kept = raw.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} \-'’.\u200C\u200D]/gu, '')
-  return Array.from(kept.replace(/ {2,}/g, ' ').trimStart()).slice(0, NAME_MAX).join('')
+  // A joiner or accent with no letter before it is what a removed emoji leaves behind: it would be an invisible character.
+  const tidy = kept.replace(/(?<![\p{L}\p{M}\p{N}])[\p{M}\u200C\u200D]+/gu, '').replace(/ {2,}/g, ' ').trimStart()
+  // Counted as a reader counts letters, so a letter and its marks are never cut apart.
+  return Array.from(new Intl.Segmenter().segment(tidy), (part) => part.segment).slice(0, NAME_MAX).join('')
 }
 
 /** One colour of the pin's cells. `fill` is a token name from tokens.css; `at` shifts the hard shadow. */

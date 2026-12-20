@@ -263,6 +263,13 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .changed span { min-inline-size: 0; }
 .changed b { color: var(--text); font-weight: var(--fw-bold); margin-inline-end: var(--s-1); }
 .changed code { color: var(--text); }
+/* Long branch names end in … instead of pushing past the panel. */
+.changed .branch { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; }
+.changed .branch [aria-hidden] { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.changed span { overflow-wrap: anywhere; }
+.graph-refs .ref { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Out of sight but still laid out: display: none would restart every entrance on the way back. */
+.level-away { position: absolute; inset: 0 0 auto; block-size: 0; overflow: hidden; visibility: hidden; }
 
 @keyframes arrive { from { opacity: 0; translate: 0 var(--s-2); } }
 /* A file that moves zones is new to that zone, so it slides in there. */
@@ -819,7 +826,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-real::before { border-block-end-width: var(--line-2); border-end-end-radius: 100%; }
 .clear-real::after { border-block-end-width: var(--line-2); border-end-start-radius: 100%; }
 .clear-tear { position: absolute; inset-block-start: 0; inset-inline: var(--s-5); border-block-start: var(--line-2) dashed var(--border-strong); }
-.clear-real > :not(.clear-tear), .clear-actions > * { animation: slip-rise var(--d-base) var(--ease-out) calc(var(--d-slow) + var(--d-quick)) both; }
+.clear-real > :not(.clear-tear) { animation: slip-rise var(--d-base) var(--ease-out) calc(var(--d-slow) + var(--d-quick)) both; }
 .clear-real h3 { margin-block-end: var(--s-3); font: var(--type-card); }
 .clear-real p { font: var(--type-body); text-wrap: pretty; }
 .clear-real summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-block-size: var(--btn-h); margin-block-start: var(--s-4); border-block: var(--line) solid var(--border); font: var(--type-ui); cursor: pointer; list-style: none; }
@@ -1307,7 +1314,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .how-term { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--term); }
 .how-term .mini-term { border-radius: 0; }
 .how-caret { display: inline-block; inline-size: 1ch; block-size: calc(var(--fs-term) * var(--leading-term)); vertical-align: top; background: var(--term-text); }
-@media (prefers-reduced-motion: no-preference) { .how-caret, .real-caret { animation: caret calc(var(--d-slow) * 2) steps(1) infinite; } }
+@media (prefers-reduced-motion: no-preference) { .how-caret, .real-caret { animation: caret calc(var(--d-slow) * 2) steps(1) 3; } }
 @keyframes caret { 50% { opacity: 0; } }
 .how-split .how-graph { display: grid; align-content: center; padding: var(--s-4) var(--s-5); }
 .how-split .how-hint { align-content: center; padding: var(--s-5) var(--s-6); }
@@ -1384,7 +1391,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .lb-chip[aria-pressed="true"] { background: var(--text); color: var(--surface); translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
 @media (hover: hover) { .lb-chip[aria-pressed="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); } }
 .lb-sent { border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
-.lb-sent h3 { padding: var(--s-3) var(--s-4); border-block-end: var(--line-2) solid var(--sticker-line); background: var(--art-1); color: var(--art-1-ink); font: var(--type-ui); }
+.lb-sent h3 { padding: var(--s-3) var(--s-4); border-block-end: var(--line-2) solid var(--sticker-line); background: var(--art-1); color: var(--tip-text); font: var(--type-ui); }
 .lb-sent ul { margin: 0; padding: 0; list-style: none; }
 .lb-sent li { display: grid; padding: var(--s-2) var(--s-4); border-block-end: var(--line) solid var(--sticker-line); font: var(--type-body); }
 .lb-sent li b { font: var(--type-ui); }
@@ -1470,6 +1477,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 
 /* The level list rises from the bar: a quiet list, so the colour stays with where you are. */
 .card.level-list { inline-size: min(calc(var(--card-min) * 1.5), calc(100% - var(--s-6))); margin-block-end: var(--footer-h); border-radius: var(--r-panel); }
+@media (min-width: 64.01rem) { .card.level-list { max-block-size: calc(100dvh - var(--footer-h) - var(--s-6)); } }
 .level-list[open] { animation: level-rise var(--d-base) var(--ease-out); }
 @keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
 .level-list .card-body { gap: var(--s-4); padding-inline: var(--s-4); }
@@ -2009,12 +2017,13 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
    the fix sweeps green and types in, the reason lands as the spark bursts, then "Change" points the way. */
 @media (prefers-reduced-motion: no-preference) {
   .app:has(.point.is-live:not(.is-sheet)) .term { animation: shake var(--d-base) var(--ease-out); }
-  .point.is-live:not(.is-sheet) { animation: point-fly var(--d-move) var(--ease-pop) both, point-ring var(--d-slow) var(--ease-out) var(--d-quick), point-warm var(--d-slow) var(--ease-out) var(--d-quick); }
+  .point.is-live:not(.is-sheet) { animation: point-fly var(--d-move) var(--ease-pop) both; }
+  .point.is-live:not(.is-sheet)::before { animation: point-fade var(--d-slow) var(--ease-out) var(--d-quick); }
   .point.is-live .point-chip { animation: point-bounce var(--d-move) var(--ease-pop) var(--d-quick) both; }
-  .point.is-live .point-bad { animation: point-flash-no var(--d-base) var(--ease-out) var(--d-move); }
+  .point.is-live .point-bad::before { animation: point-fade var(--d-base) var(--ease-out) var(--d-move); }
   .point.is-live .point-bad code { animation: point-shake var(--d-move) var(--ease-out) var(--d-move); }
   .point.is-live .point-bad code::after { animation: point-strike var(--d-quick) var(--ease-out) calc(var(--d-move) + var(--d-press)) both; }
-  .point.is-live .point-good { animation: point-flash-ok var(--d-slow) var(--ease-out) calc(var(--d-slow) + var(--d-base)); }
+  .point.is-live .point-good::before { animation: point-fade var(--d-slow) var(--ease-out) calc(var(--d-slow) + var(--d-base)); }
   .point.is-live .point-good .icon { animation: point-tick var(--d-move) var(--ease-pop) calc(var(--d-slow) + var(--d-base)) both; }
   .point.is-live .ch { animation: point-type 1ms both; animation-delay: calc(var(--d-slow) + var(--d-base) + var(--i) * var(--d-press) / 4); }
   .point.is-live .point-later { animation: point-type var(--d-base) var(--ease-out) calc(var(--d-slow) * 2) both; }
@@ -2024,11 +2033,14 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 }
 .point-spark i { transform: rotate(calc(var(--a) * 1deg)); }
 @keyframes point-fly { 0% { opacity: 0; translate: 0 var(--s-5); scale: .92; } 60% { opacity: 1; translate: 0 calc(var(--s-1) * -1); scale: 1.015; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes point-ring { from { box-shadow: 0 0 0 0 var(--point-ring); } to { box-shadow: 0 0 0 var(--s-3) transparent; } }
-@keyframes point-warm { from { background: var(--point-warm); } }
+/* The washes behind the card and its two lines: invisible until their moment, then they fade away. */
+.point:not(.is-sheet), .point-row { position: relative; isolation: isolate; }
+.point:not(.is-sheet)::before, .point-row::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; pointer-events: none; }
+.point:not(.is-sheet)::before { background: var(--point-warm); box-shadow: inset 0 0 0 var(--line-2) var(--point-ring); }
+.point-bad::before { background: var(--point-no); }
+.point-good::before { background: var(--point-ok); }
+@keyframes point-fade { from { opacity: 1; } }
 @keyframes point-bounce { from { scale: .4; opacity: 0; } }
-@keyframes point-flash-no { from { background: var(--point-no); } }
-@keyframes point-flash-ok { from { background: var(--point-ok); } }
 @keyframes point-shake { 20% { translate: calc(var(--point-shake) * -1) 0; } 45% { translate: var(--point-shake) 0; } 70% { translate: calc(var(--point-shake) * -.6) 0; } }
 @keyframes point-tick { from { scale: .2; rotate: -25deg; opacity: 0; } }
 @keyframes point-glint { 0% { scale: .4; rotate: -40deg; opacity: 0; } 55% { scale: 1.7; rotate: 0deg; opacity: 1; } }
@@ -2128,12 +2140,16 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 /* The pins drop in once; an earned one then turns like a coin with a few sparks, again on hover, focus or tap. */
 @media (prefers-reduced-motion: no-preference) {
   .pin-shelf .is-earned :is(.pin-drop, .pin-shade) { transition: translate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
-  .pin-shelf .is-earned:is(:hover, :focus-within) .pin-drop { translate: 0 calc(var(--s-2) * -1); }
-  .pin-shelf .is-earned:is(:hover, :focus-within) .pin-shade { scale: .8 1; }
+  .pin-shelf .is-earned:focus-within .pin-drop { translate: 0 calc(var(--s-2) * -1); }
+  .pin-shelf .is-earned:focus-within .pin-shade { scale: .8 1; }
+  @media (hover: hover) {
+    .pin-shelf .is-earned:hover .pin-drop { translate: 0 calc(var(--s-2) * -1); }
+    .pin-shelf .is-earned:hover .pin-shade { scale: .8 1; }
+  }
   .pin-shelf.is-waiting :is(.pin-drop, .pin-shade, .pin-confetti) { opacity: 0; }
   .pin-shelf.is-in .pin-confetti i { animation: pin-fall calc(var(--d-slow) * 3.7) var(--ease-move) calc(var(--step) * var(--d-slow) / 12) backwards; }
-  .pin-shelf.is-in .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) calc(var(--i) * var(--d-quick)) both; }
-  .pin-shelf.is-in .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) calc(var(--i) * var(--d-quick)) both; }
+  .pin-shelf.is-in li .pin-drop { animation: pin-drop var(--d-move) var(--ease-pop) calc(var(--i) * var(--d-quick)) both; }
+  .pin-shelf.is-in li .pin-shade { animation: pin-shade var(--d-move) var(--ease-out) calc(var(--i) * var(--d-quick)) both; }
   .pin-shelf li.go .pin-spin { animation: pin-spin calc(var(--d-slow) * 1.1) linear; }
   .pin-shelf li.go .pin-spark { animation: pin-twinkle var(--d-slow) var(--ease-out); }
   .pin-shelf li.go .pin-spark:nth-of-type(2) { animation-delay: var(--d-quick); }
@@ -2235,11 +2251,11 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .name-slots i { flex: 1; max-inline-size: var(--s-5); block-size: var(--btn-h); border-block-end: var(--line-2) solid var(--border-strong); font: normal var(--type-h2); line-height: var(--btn-h); white-space: pre; }
 .name-slots i.is-typed { border-block-end-width: var(--s-1); border-color: var(--text); }
 .name-slots i.is-next { border-block-end-width: var(--s-1); border-color: var(--act); }
-.arcade:focus-within .name-slots i.is-next { background: linear-gradient(var(--act), var(--act)) center / 70% 60% no-repeat; animation: cursor-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
+.arcade:focus-within .name-slots i.is-next { position: relative; }
+.arcade:focus-within .name-slots i.is-next::after { content: ""; position: absolute; inset: 20% 15%; background: var(--act); animation: word-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
 .name-word { min-block-size: var(--btn-h); font: var(--type-h2); }
 .arcade:focus-within .name-word::after { content: ''; display: inline-block; inline-size: var(--s-4); block-size: var(--s-6); margin-inline-start: var(--s-1); vertical-align: middle; background: var(--act); animation: word-blink calc(var(--d-slow) * 1.5) steps(1) infinite; }
 @keyframes word-blink { 50% { opacity: 0; } }
-@keyframes cursor-blink { 50% { background-size: 0 0; } }
 /* 16px or more, or a phone zooms the page when the field is tapped. */
 .arcade-input { position: absolute; inset: 0; inline-size: 100%; opacity: 0; font-size: var(--fs-input); cursor: text; }
 .post-privacy { color: var(--text-soft); font: var(--type-caption); }
