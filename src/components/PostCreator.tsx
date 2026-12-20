@@ -11,7 +11,7 @@ import { PinStand } from './PinStand'
 const FREE_FILE_AFTER_MS = 10_000
 
 // Behind the name step: round the pin and down the sides, clear of the words, slots and buttons.
-const NAME_CONFETTI = [[6, 9], [17, 2], [27, 18], [11, 28], [31, 4], [68, 3], [77, 15], [88, 7], [93, 27], [70, 27], [5, 43], [93, 45], [2, 56], [97, 58], [3, 95], [11, 99], [88, 98], [95, 93]]
+const NAME_CONFETTI = [[6, 9], [17, 2], [27, 18], [11, 28], [31, 4], [68, 3], [77, 15], [88, 7], [93, 27], [70, 27], [5, 43], [93, 45], [3, 95], [11, 99], [88, 98], [95, 93]]
 
 function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)

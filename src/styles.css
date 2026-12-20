@@ -263,8 +263,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .changed span { min-inline-size: 0; }
 .changed b { color: var(--text); font-weight: var(--fw-bold); margin-inline-end: var(--s-1); }
 .changed code { color: var(--text); }
-/* Long branch names end in … instead of pushing past the panel. */
-.changed .branch { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; }
+/* The sentence wraps, not the branch name. Only a name wider than 40% of the strip ends in …. */
+.changed .branch { flex: none; min-inline-size: 0; max-inline-size: 40%; }
 .changed .branch [aria-hidden] { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .changed span { overflow-wrap: anywhere; }
 .graph-refs .ref { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }

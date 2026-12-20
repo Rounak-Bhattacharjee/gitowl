@@ -45,12 +45,6 @@ export function SiteFooter({ home = false, logbookHref = '#/logbook' }: { home?:
                 <li>
                   <a href="#/privacy">{text.footer.privacy}</a>
                 </li>
-                <li>
-                  <a href={`${REPO_URL}/tree/main/public/licenses`} target="_blank" rel="noopener noreferrer">
-                    {text.footer.licences}
-                    <span className="sr-only">{text.footer.newTab}</span>
-                  </a>
-                </li>
               </ul>
             </div>
             <div>
