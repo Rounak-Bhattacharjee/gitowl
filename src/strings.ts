@@ -271,7 +271,7 @@ export const strings = {
     safeBody: 'Your progress lives only in this browser. Export saves it as a file. Import it later if you clear your browser data or the address changes.',
     export: 'Export progress',
     import: 'Import progress',
-    reset: 'Reset progress',
+    reset: 'Erase progress',
     exported: 'Progress saved to a file.',
     imported: 'Progress imported.',
     importBad: 'That file isn’t GitOwl progress, so nothing changed. Choose a file you exported from GitOwl.',

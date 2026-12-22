@@ -13,8 +13,9 @@ h1, h2, h3 { line-height: var(--leading-tight); text-wrap: balance; }
 h3 { font-size: var(--fs-ui); font-weight: var(--fw-bold); }
 code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: none; }
 :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
-/* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens. */
-:root[data-touch] { --focus-width: 0px; }
+/* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens.
+   Only the focus rings go: the hint's lit row and the graph rings share the width token and stay. */
+:root[data-touch] :is(:focus-visible, :has(input:focus-visible), .post-caption:has(textarea:focus)) { outline-width: 0; }
 .sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
@@ -803,7 +804,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .stage-clear .card-close { grid-area: 1 / 1; position: relative; z-index: 1; align-self: start; justify-self: end; inset: auto; margin: var(--s-3) calc(var(--s-3) + var(--sticker)) 0 0; background: var(--ticket-band); color: var(--on-ticket-band); animation: slip-drop var(--d-move) var(--ease-pop) both; }
 .slip-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); padding-inline: var(--s-5) var(--s-8); border-block: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel) var(--r-panel) 0 0; background-color: var(--ticket-band); color: var(--on-ticket-band); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); text-align: start; }
 /* a quiet dotted field behind the win */
-.slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5); background-image: radial-gradient(var(--border-strong) var(--line), transparent 0); background-position: 50% 0; background-size: var(--s-4) var(--s-4); }
+.slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5) calc(var(--s-5) + var(--line-2)); }
 /* the same title as every other card over a level */
 .clear-title { font: var(--fw-regular) var(--fs-title)/var(--leading-tight) var(--font-pixel); }
 .clear-stars .stars { justify-content: center; align-items: flex-end; gap: var(--s-3); }
@@ -815,19 +816,19 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-paid { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-block-size: var(--btn-h); padding: var(--s-3) var(--s-5); border-radius: var(--r-ctl); background: var(--bar-bg); color: var(--bar-text); font: var(--type-ui); animation: slip-rise var(--d-base) var(--ease-out) var(--d-slow) both; }
 .clear-paid b { font: var(--type-stat); color: var(--tip-solid); font-variant-numeric: tabular-nums; }
 /* The tear line, with a punch hole cut out of each end: half from the part above, half from the part below.
-   The pseudo-elements draw the rim around each cut, just outside what the mask removes. */
-.slip-head { mask: radial-gradient(circle at 0 100%, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
-.clear-real { position: relative; padding: var(--s-5) var(--s-5) 0; text-align: start; mask: radial-gradient(circle at 0 0, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
-.slip-head::before, .slip-head::after, .clear-real::before, .clear-real::after { content: ""; position: absolute; inline-size: calc(var(--s-3) + var(--line-2)); block-size: calc(var(--s-3) + var(--line-2)); border: 0 solid var(--sticker-line); }
-.slip-head::before, .slip-head::after { inset-block-end: 0; }
-.clear-real::before, .clear-real::after { inset-block-start: 0; }
-.slip-head::before, .clear-real::before { inset-inline-start: calc(var(--line-2) * -1); border-inline-end-width: var(--line-2); }
-.slip-head::after, .clear-real::after { inset-inline-end: calc(var(--line-2) * -1); border-inline-start-width: var(--line-2); }
-.slip-head::before { border-block-start-width: var(--line-2); border-start-end-radius: 100%; }
-.slip-head::after { border-block-start-width: var(--line-2); border-start-start-radius: 100%; }
-.clear-real::before { border-block-end-width: var(--line-2); border-end-end-radius: 100%; }
-.clear-real::after { border-block-end-width: var(--line-2); border-end-start-radius: 100%; }
-.clear-tear { position: absolute; inset-block-start: 0; inset-inline: var(--s-5); border-block-start: var(--line-2) dashed var(--border-strong); }
+   ::before is the paper, holes cut by a mask; ::after draws the rim just outside each hole. Both sit behind the content,
+   so nothing that animates is inside a masked box: iPhone left masked boxes with moving parts blank under the shadow filter. */
+.slip > :is(.slip-head, .clear-real) { isolation: isolate; border-inline: 0; background: none; }
+.clear-real { position: relative; padding: var(--s-5) calc(var(--s-5) + var(--line-2)) 0; text-align: start; }
+.slip-head::before, .clear-real::before, .slip-head::after, .clear-real::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.slip-head::before, .clear-real::before { border-inline: var(--line-2) solid var(--sticker-line); background-color: var(--surface); }
+/* a quiet dotted field behind the win */
+.slip-head::before { background-image: radial-gradient(var(--border-strong) var(--line), transparent 0); background-position: 50% 0; background-size: var(--s-4) var(--s-4); mask: radial-gradient(circle at 0 100%, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.clear-real::before { mask: radial-gradient(circle at 0 0, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.slip-head::after, .clear-real::after { background-size: calc(var(--s-3) + var(--line-2) * 2) calc(var(--s-3) + var(--line-2) * 2); background-repeat: no-repeat; }
+.slip-head::after { background-image: radial-gradient(circle at 0 100%, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0), radial-gradient(circle at 100% 100%, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0); background-position: left bottom, right bottom; }
+.clear-real::after { background-image: radial-gradient(circle at 0 0, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0), radial-gradient(circle at 100% 0, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0); background-position: left top, right top; }
+.clear-tear { position: absolute; inset-block-start: 0; inset-inline: calc(var(--s-5) + var(--line-2)); border-block-start: var(--line-2) dashed var(--border-strong); }
 .clear-real > :not(.clear-tear) { animation: slip-rise var(--d-base) var(--ease-out) calc(var(--d-slow) + var(--d-quick)) both; }
 .clear-real h3 { margin-block-end: var(--s-3); font: var(--type-card); }
 .clear-real p { font: var(--type-body); text-wrap: pretty; }
@@ -852,8 +853,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @keyframes slip-burst { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 @media (max-width: 40rem) {
   .slip-band { padding-inline-start: var(--s-4); }
-  .slip-head { padding: var(--s-4); }
-  .clear-real { padding-inline: var(--s-4); }
+  .slip-head { padding: var(--s-4) calc(var(--s-4) + var(--line-2)); }
+  .clear-real { padding-inline: calc(var(--s-4) + var(--line-2)); }
   .clear-actions { padding-inline: var(--s-4); }
 }
 @media (prefers-reduced-motion: reduce) { .burst { display: none; } }
@@ -1236,6 +1237,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* A yes or no question: both answers the same width, however long their words. */
 .is-ask .lb-confirm { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--btn-min-w), 1fr)); }
 .is-ask .lb-confirm .sticker-btn { white-space: normal; }
+/* phones: one button per row, the safe choice on top, so no label breaks onto two lines (owner 2026-12-23) */
+@media (max-width: 40rem) { .is-ask .lb-confirm { grid-template-columns: minmax(0, 1fr); } }
 /* Privacy and terms (owner 2026-12-12): headed blocks split by borders, the heading beside its words on a wide screen. Reuses the Logbook page, head and safe card. */
 .pv-group { display: flex; align-items: center; gap: var(--s-3); justify-self: start; margin-block-start: var(--s-7); color: var(--text); font: var(--type-title); letter-spacing: var(--track-title); }
 .pv-group::before { content: ''; flex: none; inline-size: var(--s-5); block-size: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--art-1); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
@@ -2199,7 +2202,7 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
 @keyframes pin-stamp { from { opacity: 0; scale: 2.2; rotate: -14deg; } }
 /* The set-finish ticket: more air than Level clear, and no second block under the tear. */
-.set-finish .slip-head { justify-items: center; gap: var(--s-4); padding: var(--s-5) var(--s-5) var(--s-6); overflow: hidden; }
+.set-finish .slip-head { justify-items: center; gap: var(--s-4); padding: var(--s-5) calc(var(--s-5) + var(--line-2)) var(--s-6); overflow: hidden; }
 .set-finish .slip { grid-template-columns: minmax(0, 1fr); }
 .set-finish .slip-head { grid-template-columns: minmax(0, 1fr); }
 .finish-hero { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; }

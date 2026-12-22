@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openLevel, PHONE, run, seed } from './helpers'
+import { LEVEL_1, openLevel, PHONE, run, seed } from './helpers'
 
 test.use(PHONE)
 
@@ -76,12 +76,27 @@ test('a tap shows no focus ring, and Tab brings it back', async ({ page }) => {
   await expect.poll(ring).not.toBe('0px')
 })
 
+test('on touch the hint still lights its row in the picture, and the graph keeps its rings', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await openLevel(page, 1)
+  await page.locator('.hint-button:visible').first().tap()
+  await page.getByRole('button', { name: /Show in Picture/ }).tap()
+  const lit = page.locator('.is-focus').first()
+  await expect(lit).toBeVisible()
+  // The width token is shared with the lit row, graph dots and commit rings: touch turns off focus rings only.
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-touch'))).toBe(true)
+  expect(await lit.evaluate((row) => getComputedStyle(row).outlineWidth)).not.toBe('0px')
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--focus-width').trim())).not.toBe('0px')
+})
+
 test('the theme can be changed in the menu after moving from a level to the Logbook', async ({ page }) => {
   await seed(page, { version: 1, setupDone: true, shell: 'gitbash', theme: 'light', levels: {} })
   await openLevel(page, 4)
   const menu = page.getByRole('dialog', { name: 'Menu' })
   await page.locator('.menu-button:visible').click()
   await menu.getByRole('link', { name: 'Logbook' }).click()
+  // Until the Logbook is drawn, the level's own Menu button is still the one on screen; it then hides behind the Logbook.
+  await expect(page.getByRole('heading', { name: 'Logbook', level: 1 })).toBeVisible()
   await page.locator('.menu-button:visible').click()
   await menu.locator('.menu-theme').click()
   await menu.getByRole('button', { name: /close/i }).click()
@@ -106,4 +121,39 @@ test('with the keyboard up, the input line and the words stay on screen', async 
     await page.evaluate(() => document.documentElement.style.setProperty('--app-h', '340px'))
     for (const selector of ['.prompt', '.words', '.term-run']) await inView(page, selector)
   }
+})
+
+test('nothing that moves on the Level clear ticket sits inside a masked box', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await openLevel(page, 1)
+  await run(page, LEVEL_1)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  const ticket = page.locator('dialog[open].stage-clear')
+  await expect(ticket).toBeVisible()
+  // iPhone leaves a masked box blank while anything inside it animates under the ticket's shadow filter.
+  const masked = await ticket.evaluate((dialog) =>
+    [...dialog.querySelectorAll('*')]
+      .filter((box) => ['mask-image', '-webkit-mask-image'].some((name) => !['none', ''].includes(getComputedStyle(box).getPropertyValue(name))))
+      .filter((box) => [...box.querySelectorAll('*')].some((part) => getComputedStyle(part).animationName !== 'none'))
+      .map((box) => box.className),
+  )
+  expect(masked).toEqual([])
+})
+
+test('on a phone the two buttons of a confirm sheet stack, each on one line', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: { 1: { started: true } } })
+  await page.goto('/#/logbook')
+  await page.getByRole('button', { name: 'Erase progress' }).click()
+  const buttons = page.getByRole('dialog').locator('.lb-confirm .sticker-btn')
+  await expect(buttons).toHaveCount(2)
+  const boxes = await buttons.evaluateAll((all) => all.map((button) => {
+    const range = document.createRange()
+    range.selectNodeContents(button)
+    const box = button.getBoundingClientRect()
+    return { left: Math.round(box.left), top: Math.round(box.top), lines: new Set([...range.getClientRects()].filter((rect) => rect.width > 1).map((rect) => Math.round(rect.top))).size }
+  }))
+  expect(boxes[0].left).toBe(boxes[1].left)
+  expect(boxes[1].top).toBeGreaterThan(boxes[0].top)
+  for (const box of boxes) expect(box.lines).toBe(1)
 })

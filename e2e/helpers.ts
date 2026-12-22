@@ -19,8 +19,14 @@ export async function openLevel(page: Page, id: number) {
   await page.reload()
   // The reload can return before the app has drawn, and the note only exists once it has.
   await page.locator('.term-input').waitFor()
-  const start = page.getByRole('dialog').getByRole('button', { name: 'Start' })
-  if (await start.isVisible().catch(() => false)) await start.click()
+  // The note is in the page from the first draw but opens a moment later: checking only for an open one could miss it,
+  // and then it opened over whatever the test tapped next.
+  const note = page.locator('dialog.level-note')
+  if (await note.count()) {
+    await expect(note).toHaveAttribute('open', '')
+    await note.getByRole('button', { name: 'Start' }).click()
+    await expect(note).toHaveCount(0)
+  }
   await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible()
 }
 
