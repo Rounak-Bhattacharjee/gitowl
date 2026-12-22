@@ -18,8 +18,10 @@ async function inView(page: Page, selector: string) {
 
 for (const [width, height] of [[320, 568], [375, 553]] as const) {
   for (const shell of ['gitbash', 'powershell'] as const) {
+    test.describe(() => {
+    // Set up front: resizing a page that is already open can hang in Firefox.
+    test.use({ viewport: { width, height } })
     test(`Hint, Check it and the goal stay on screen at ${width}x${height} in ${shell}`, async ({ page }) => {
-      await page.setViewportSize({ width, height })
       await seed(page, { version: 1, setupDone: true, shell, levels: {} })
       await page.reload()
       // Level 2 has the most words; 14 has a two-line title and goal.
@@ -34,16 +36,19 @@ for (const [width, height] of [[320, 568], [375, 553]] as const) {
         await inView(page, '.prompt')
       }
     })
+    })
   }
 }
 
-test('narrow phone: the shell buttons hold their names', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 })
-  await seed(page, null)
-  await page.goto('/#/setup/terminal')
-  await page.getByRole('button', { name: 'Start setup' }).click()
-  const spill = await page.locator('.setup-seg label').evaluateAll((labels) => labels.map((label) => label.scrollWidth - label.clientWidth))
-  expect(Math.max(...spill)).toBeLessThanOrEqual(0)
+test.describe('narrow phone', () => {
+  test.use({ viewport: { width: 320, height: 568 } })
+  test('the shell buttons hold their names', async ({ page }) => {
+    await seed(page, null)
+    await page.goto('/#/setup/terminal')
+    await page.getByRole('button', { name: 'Start setup' }).click()
+    const spill = await page.locator('.setup-seg label').evaluateAll((labels) => labels.map((label) => label.scrollWidth - label.clientWidth))
+    expect(Math.max(...spill)).toBeLessThanOrEqual(0)
+  })
 })
 
 test('a past command is at least 24px to tap, and a hint keeps gift-cards whole', async ({ page }) => {

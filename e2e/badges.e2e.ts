@@ -41,8 +41,9 @@ test('the last Rookie level leads to the pin, the post and then Pro', async ({ p
   await expect(page.getByRole('dialog').getByText('Absolute beginner?')).toHaveCount(0)
 })
 
-test('a typed name is drawn on the image and never kept or sent', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('a typed name is drawn on the image and never kept or sent', async ({ page, context, browserName }) => {
+  // Only Chromium lets a test grant and read the clipboard.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const requests = watch(page)
   await start(page, done(...ROOKIE))
   await page.getByRole('button', { name: 'Share Rookie pin' }).click()
@@ -75,8 +76,9 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
 })
 
-test('where the device can share, there is a caption and Share hands both over', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('where the device can share, there is a caption and Share hands both over', async ({ page, context, browserName }) => {
+  // Only Chromium lets a test grant and read the clipboard.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.addInitScript(() => {
     Object.assign(navigator, {
       canShare: () => true,
@@ -99,8 +101,10 @@ test('where the device can share, there is a caption and Share hands both over',
 
   await dialog.getByRole('button', { name: 'Copy caption' }).click()
   await expect(dialog.getByRole('status')).toHaveText('Caption copied.')
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
+  if (browserName === 'chromium') {
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
+  }
 
   await dialog.getByRole('button', { name: 'Share', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer/)
@@ -159,7 +163,7 @@ test('Pro 1 points an absolute beginner to Rookie, until Rookie is done', async 
   await shot(page, 'beginner')
   await page.getByRole('link', { name: 'Start with Rookie' }).click()
   await expect(page).toHaveURL(/#\/level\/1$/)
-  expect((await saved(page)).currentLevel).toBe(1)
+  await expect.poll(async () => (await saved(page)).currentLevel).toBe(1)
 })
 
 test.describe('phone', () => {
