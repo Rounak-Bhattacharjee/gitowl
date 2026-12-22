@@ -41,6 +41,8 @@ export function Menu({ progress, theme, onTheme, logbookHref, page, home = false
   const go = (event: MouseEvent, href: string) => {
     event.preventDefault()
     setOpen(false)
+    // Safari carries the entry’s state over to the new page; left there, closing the next sheet would step back off it.
+    history.replaceState(null, '')
     location.replace(href)
   }
   const themeLabel = theme === 'dark' ? strings.header.light : strings.header.dark

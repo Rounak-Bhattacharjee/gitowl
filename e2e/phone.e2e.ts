@@ -64,3 +64,46 @@ test('a past command is at least 24px to tap, and a hint keeps gift-cards whole'
   await expect(hint).toContainText('gift-cards')
   await expect(hint.locator('code', { hasText: /^-cards$/ })).toHaveCount(0)
 })
+
+test('a tap shows no focus ring, and Tab brings it back', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await page.goto('/#/level/1')
+  const start = page.getByRole('dialog').getByRole('button', { name: 'Start' })
+  await expect(start).toBeFocused()
+  const ring = () => page.evaluate(() => getComputedStyle(document.activeElement!).outlineWidth)
+  expect(await ring()).toBe('0px')
+  await page.keyboard.press('Tab')
+  await expect.poll(ring).not.toBe('0px')
+})
+
+test('the theme can be changed in the menu after moving from a level to the Logbook', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', theme: 'light', levels: {} })
+  await openLevel(page, 4)
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  await page.locator('.menu-button:visible').click()
+  await menu.getByRole('link', { name: 'Logbook' }).click()
+  await page.locator('.menu-button:visible').click()
+  await menu.locator('.menu-theme').click()
+  await menu.getByRole('button', { name: /close/i }).click()
+  await expect(menu).toBeHidden()
+  // Stepping back takes a moment to land: give it that moment before saying where we are.
+  await page.waitForTimeout(500)
+  await expect(page).toHaveURL(/#\/logbook\/4$/)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
+  await page.setViewportSize(PHONE.viewport)
+  for (const id of [1, 5, 12]) {
+    await openLevel(page, id)
+    const typing = page.locator('.words.is-typing')
+    await page.locator('.term-input').focus()
+    // Only a browser that reports a finger as its pointer lays the level out for typing.
+    if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) return
+    await expect(typing).toBeVisible()
+    // As on an iPhone: the page keeps its height and only the visible part shrinks.
+    await page.evaluate(() => document.documentElement.style.setProperty('--app-h', '340px'))
+    for (const selector of ['.prompt', '.words', '.term-run']) await inView(page, selector)
+  }
+})

@@ -13,6 +13,8 @@ h1, h2, h3 { line-height: var(--leading-tight); text-wrap: balance; }
 h3 { font-size: var(--fs-ui); font-weight: var(--fw-bold); }
 code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: none; }
 :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
+/* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens. */
+:root[data-touch] { --focus-width: 0px; }
 .sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
@@ -1577,6 +1579,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* sheets: a handle to drag, and a close button */
   .card { margin-block-end: 0; inline-size: 100%; max-inline-size: var(--card-w); max-block-size: 92dvh; border-radius: var(--r-card) var(--r-card) 0 0; border-block-end: 0; box-shadow: none; }
   .card:not(.stage-clear)[open] { animation: sheet-rise var(--d-base) var(--ease-out); }
+  /* iPhone can leave a scrolling body blank inside a sheet that is sliding up: its own layer makes it draw. */
+  .card:not(.stage-clear) > .card-body { transform: translateZ(0); }
   .card:not(.stage-clear) > .grab { display: block; flex: none; align-self: stretch; block-size: var(--s-5); margin-block-end: calc(var(--s-3) * -1); touch-action: none; }
   .grab::before, .picture-head .grab::before { content: ""; display: block; inline-size: var(--s-8); block-size: var(--s-1); margin: var(--s-2) auto 0; border-radius: var(--r-pill); background: var(--border-strong); }
   .level-list { margin-block-end: 0; }
@@ -1783,6 +1787,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .term-latest { display: block; margin-inline-start: calc(var(--s-2) * -1); padding-inline-start: var(--s-2); border-inline-start: var(--line-2) solid var(--tip-solid); }
   .app:has(.words.is-typing) :is(.setup-head, .setup-task, .setup-foot) { display: none; }
   .app:has(.words.is-typing) .phone-setup .term { flex-basis: 0; }
+  /* typing in a level: the keyboard covers half an iPhone without shrinking the page, so the goals step aside and the terminal gives way, or its bottom rows are pushed off */
+  .app:not(.is-setup):has(.words.is-typing) .level-task { display: none; }
+  .app:not(.is-setup):has(.words.is-typing) .phone-setup .term { flex: 1 1 0; }
+  .app:not(.is-setup):has(.words.is-typing) .phone-setup .term-screen { min-block-size: var(--s-6); }
   .setup-skip { display: grid; place-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); margin-inline-start: auto; color: inherit; font: var(--type-ui); }
 }
 /* setup on a short, wide screen: steps on one side, terminal on the other */
