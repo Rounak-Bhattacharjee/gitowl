@@ -287,10 +287,18 @@ test('on a phone, while a name is typed, the pin steps aside and both buttons fi
     const box = (await dialog.getByRole('button', { name }).boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(360)
   }
-  // Eight slots: room for most first names, no long row of empty spaces.
+  // The slots grow with the name: one to start, then each letter and the next slot, so no row of empty dashes.
+  await expect(dialog.locator('.name-slots i')).toHaveCount(1)
+  await page.keyboard.type('Jo')
+  await expect(dialog.locator('.name-slots i')).toHaveCount(3)
+  await expect(dialog.locator('.name-slots i.is-next')).toHaveCount(1)
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  // At most eight: room for most first names.
   await page.keyboard.type('Christopher')
   await expect(dialog.locator('.arcade-input')).toHaveValue('Christop')
   await expect(dialog.locator('.name-slots i')).toHaveCount(8)
+  await expect(dialog.locator('.name-slots i.is-next')).toHaveCount(0)
   // It folds away rather than vanishing.
   expect(await dialog.locator('.name-pin').evaluate((el) => getComputedStyle(el).transitionProperty)).toContain('grid-template-rows')
   // One tap with the keyboard still up goes on to the post: pressing the button leaves the focus in the field, so the

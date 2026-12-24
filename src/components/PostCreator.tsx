@@ -29,7 +29,8 @@ const SLOTTED = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N}
 /** A CSS time in milliseconds. The build shortens `460ms` to `.46s`, so both units turn up. */
 const milliseconds = (time: string) => (parseFloat(time) || 0) * (time.trim().endsWith('ms') ? 1 : 1000)
 
-/** The typed name, a letter to a slot, with a block cursor on the next one. Decorative: the field says it all. */
+/** The typed name, a letter to a slot, with a block cursor on the next one. Only the slots in use and the next one
+ *  show, so a short name leaves no row of empty dashes (owner, 2026-12-25). Decorative: the field says it all. */
 function NameSlots({ value }: { value: string }) {
   if (!SLOTTED.test(value)) {
     return (
@@ -41,7 +42,7 @@ function NameSlots({ value }: { value: string }) {
   const letters = Array.from(new Intl.Segmenter().segment(value), (part) => part.segment)
   return (
     <p className="name-slots" dir="ltr" aria-hidden="true">
-      {Array.from({ length: NAME_MAX }, (_, at) => (
+      {Array.from({ length: Math.min(NAME_MAX, letters.length + 1) }, (_, at) => (
         <i key={at} className={at < letters.length ? 'is-typed' : at === letters.length ? 'is-next' : undefined}>
           {letters[at]}
         </i>
