@@ -2253,9 +2253,17 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-step.is-naming { position: relative; isolation: isolate; }
 .post-step.is-naming .pin-confetti { inset: 0 calc(var(--s-5) * -1); }
 @media (max-width: 40rem) { .post-step.is-naming .pin-confetti { inset-inline: calc(var(--s-4) * -1); } }
-.name-pin { display: grid; justify-items: center; padding-block-start: var(--s-5); }
+.name-pin { display: grid; grid-template-rows: 1fr; justify-items: center; padding-block-start: var(--s-5); }
+.name-pin > .pin-stand { min-block-size: 0; transform-origin: 50% 0; }
 /* On a touch screen the keyboard covers half the sheet: while the name is typed the pin steps aside, so the slots and both buttons fit above it. The confetti stays (owner 2026-12-24). */
-:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin { display: none; }
+:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin { grid-template-rows: 0fr; padding-block-start: 0; overflow: clip; }
+:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin > .pin-stand { opacity: 0; scale: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  /* It folds away as the keyboard rises: the pin fades and shrinks while its room closes. Coming back, the room opens first and the pin fades in after it, so it never sits over the title. */
+  .name-pin { transition: grid-template-rows var(--d-base) var(--ease-out), padding-block-start var(--d-base) var(--ease-out); }
+  .name-pin > .pin-stand { transition: opacity var(--d-base) var(--ease-out) var(--d-quick), scale var(--d-base) var(--ease-out) var(--d-quick); }
+  :root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin > .pin-stand { transition-duration: var(--d-quick); transition-delay: 0s; }
+}
 .name-pin .pin { inline-size: calc(var(--pin-w-small) * 1.6); }
 .name-pin.is-pro .pin-spark { background: var(--pin-2); }
 @media (prefers-reduced-motion: no-preference) {

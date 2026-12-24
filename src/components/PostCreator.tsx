@@ -197,7 +197,8 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
               data-autofocus={byTouch ? undefined : true}
             />
           </div>
-          <div className="post-actions">
+          {/* A tap here keeps the focus in the field: otherwise the pin comes back as the field lets go, pushes the button out from under the finger, and the tap is lost (owner's iPhone, 2026-12-24). */}
+          <div className="post-actions" onMouseDown={(event) => event.preventDefault()}>
             {/* Takes the first focus on a phone instead of the field (the sheet would otherwise pick the field, the first control). */}
             <button type="submit" className="sticker-btn is-primary is-big" data-autofocus={byTouch ? true : undefined}>
               {text.next}

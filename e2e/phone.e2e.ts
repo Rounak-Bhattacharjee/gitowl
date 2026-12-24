@@ -289,6 +289,19 @@ test('on a phone, while a name is typed, the pin steps aside and both buttons fi
   await page.keyboard.type('Christopher')
   await expect(dialog.locator('.arcade-input')).toHaveValue('Christop')
   await expect(dialog.locator('.name-slots i')).toHaveCount(8)
+  // It folds away rather than vanishing.
+  expect(await dialog.locator('.name-pin').evaluate((el) => getComputedStyle(el).transitionProperty)).toContain('grid-template-rows')
+  // One tap with the keyboard still up goes on to the post: pressing the button leaves the focus in the field, so the
+  // pin and the keyboard stay put and nothing moves under the finger before it lifts (owner's iPhone, 2026-12-24).
+  const create = (await dialog.getByRole('button', { name: 'Create my post' }).boundingBox())!
+  await page.mouse.move(create.x + create.width / 2, create.y + create.height / 2)
+  await page.mouse.down()
+  // A test mouse turns touch mode off as it presses; a finger would not, so put it back before letting go.
+  await page.evaluate(() => document.documentElement.setAttribute('data-touch', ''))
+  await expect(dialog.locator('.arcade-input')).toBeFocused()
+  await expect(dialog.locator('.name-pin')).toBeHidden()
+  await page.mouse.up()
+  await expect(dialog.locator('.post-band')).toBeVisible()
 })
 
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
