@@ -158,6 +158,24 @@ test('the level screen follows the visible area even when iPhone slides it after
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))).toBe('400px')
 })
 
+test('opening a sheet does not start the keyboard check, so the sheet rises without reading the screen every frame', async ({ page }) => {
+  // The same stand-in visual area: it slides without an event, as on iOS. Only a text field taking the focus should
+  // start the check; a sheet focusing its button must not.
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+    Object.defineProperty(window, 'fakeView', { value: view })
+  })
+  await seed(page)
+  const top = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-top'))
+  await expect.poll(top).toBe('0px')
+  await page.getByRole('button', { name: 'Menu' }).tap()
+  await expect(page.locator('dialog[open]')).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { fakeView: { offsetTop: number } }).fakeView.offsetTop = 120))
+  await page.waitForTimeout(500)
+  expect(await top()).toBe('0px')
+})
+
 test('on Set complete the rays fade out above the title, and nothing that moves sits in a masked box', async ({ page }) => {
   const passed = { started: true, passed: true, stars: 3 }
   await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })

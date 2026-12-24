@@ -3,6 +3,9 @@ import { useEffect } from 'react'
 /** How long after the keyboard moves the screen keeps checking where the visible area ended up. */
 const SETTLE_MS = 1000
 
+/** Fields that bring up the on-screen keyboard. A button or a sheet taking the focus does not, so it starts no checking. */
+const TYPED = 'input:not([type=button], [type=checkbox], [type=radio], [type=submit], [type=reset], [type=range], [type=color], [type=file]), textarea, [contenteditable]:not([contenteditable=false])'
+
 /** An iPhone keyboard covers the page without resizing it, so the level takes its height from what is still visible. */
 export function useAppHeight() {
   useEffect(() => {
@@ -39,14 +42,28 @@ export function useAppHeight() {
     fit()
     const events = ['resize', 'scroll'] as const
     events.forEach((type) => view.addEventListener(type, watch))
-    // Focus moving into or out of a field is when the keyboard comes and goes.
-    window.addEventListener('focusin', watch)
-    window.addEventListener('focusout', watch)
+    // Focus moving into or out of a text field is when the keyboard comes and goes. Only those: checking every frame
+    // whenever a sheet opened and focused its button made each sheet stutter as it rose. Looked at a frame later, so a
+    // sheet that hands its first focus straight on (the name field to Create my post) starts nothing either.
+    let typing = false
+    let look = 0
+    const onFocus = () => {
+      cancelAnimationFrame(look)
+      look = requestAnimationFrame(() => {
+        const now = document.activeElement?.matches(TYPED) ?? false
+        if (now === typing) return
+        typing = now
+        watch()
+      })
+    }
+    window.addEventListener('focusin', onFocus)
+    window.addEventListener('focusout', onFocus)
     return () => {
       events.forEach((type) => view.removeEventListener(type, watch))
-      window.removeEventListener('focusin', watch)
-      window.removeEventListener('focusout', watch)
+      window.removeEventListener('focusin', onFocus)
+      window.removeEventListener('focusout', onFocus)
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(look)
       root.style.removeProperty('--app-top')
       root.style.removeProperty('--app-h')
     }

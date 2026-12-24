@@ -56,6 +56,12 @@ describe('the name on the post', () => {
 })
 
 describe('the pin and its words', () => {
+  it('is built once per set and label, then reused, so a shelf redrawn under a sheet does no work', () => {
+    expect(pin('pro', 'Pro')).toBe(pin('pro', 'Pro'))
+    expect(pin('pro')).toBe(pin('pro'))
+    expect(pin('pro')).not.toBe(pin('pro', 'Pro'))
+    expect(pin('rookie', 'Rookie')).not.toBe(pin('pro', 'Pro'))
+  })
   it('uses only tokens that exist', () => {
     for (const set of ['rookie', 'pro'] as const) {
       const art = pin(set, 'x')

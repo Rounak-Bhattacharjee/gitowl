@@ -92,8 +92,20 @@ function cells(set: SetId, named: boolean): string[] {
   return grid.map((row) => row.join(''))
 }
 
+/** Built pins, by set and label: the same pin is drawn on every render of the shelf, and it never changes. */
+const built = new Map<string, PinArt>()
+
 /** The pixel enamel pin. With a label it carries the set's name in a band; without one (small sizes) the picture is centred. */
 export function pin(set: SetId, label?: string): PinArt {
+  const key = `${set}|${label ?? ''}`
+  const known = built.get(key)
+  if (known) return known
+  const art = buildPin(set, label)
+  built.set(key, art)
+  return art
+}
+
+function buildPin(set: SetId, label?: string): PinArt {
   const n = NUMBER[set]
   const inks: Record<string, string> = { '#': '--pin-ink', r: `--pin-${n}`, f: `--pin-${n}-lite`, o: `--pin-${n}-fill`, w: '--pin-shine' }
   const rows = cells(set, !!label)
