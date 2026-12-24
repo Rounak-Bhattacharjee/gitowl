@@ -1564,7 +1564,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
   /* transform, not translate, and promoted ahead: iPhone Safari skipped the slide of this sticky bar while the page scrolled (owner's recording, 2026-12-24). Keyboard focus in the bar keeps it. On touch, Safari counts the focus the closed menu hands back to its button as keyboard focus, so there the bar goes regardless (owner's iPhone, 2026-12-24). */
   .head-dock[data-away]:is(:not(:has(:focus-visible)), :root[data-touch] *) { transform: translateY(-100%); opacity: 0; }
-  .head-dock[data-top] { transition: none; }
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5)); }
 
   /* the page stops at its ends: no bounce showing a light strip past the dark footer (this also turns off pull to refresh) */
