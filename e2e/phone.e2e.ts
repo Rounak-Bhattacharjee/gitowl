@@ -356,3 +356,30 @@ test('on a phone the two buttons of a confirm sheet stack, each on one line', as
   expect(boxes[1].top).toBeGreaterThan(boxes[0].top)
   for (const box of boxes) expect(box.lines).toBe(1)
 })
+
+test('opening the laptop steps on the Level clear ticket keeps Next level on screen and shows the steps', async ({ page }) => {
+  await seed(page)
+  await openLevel(page, 1)
+  await run(page, LEVEL_1)
+  await page.getByRole('button', { name: 'Check it' }).click()
+  await page.getByRole('button', { name: 'See your stars' }).click()
+  const card = page.getByRole('dialog', { name: 'Level clear' })
+  const steps = card.locator('.clear-real summary')
+  await steps.click()
+  await expect(card.locator('.clear-real details')).toHaveAttribute('open', '')
+  const next = card.getByRole('button', { name: 'Next level' })
+  const onScreen = (selector: string) =>
+    card.locator(selector).first().evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return box.top >= 0 && box.bottom <= innerHeight
+    })
+  // The tapped row comes up into view instead of sliding under the buttons.
+  await expect.poll(() => onScreen('.clear-real summary')).toBe(true)
+  await expect.poll(() => onScreen('.clear-actions .button')).toBe(true)
+  // And the buttons stay put wherever the text is scrolled to.
+  for (const to of ['middle', 'end'] as const) {
+    await card.evaluate((dialog, at) => dialog.scrollTo(0, at === 'end' ? dialog.scrollHeight : dialog.scrollHeight / 2), to)
+    await expect.poll(() => onScreen('.clear-actions .button')).toBe(true)
+  }
+  await expect(next).toBeVisible()
+})

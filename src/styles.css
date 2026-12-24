@@ -836,6 +836,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-real p { font: var(--type-body); text-wrap: pretty; }
 .clear-real summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-block-size: var(--btn-h); margin-block-start: var(--s-4); border-block: var(--line) solid var(--border); font: var(--type-ui); cursor: pointer; list-style: none; }
 .clear-real summary::-webkit-details-marker { display: none; }
+.clear-real summary { scroll-margin-block-start: var(--s-4); }
 .clear-real summary .icon { transition: rotate var(--d-quick) var(--ease-out); }
 .clear-real details[open] summary .icon { rotate: 180deg; }
 .clear-real details > p { margin-block-start: var(--s-3); }
@@ -843,6 +844,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-actions { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-5) var(--s-5) var(--s-3); border-block-end: var(--line-2) solid var(--sticker-line); border-radius: 0 0 var(--r-panel) var(--r-panel); }
 .clear-actions .button { font: var(--type-button); }
 .clear-actions .text-link { font: var(--type-ui); }
+/* Once a fold is open the card can outgrow the screen: the buttons stay at the bottom edge and the text scrolls under them.
+   The negative inset reaches past the dialog's padding, so no text shows below the buttons. */
+.stage-clear .slip:has(.clear-real details[open]) > .clear-actions { position: sticky; inset-block-end: calc(var(--s-4) * -1); z-index: 1; border-block-start: var(--line) solid var(--border); }
 .clear-last { font: var(--type-caption); color: var(--text-soft); }
 .burst { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .burst i { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--s-2); block-size: var(--s-2); background: var(--tip-solid); animation: slip-burst calc(var(--d-slow) * 2) var(--ease-out) var(--d-base) both; }
