@@ -267,7 +267,7 @@ test('on a phone a menu link that jumps down the page keeps the header, and read
   }
   await expect(dock).toHaveAttribute('data-away', 'true')
   // And it really goes: in Safari the menu button still holds the focus the closed menu gave back.
-  await expect.poll(async () => { const box = (await dock.boundingBox())!; return box.y + box.height }).toBeLessThanOrEqual(1)
+  await expect.poll(async () => { const box = (await dock.locator('.home-bar').boundingBox())!; return box.y + box.height }).toBeLessThanOrEqual(1)
 })
 
 test('on a phone, while a name is typed, the pin steps aside and both buttons fit above the keyboard', async ({ page }) => {
