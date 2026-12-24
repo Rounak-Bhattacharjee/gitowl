@@ -514,7 +514,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   /* the gap above is padding, so the bar floats with it when it returns instead of sitting on the edge */
   .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: var(--s-5); pointer-events: none; transition: translate var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); }
   .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
-  .head-dock[data-away]:not(:has(:focus-visible)) { translate: 0 -100%; opacity: 0; }
+  /* Keyboard focus in the bar keeps it. On touch, Safari counts the focus the closed menu hands back to its button as keyboard focus, so there the bar goes regardless (owner's iPhone, 2026-12-24). */
+  .head-dock[data-away]:is(:not(:has(:focus-visible)), :root[data-touch] *) { translate: 0 -100%; opacity: 0; }
   /* anchors and keyboard focus stop below the bar, never under it */
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5) * 2); }
 }
@@ -1561,7 +1562,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .menu-button .icon { inline-size: var(--icon); block-size: var(--icon); }
   .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: max(var(--s-4), env(safe-area-inset-top)); pointer-events: none; transition: translate var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); }
   .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
-  .head-dock[data-away]:not(:has(:focus-visible)) { translate: 0 -100%; opacity: 0; }
+  /* Keyboard focus in the bar keeps it. On touch, Safari counts the focus the closed menu hands back to its button as keyboard focus, so there the bar goes regardless (owner's iPhone, 2026-12-24). */
+  .head-dock[data-away]:is(:not(:has(:focus-visible)), :root[data-touch] *) { translate: 0 -100%; opacity: 0; }
   .head-dock[data-top] { transition: none; }
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5)); }
 
