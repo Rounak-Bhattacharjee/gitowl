@@ -2254,6 +2254,8 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-step.is-naming .pin-confetti { inset: 0 calc(var(--s-5) * -1); }
 @media (max-width: 40rem) { .post-step.is-naming .pin-confetti { inset-inline: calc(var(--s-4) * -1); } }
 .name-pin { display: grid; justify-items: center; padding-block-start: var(--s-5); }
+/* On a touch screen the keyboard covers half the sheet: while the name is typed the pin steps aside, so the slots and both buttons fit above it. The confetti stays (owner 2026-12-24). */
+:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin { display: none; }
 .name-pin .pin { inline-size: calc(var(--pin-w-small) * 1.6); }
 .name-pin.is-pro .pin-spark { background: var(--pin-2); }
 @media (prefers-reduced-motion: no-preference) {

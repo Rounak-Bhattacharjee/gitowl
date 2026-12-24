@@ -51,8 +51,9 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await shot(page, 'name')
   // With a mouse or keyboard the field is ready to type into; a phone waits for a tap (phone.e2e).
   await expect(dialog.getByRole('textbox', { name: 'Enter your name' })).toBeFocused()
-  await dialog.getByRole('textbox', { name: 'Enter your name' }).fill(`${NAME} 🎉<img>`)
-  await expect(dialog.getByRole('textbox')).toHaveValue(`${NAME} img`)
+  // Emoji and markup go; what is left still fits the eight slots.
+  await dialog.getByRole('textbox', { name: 'Enter your name' }).fill('Asha 🎉<b>')
+  await expect(dialog.getByRole('textbox')).toHaveValue('Asha b')
   await dialog.getByRole('textbox').fill(NAME)
   await dialog.getByRole('button', { name: 'Create my post' }).click()
   await expect(dialog.getByRole('img', { name: `${NAME} ships with git. Learning git by fixing it` })).toBeVisible()

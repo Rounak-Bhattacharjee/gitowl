@@ -11,7 +11,8 @@ export const setComplete = (progress: Progress, set: SetId) => inSet(levels, set
 
 export const earnedSets = (progress: Progress) => SET_IDS.filter((set) => setComplete(progress, set))
 
-export const NAME_MAX = 12
+// Most first names are 5 to 7 letters (owner 2026-12-24: about 8 at most).
+export const NAME_MAX = 8
 
 /** A name for the image: letters and numbers of any language, spaces, hyphens, apostrophes and full stops. No emoji or symbols.
  *  It is only ever drawn as text, and lives in the open screen's memory alone. */

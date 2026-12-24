@@ -248,6 +248,49 @@ test('on a phone the share sheet puts its cross where every other sheet does, le
   expect(post.off).toBeLessThanOrEqual(2)
 })
 
+test('on a phone a menu link that jumps down the page keeps the header, and reading down still tucks it away', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await page.reload()
+  const dock = page.locator('.head-dock')
+  await page.getByRole('button', { name: 'Menu' }).tap()
+  // Notes the bar hiding even for one frame.
+  await dock.evaluate((bar) => new MutationObserver(() => { if (bar.hasAttribute('data-away')) bar.dataset.wasAway = '' }).observe(bar, { attributes: true, attributeFilter: ['data-away'] }))
+  await page.locator('dialog[open]').getByRole('link', { name: 'Levels', exact: true }).tap()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400)
+  // The jump was not reading: the bar never hid, not even for the moment before the menu button took focus back.
+  await page.waitForTimeout(300)
+  expect(await dock.evaluate((bar) => bar.hasAttribute('data-was-away'))).toBe(false)
+  for (let step = 0; step < 6; step++) {
+    await page.evaluate(() => scrollBy(0, 60))
+    await page.waitForTimeout(50)
+  }
+  await expect(dock).toHaveAttribute('data-away', 'true')
+})
+
+test('on a phone, while a name is typed, the pin steps aside and both buttons fit above the keyboard', async ({ page }) => {
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  await expect(dialog.locator('.name-pin')).toBeVisible()
+  // As on an iPhone 13 with its keyboard up: 360 px of the screen still shows.
+  await page.evaluate(() => document.documentElement.style.setProperty('--app-h', '360px'))
+  await dialog.locator('.arcade').tap()
+  if (!(await page.evaluate(() => document.documentElement.hasAttribute('data-touch')))) return
+  await expect(dialog.locator('.name-pin')).toBeHidden()
+  await expect(dialog.locator('.pin-confetti')).toHaveCount(1)
+  for (const name of ['Create my post', 'Continue without a name']) {
+    const box = (await dialog.getByRole('button', { name }).boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(360)
+  }
+  // Eight slots: room for most first names, no long row of empty spaces.
+  await page.keyboard.type('Christopher')
+  await expect(dialog.locator('.arcade-input')).toHaveValue('Christop')
+  await expect(dialog.locator('.name-slots i')).toHaveCount(8)
+})
+
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
   await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
   await page.setViewportSize(PHONE.viewport)

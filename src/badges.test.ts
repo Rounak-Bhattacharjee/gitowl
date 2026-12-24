@@ -28,7 +28,7 @@ describe('set badges', () => {
 
 describe('the name on the post', () => {
   it('keeps letters of any language, numbers and a little punctuation', () => {
-    for (const name of ['Asha', 'रौनक', 'Zoë O’Brien', 'محمد', '王小明', 'J. R-2']) expect(cleanName(name)).toBe(name.normalize('NFC'))
+    for (const name of ['Asha', 'रौनक', 'Zoë', 'O’Brien', 'محمد', '王小明', 'J. R-2']) expect(cleanName(name)).toBe(name.normalize('NFC'))
   })
 
   it('drops emoji, symbols, markup and line breaks', () => {

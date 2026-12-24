@@ -73,6 +73,12 @@ function useScrolledAway() {
       // A finger flings the page: have the bar back before its own space comes into view.
       const top = now < height * (isNarrow() ? 2 : 1)
       setAtTop(top)
+      // More than a screen in one go is a link jumping to a section, not reading down: the bar stays (owner's iPhone recording, 2026-12-24).
+      if (Math.abs(now - last) > window.innerHeight) {
+        setAway(false)
+        last = now
+        return
+      }
       const needed = now < last && isNarrow() ? TOUCH_RETURN : SCROLL_SLACK
       if (!top && Math.abs(now - last) < needed) return
       setAway(!top && now > last)
