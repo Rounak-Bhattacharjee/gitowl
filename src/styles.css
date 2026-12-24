@@ -15,7 +15,7 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
 /* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens.
    Only the focus rings go: the hint's lit row and the graph rings share the width token and stay. */
-:root[data-touch] :is(:focus-visible, :has(input:focus-visible), .post-caption:has(textarea:focus)) { outline-width: 0; }
+:root[data-touch] :is(:focus-visible, :has(input:focus-visible)) { outline-width: 0; }
 .sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
@@ -1696,8 +1696,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @media (max-width: 64rem) {
   .app, .app.is-setup { position: fixed; inset-inline: 0; inset-block-start: var(--app-top, 0px); display: flex; flex-direction: column; block-size: var(--app-h, 100dvh); min-block-size: 0; padding: 0; background: var(--bg); overflow: hidden; }
   html:has(.app) { overflow: hidden; }
-  /* a hidden level stays alive behind the Logbook without holding the page still */
-  html:has([hidden] > .app) { overflow: visible; }
+  /* a hidden level stays alive behind the Logbook without holding the page still (App.tsx keeps it in .level-away, not [hidden]) */
+  html:has(:is([hidden], .level-away) > .app) { overflow: visible; }
 
   .phone-top { flex: none; }
   .phone-bar { display: flex; align-items: center; gap: var(--s-2); padding: max(var(--s-2), env(safe-area-inset-top)) var(--s-2) var(--s-2); background: var(--bar-bg); color: var(--bar-text); }
@@ -2136,6 +2136,8 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-confetti i:nth-child(3n) { background: var(--act); }
 .pin-confetti i:nth-child(3n+1) { inline-size: var(--s-3); background: var(--pin-2); }
 .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
+/* The shelf's padding is room for the confetti; on the Logbook, with no pin won yet, there is none, so the shelf sits like any section (owner 2026-12-24). */
+.lb-page .pin-shelf:not(:has(.pin-confetti)) { padding-block: 0; }
 @media (max-width: 64rem) {
   .pin-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -2208,9 +2210,12 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .finish-hero { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; }
 .finish-hero > * { grid-area: 1 / 1; }
 .finish-hero .pin-stamp { position: relative; }
-.finish-rays { inline-size: min(var(--rays), 100%); aspect-ratio: 1; margin-block: calc((var(--rays) - var(--pin-w) * 1.2) / -2); border-radius: 50%; background: repeating-conic-gradient(var(--tip-line) 0 9deg, transparent 9deg 18deg); opacity: .5; mask: radial-gradient(closest-side, black 60%, transparent); animation: rays-in calc(var(--d-slow) * 2) var(--ease-out) both, rays-turn calc(var(--d-slow) * 5) var(--ease-out) calc(var(--d-slow) * 2) both; }
-@keyframes rays-turn { to { rotate: 40deg; } }
-@keyframes rays-in { from { opacity: 0; scale: .4; rotate: -60deg; } }
+/* The stripes turn, not the box, so the fade below holds still: the rays end above the title (owner 2026-12-24).
+   One element, nothing inside it: a masked box with moving parts went blank on iPhone (Fix 1). */
+@property --ray-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.finish-rays { inline-size: min(var(--rays), 100%); aspect-ratio: 1; margin-block: calc((var(--rays) - var(--pin-w) * 1.2) / -2); border-radius: 50%; background: repeating-conic-gradient(from var(--ray-turn), var(--tip-line) 0 9deg, transparent 9deg 18deg); opacity: .5; mask: radial-gradient(closest-side, black 60%, transparent), linear-gradient(black 50%, transparent calc(50% + var(--pin-w) * .6)); mask-composite: intersect; animation: rays-in calc(var(--d-slow) * 2) var(--ease-out) both, rays-turn calc(var(--d-slow) * 5) var(--ease-out) calc(var(--d-slow) * 2) both; }
+@keyframes rays-turn { to { --ray-turn: 40deg; } }
+@keyframes rays-in { from { opacity: 0; scale: .4; --ray-turn: -60deg; } }
 .finish-sparks { position: relative; inline-size: min(var(--rays), 100%); block-size: 100%; pointer-events: none; }
 .finish-sparks i { position: absolute; inline-size: var(--s-4); block-size: var(--s-4); background: var(--tip-solid); clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); animation: twinkle calc(var(--d-slow) * 2) steps(2) calc(var(--d-slow) + var(--at) * var(--d-base)) 2 both; }
 .finish-sparks i:nth-child(3n + 2) { background: var(--act); }
@@ -2229,13 +2234,18 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 /* Under 64rem the card is a sheet: the band sits below its handle. */
 @media (max-width: 64rem) { .post-band { margin-block-start: 0; } }
 /* The sheets' shared title row is one button tall; the band needs air round the cross. */
-@media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); } }
+/* The cross sits where it does on every sheet (owner 2026-12-24); the band keeps air under it and centres its title on the cross. */
+@media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); padding-block-end: var(--s-4); } }
 @media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); } }
 .post-step { display: grid; justify-items: center; gap: var(--s-4); padding-block-start: var(--s-2); text-align: center; }
 .post-title { margin-block-start: var(--s-2); }
 .card.post-card .post-step h2 { padding-inline: 0; }
 .post-card .card-close { inset-block-start: var(--s-3); background: var(--ticket-band); color: var(--on-ticket-band); }
-@media (max-width: 64rem) { .card.post-card:not(.stage-clear) > .card-close { inset-block-start: calc(var(--s-5) - var(--s-1)); } }
+/* "Show it off" opens with its yellow band: the grab handle sits on the band, so no white strip shows above it (owner 2026-12-24). */
+@media (max-width: 64rem) {
+  .card.post-card.is-post > .grab { border-start-start-radius: calc(var(--r-card) - var(--line-2)); border-start-end-radius: calc(var(--r-card) - var(--line-2)); background: var(--ticket-band); }
+  .card.post-card.is-post > .grab::before { background: color-mix(in srgb, var(--on-ticket-band) 40%, transparent); }
+}
 .post-actions { display: grid; justify-items: center; gap: var(--s-3); inline-size: 100%; }
 .post-actions .sticker-btn { inline-size: 100%; min-block-size: var(--goal-h); font: var(--type-button); }
 /* The name step: the pin, then letter slots, in the theme's own colours (owner 2026-12-19). */
@@ -2271,12 +2281,6 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .arcade-input { position: absolute; inset: 0; inline-size: 100%; opacity: 0; font-size: var(--fs-input); cursor: text; }
 .post-privacy { color: var(--text-soft); font: var(--type-caption); }
 .post-image { inline-size: 100%; block-size: auto; aspect-ratio: 1; border: var(--line) solid var(--border); border-radius: var(--r-ctl); }
-.post-caption { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-1) var(--s-2) var(--s-1) 0; inline-size: 100%; border: var(--line) solid var(--text-soft); border-radius: var(--r-ctl); background: var(--surface); text-align: start; }
-.post-caption textarea { flex: 1; min-inline-size: 0; padding: var(--s-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); font: var(--fw-regular) var(--fs-input)/var(--leading) var(--font-body); resize: none; field-sizing: content; }
-.post-caption .icon-button { flex: none; }
-/* Typing in the caption rings the whole box, copy button and all, so it reads as one field. */
-.post-caption:has(textarea:focus) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
-.post-caption textarea:focus-visible { outline: none; }
 /* One column on the name card's width; the image keeps its own size, centred. */
 .post-step.is-post { animation: post-in var(--d-base) var(--ease-out) both; }
 @keyframes post-in { from { opacity: 0; } }
@@ -2284,10 +2288,10 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-side { display: grid; justify-items: center; gap: var(--s-4); inline-size: 100%; }
 /* The image fills the card, and gives way on a short screen so the buttons stay in view. */
 .post-step.is-post .post-image { inline-size: min(100%, max(var(--post-preview), calc(100dvh - var(--post-preview) - var(--s-7)))); }
-/* With a caption and two buttons under it, the image takes what height is left, so nothing scrolls. */
-.post-step.is-post:has(.post-caption) .post-image { inline-size: min(100%, max(var(--post-preview-min), calc(100dvh - var(--post-chrome)))); }
 @media (max-width: 40rem) {
   .post-step.is-post { gap: var(--s-4); padding-block: var(--s-4) var(--s-2); }
+  /* On a phone the image is what gets shared, so it takes the card's full width, like the buttons under it (owner 2026-12-24). */
+  .post-step.is-post .post-image { inline-size: 100%; }
 }
 .post-status:empty { display: none; }
 .post-status { color: var(--text-soft); font: var(--type-caption); }

@@ -49,6 +49,8 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await page.getByRole('button', { name: 'Share Rookie pin' }).click()
   const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
   await shot(page, 'name')
+  // With a mouse or keyboard the field is ready to type into; a phone waits for a tap (phone.e2e).
+  await expect(dialog.getByRole('textbox', { name: 'Enter your name' })).toBeFocused()
   await dialog.getByRole('textbox', { name: 'Enter your name' }).fill(`${NAME} 🎉<img>`)
   await expect(dialog.getByRole('textbox')).toHaveValue(`${NAME} img`)
   await dialog.getByRole('textbox').fill(NAME)
@@ -76,9 +78,7 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
 })
 
-test('where the device can share, there is a caption and Share hands both over', async ({ page, context, browserName }) => {
-  // Only Chromium lets a test grant and read the clipboard.
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('where the device can share, Share hands over the image with its caption, and no caption box shows', async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(navigator, {
       canShare: () => true,
@@ -92,22 +92,11 @@ test('where the device can share, there is a caption and Share hands both over',
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Continue without a name' }).click()
   await expect(dialog.getByRole('button', { name: 'Download image' })).toBeVisible()
-
-  // Typing rings the box round the caption and its copy button, not the text field inside it.
-  await dialog.getByRole('textbox', { name: 'Caption' }).click()
-  await expect(dialog.locator('.post-caption')).toHaveCSS('outline-style', 'solid')
-  await expect(dialog.getByRole('textbox', { name: 'Caption' })).toHaveCSS('outline-style', 'none')
-  await shot(page, 'post-caption-focus')
-
-  await dialog.getByRole('button', { name: 'Copy caption' }).click()
-  await expect(dialog.getByRole('status')).toHaveText('Caption copied.')
-  if (browserName === 'chromium') {
-    const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
-  }
+  // The caption is not shown to edit (owner 2026-12-24): it travels with the share.
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
 
   await dialog.getByRole('button', { name: 'Share', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer/)
+  await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer[\s\S]*http:\/\/localhost:4173\/$/)
 })
 
 test('the Logbook holds both pins, and the header none', async ({ page }) => {

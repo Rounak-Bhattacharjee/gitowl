@@ -107,6 +107,147 @@ test('the theme can be changed in the menu after moving from a level to the Logb
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
+test('the Logbook reached from a level still scrolls, and the level holds still again on return', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await openLevel(page, 2)
+  const overflow = () => page.evaluate(() => getComputedStyle(document.documentElement).overflow)
+  expect(await overflow()).toBe('hidden')
+  await page.locator('.menu-button:visible').click()
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Logbook' }).click()
+  await expect(page.getByRole('heading', { name: 'Logbook', level: 1 })).toBeVisible()
+  // The level waits behind the Logbook; its screen lock must not hold the Logbook still (an iPhone finger could not scroll it).
+  expect(await overflow()).toBe('visible')
+  await page.goBack()
+  await expect(page.locator('.level-away')).toHaveCount(0)
+  expect(await overflow()).toBe('hidden')
+})
+
+test('on a phone the name screen waits for a tap before the keyboard, so both ways on stay in view', async ({ page }) => {
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  const field = dialog.getByRole('textbox', { name: 'Enter your name' })
+  await expect(dialog.getByRole('button', { name: 'Create my post' })).toBeInViewport()
+  // A focused field is what opens an iPhone keyboard over both buttons.
+  await expect(field).not.toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Continue without a name' })).toBeInViewport()
+  await field.tap()
+  await expect(field).toBeFocused()
+})
+
+test('the level screen follows the visible area even when iPhone slides it after its last report', async ({ page }) => {
+  // A stand-in for iOS: the visible area is reported once as the keyboard opens, then slides on without an event.
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+    Object.defineProperty(window, 'fakeView', { value: view })
+  })
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await openLevel(page, 1)
+  await page.getByRole('textbox', { name: 'Command' }).tap()
+  await page.evaluate(() => {
+    const view = (window as unknown as { fakeView: EventTarget & { height: number; offsetTop: number } }).fakeView
+    Object.assign(view, { height: 400, offsetTop: 100 })
+    view.dispatchEvent(new Event('resize'))
+    setTimeout(() => (view.offsetTop = 220), 150)
+  })
+  const top = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-top'))
+  await expect.poll(top).toBe('220px')
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))).toBe('400px')
+})
+
+test('on Set complete the rays fade out above the title, and nothing that moves sits in a masked box', async ({ page }) => {
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await openLevel(page, 1)
+  await run(page, LEVEL_1)
+  for (const name of ['Check it', 'See your stars', 'See your pin']) await page.getByRole('button', { name }).click()
+  const finish = page.getByRole('dialog', { name: 'You completed GitOwl Rookie' })
+  await expect(finish).toBeVisible()
+  const found = await finish.evaluate((card) => {
+    const rays = card.querySelector<HTMLElement>('.finish-rays')!
+    const box = rays.getBoundingClientRect()
+    const pin = parseFloat(getComputedStyle(rays).getPropertyValue('--pin-w'))
+    // The fade ends at half the box plus 0.6 of a pin: that line must be above the title. The box itself must not turn, or the fade turns with it.
+    const fadeEnd = box.top + box.height / 2 + pin * 0.6
+    const masked = [...card.querySelectorAll<HTMLElement>('*')].filter((el) => getComputedStyle(el).maskImage !== 'none' && [...el.querySelectorAll('*')].some((kid) => kid.getAnimations().length))
+    return { fades: getComputedStyle(rays).maskImage.includes('linear-gradient'), turns: getComputedStyle(rays).rotate, clear: fadeEnd <= card.querySelector('.clear-title')!.getBoundingClientRect().top, masked: masked.map((el) => el.className) }
+  })
+  expect(found).toEqual({ fades: true, turns: 'none', clear: true, masked: [] })
+})
+
+test('on the Logbook, with no pin won, the pin shelf keeps an even, section-sized gap above and below', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: { 1: { started: true, passed: true, stars: 3 } } })
+  await page.goto('/#/logbook')
+  await expect(page.getByRole('heading', { name: 'Logbook', level: 1 })).toBeVisible()
+  const gaps = await page.evaluate(() => {
+    const y = (sel: string, edge: 'top' | 'bottom') => document.querySelector(sel)!.getBoundingClientRect()[edge]
+    const pinsEnd = Math.max(...[...document.querySelectorAll('.pin-shelf .pin-state')].map((el) => el.getBoundingClientRect().bottom))
+    return { above: y('.pin-shelf header', 'top') - y('.lb-levels', 'bottom'), below: y('.lb-safe', 'top') - pinsEnd }
+  })
+  // The shelf's padding is room for confetti, and there is none yet: it was 160 px of empty paper on each side.
+  expect(gaps.below).toBeLessThanOrEqual(100)
+  expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(8)
+})
+
+test('on a phone "Show it off" opens on its yellow band, and the image is as wide as the buttons', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(navigator, { canShare: () => true, share: async () => {} }))
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  await dialog.getByRole('button', { name: 'Continue without a name' }).tap()
+  await expect(dialog.getByRole('button', { name: 'Share', exact: true })).toBeVisible()
+  const look = await dialog.evaluate((card) => {
+    const width = (sel: string) => Math.round(card.querySelector(sel)!.getBoundingClientRect().width)
+    return {
+      // A white strip above the band was the grab handle's own background.
+      grab: getComputedStyle(card.querySelector('.grab')!).backgroundColor === getComputedStyle(card.querySelector('.post-band')!).backgroundColor,
+      image: width('.post-image'),
+      button: width('.post-actions .sticker-btn'),
+    }
+  })
+  expect(look.grab).toBe(true)
+  expect(look.image).toBe(look.button)
+})
+
+test('on a phone the share sheet puts its cross where every other sheet does, level with "Show it off"', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(navigator, { canShare: () => true, share: async () => {} }))
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  // How far the cross sits below the sheet's top, and how far its middle is from the title's.
+  const place = () => page.locator('dialog[open]').evaluate((dialog) => {
+    const top = dialog.querySelector('.grab')!.getBoundingClientRect().top
+    const cross = dialog.querySelector('.card-close')!.getBoundingClientRect()
+    const band = dialog.querySelector('.post-band')
+    let off: number | undefined
+    if (band) {
+      const range = document.createRange()
+      range.selectNodeContents(band)
+      const words = range.getBoundingClientRect()
+      off = Math.abs(words.top + words.height / 2 - (cross.top + cross.height / 2))
+    }
+    return { below: Math.round(cross.top - top), off }
+  })
+  await page.goto('/#/logbook')
+  await page.getByRole('button', { name: 'Write feedback' }).tap()
+  const usual = (await place()).below
+  await page.locator('dialog[open] .card-close').tap()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  expect((await place()).below).toBe(usual)
+  await dialog.getByRole('button', { name: 'Continue without a name' }).tap()
+  await expect(dialog.getByRole('button', { name: 'Share', exact: true })).toBeVisible()
+  const post = await place()
+  expect(post.below).toBe(usual)
+  expect(post.off).toBeLessThanOrEqual(2)
+})
+
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
   await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
   await page.setViewportSize(PHONE.viewport)

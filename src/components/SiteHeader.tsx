@@ -111,7 +111,7 @@ export function SiteHeader({ page, progress, theme, onTheme, action, logbookHref
       <SkipLink />
       <header className="home-bar">
         <a className="home-logo" href="#/" aria-label={text.homeLabel} aria-current={home ? 'page' : undefined}>
-          <img src="/logo-dark.svg" alt="" width={374} height={128} />
+          <img src="/logo-dark.svg" alt="" width={374} height={128} decoding="sync" />
         </a>
         <nav className="home-nav" aria-label={text.nav}>
           {links}

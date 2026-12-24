@@ -5,7 +5,6 @@ import { drawPost, loadArt, toBlob } from '../postImage'
 import { strings } from '../strings'
 import { Confetti } from './Confetti'
 import { Dialog } from './Dialog'
-import { Icon } from './Icon'
 import { PinStand } from './PinStand'
 
 const FREE_FILE_AFTER_MS = 10_000
@@ -51,19 +50,20 @@ function NameSlots({ value }: { value: string }) {
   )
 }
 
-/** Make a post about a finished set: first the name (skippable), then the image and its caption.
+/** Make a post about a finished set: first the name (skippable), then the image. The caption goes out with Share, unseen.
  *  The name stays in this component's memory: never saved, never sent, gone when the screen closes. */
 export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void }) {
   const text = strings.badge
   const [step, setStep] = useState<'name' | 'post'>('name')
   const [typed, setTyped] = useState('')
+  // On a phone, focusing the field would open the keyboard over both ways on; the player taps the letters to type.
+  // (data-touch is set by inputMode.ts: a finger, or a phone before its first tap.)
+  const [byTouch] = useState(() => document.documentElement.hasAttribute('data-touch'))
   const name = cleanName(typed).trim()
-  const [caption, setCaption] = useState<string>(text.post[set].caption)
   const [logo, setLogo] = useState<HTMLImageElement>()
   const [ready, setReady] = useState(false)
   const [message, setMessage] = useState('')
   const canvas = useRef<HTMLCanvasElement>(null)
-  const captionField = useRef<HTMLTextAreaElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   // The image is made ahead of the press: Safari only opens the share sheet straight from a tap.
   const file = useRef<File>(undefined)
@@ -99,7 +99,8 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     setStep('post')
   }
 
-  const full = () => `${caption}\n${location.origin}${location.pathname}`
+  // The share sheet shows the words with the image; most places they go keep them (Instagram drops them).
+  const full = () => `${text.post[set].caption}\n${location.origin}${location.pathname}`
 
   useEffect(() => {
     let open = true
@@ -153,17 +154,6 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     saveFile(file.current, file.current.name)
     setMessage(text.downloaded)
   }
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(full())
-      setMessage(text.copied)
-    } catch {
-      // No clipboard: select the caption so one keyboard shortcut copies it.
-      captionField.current?.select()
-      setMessage(text.copyFailed)
-    }
-  }
-
   return (
     <Dialog label={text.creator(set)} closeLabel={text.close} onClose={onClose} className={step === 'name' ? 'card post-card is-name' : 'card post-card is-post'}>
       <div ref={card} hidden />
@@ -204,11 +194,12 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
               spellCheck={false}
               enterKeyHint="done"
               aria-describedby="post-privacy"
-              data-autofocus
+              data-autofocus={byTouch ? undefined : true}
             />
           </div>
           <div className="post-actions">
-            <button type="submit" className="sticker-btn is-primary is-big">
+            {/* Takes the first focus on a phone instead of the field (the sheet would otherwise pick the field, the first control). */}
+            <button type="submit" className="sticker-btn is-primary is-big" data-autofocus={byTouch ? true : undefined}>
               {text.next}
             </button>
             <button
@@ -230,18 +221,6 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
         <div className="post-step is-post">
           <canvas ref={canvas} className="post-image" role="img" aria-label={`${name ? text.post[set].named(name) : text.post[set].unnamed}. ${text.post[set].sub}`} />
           <div className="post-side">
-            {/* A caption goes with a share. Without a share sheet the image is saved on its own, and the words are the person's to write. */}
-            {canShare && (
-              <div className="post-caption">
-                <label htmlFor="post-caption" className="sr-only">
-                  {text.caption}
-                </label>
-                <textarea id="post-caption" ref={captionField} value={caption} rows={3} spellCheck={false} onChange={(event) => setCaption(event.target.value)} />
-                <button type="button" className="icon-button" aria-label={text.copy} title={text.copy} onClick={copy}>
-                  <Icon name={message === text.copied ? 'tick' : 'copy'} />
-                </button>
-              </div>
-            )}
             <div className="post-actions">
               {/* Without a share sheet (some desktop browsers) there is only the image to save. */}
               {canShare && (

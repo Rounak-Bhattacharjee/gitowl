@@ -132,8 +132,8 @@
   --pin-2: #2D5BD3; --pin-2-lite: #BCD3FF; --pin-2-fill: #8FB0FF;   /* Pro, blue */
   --post-bg: #1F1B16; --post-shadow: #000000; --post-paper: #FFFEFD; --post-text: #201B15; --post-soft: #605B56; --post-dot: #C2BDB7;
   --post-band: #F2B705; --post-on-band: #3D2C00;
-  --post-term: #17161C; --post-term-text: #ECEAF1; --post-ok: #5BD48E; --post-berry: #D63A87; --post-blue: #8FB0FF;
-  --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --post-preview-min: 190px; --post-chrome: 390px; --pin-view: 600px; --pin-depth: 2px; --rays: 320px;
+  --post-term: #17161C; --post-term-text: #ECEAF1; --post-term-line: #A39A8B; --post-term-shadow: #3F3932; --post-ok: #5BD48E; --post-berry: #D63A87; --post-blue: #8FB0FF;
+  --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --pin-view: 600px; --pin-depth: 2px; --rays: 320px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -173,7 +173,7 @@
 }
 /* Phone and tablet (owner 2026-12-11): 40 / 28 / 20 / 16 / 13, page edge 20 (tablet 24), sections 64. Small UI text and card titles sit on that scale too (no 15 or 18). */
 @media (max-width: 64rem) {
-  :root { --post-chrome: 472px; --tab-h: var(--target-min); --fs-ui: 16px; --fs-h3: 20px; --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 64px; --section-gap-phone: 64px; }
+  :root { --tab-h: var(--target-min); --fs-ui: 16px; --fs-h3: 20px; --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 64px; --section-gap-phone: 64px; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   :root { --gutter-edge: 24px; --fs-display: 56px; }

@@ -2,7 +2,6 @@
 // is the game's own logo. The name is drawn as text, never read as markup.
 import { PIN_BOX, pin } from './badges'
 import type { SetId } from './levels'
-import { inSet, levels } from './levels'
 import { strings } from './strings'
 
 export const POST_SIZE = 1200
@@ -29,10 +28,10 @@ function drawPin(context: CanvasRenderingContext2D, set: SetId, x: number, y: nu
   context.restore()
 }
 
-/** The headline, wrapped by word and made smaller until it fits its column. */
-function wrap(context: CanvasRenderingContext2D, text: string, width: number, height: number, breakWords = false): { size: number; lines: string[] } {
+/** The headline, wrapped by word and made smaller, from `start`, until it fits its column. */
+function wrap(context: CanvasRenderingContext2D, text: string, width: number, height: number, start: number, breakWords = false): { size: number; lines: string[] } {
   const family = token('--font-pixel')
-  let size = 108
+  let size = start
   let lines: string[]
   for (;;) {
     context.font = `${size}px ${family}`
@@ -43,12 +42,34 @@ function wrap(context: CanvasRenderingContext2D, text: string, width: number, he
       if (lines.length && context.measureText(joined).width <= width) lines[lines.length - 1] = joined
       else lines.push(word)
     }
-    if (size <= 40 || (lines.length * size * 0.95 <= height && lines.every((line) => context.measureText(line).width <= width))) break
+    if (size <= 40 || (lines.length * size * LEADING <= height && lines.every((line) => context.measureText(line).width <= width))) break
     size -= 4
   }
   // A name with no spaces can still be wider than its column at the smallest size: start again, breaking it.
-  if (!breakWords && lines.some((line) => context.measureText(line).width > width)) return wrap(context, text, width, height, true)
+  if (!breakWords && lines.some((line) => context.measureText(line).width > width)) return wrap(context, text, width, height, start, true)
+  // Even out the lines, as text-wrap: balance does: filled from the last line up, then the narrowest column
+  // that still needs no more lines, so no word is left alone at the end.
+  if (!breakWords) {
+    const fits = (set: string[], w: number) => set.length <= lines.length && set.every((line) => context.measureText(line).width <= w)
+    let narrow = width
+    if (fits(breakInto(context, text, narrow), narrow)) lines = breakInto(context, text, narrow)
+    while (narrow > 8 && fits(breakInto(context, text, narrow - 8), narrow - 8)) {
+      narrow -= 8
+      lines = breakInto(context, text, narrow)
+    }
+  }
   return { size, lines }
+}
+
+/** Words laid into lines no wider than `width`, at the context's current font, filled from the last line up. */
+function breakInto(context: CanvasRenderingContext2D, text: string, width: number) {
+  const lines: string[] = []
+  for (const word of text.split(' ').reverse()) {
+    const joined = lines.length ? `${word} ${lines[0]}` : word
+    if (lines.length && context.measureText(joined).width <= width) lines[0] = joined
+    else lines.unshift(word)
+  }
+  return lines
 }
 
 /** A word cut into parts that each fit the width, between whole letters. */
@@ -62,49 +83,50 @@ function pieces(context: CanvasRenderingContext2D, word: string, width: number) 
   return parts
 }
 
-const TICKET = { x: 160, y: 156, width: 880, height: 780, radius: 30 }
+// The layout, in pixels of the 1200 square (owner 2026-12-24, after the Duolingo share card: one calm field, big words, the pin, a small logo).
+const EDGE = 104
+const LEADING = 0.92
+const HEAD = { size: 154, width: 557 }
+const PIN_WIDTH = 364
+const TERM = { top: 763, height: 193, radius: 26, line: 4, shadow: 11, inset: 47, rows: 61 }
+const FOOT = 1091
 
-// Pixel confetti above and beside the ticket, thickest at the top: x, y, size and colour. Fixed, so the same pin always makes the same image.
-const CONFETTI: readonly (readonly [number, number, number, string])[] = [
-  [214, 70, 22, '--post-berry'], [300, 112, 12, '--post-band'], [420, 58, 16, '--post-blue'], [566, 96, 12, '--post-ok'],
-  [700, 52, 22, '--post-band'], [836, 104, 12, '--post-berry'], [956, 64, 16, '--post-ok'], [1086, 130, 22, '--post-blue'],
-  [86, 150, 16, '--post-band'], [60, 296, 22, '--post-ok'], [104, 452, 12, '--post-blue'], [1104, 300, 12, '--post-band'],
-  [1072, 468, 20, '--post-berry'], [74, 668, 14, '--post-berry'], [1116, 690, 14, '--post-ok'], [98, 872, 12, '--post-band'],
-]
-
-/** Soft rays from behind the ticket, the same ones that turn behind the pin on screen. */
+/** A soft sunburst behind the pin, fading out before the edges: the same rays as on the finish screen. */
 function rays(context: CanvasRenderingContext2D, x: number, y: number) {
+  const band = token('--post-band')
+  const reach = 600
+  const fade = context.createRadialGradient(x, y, 0, x, y, reach)
+  fade.addColorStop(0, band)
+  fade.addColorStop(0.3, band)
+  fade.addColorStop(1, `${band}00`)
   context.save()
-  context.globalAlpha = 0.07
-  context.fillStyle = token('--post-band')
-  for (let at = 0; at < 18; at++) {
-    const from = (at * Math.PI) / 9
+  context.globalAlpha = 0.11
+  context.fillStyle = fade
+  for (let at = 0; at < 20; at++) {
+    const from = (at * Math.PI) / 10
     context.beginPath()
     context.moveTo(x, y)
-    context.arc(x, y, POST_SIZE, from, from + Math.PI / 18)
+    context.arc(x, y, reach, from, from + Math.PI / 20)
     context.fill()
   }
   context.restore()
 }
 
-/** The whole post: a tilted ticket like the one at the end of a level, on the game's dark ink, signed in the corner. */
+/** The whole post: on the game's dark ink, the name line beside the set's pin, the push that proves it, the logo in the corner. */
 export function drawPost(canvas: HTMLCanvasElement, set: SetId, name: string, logo?: HTMLImageElement) {
   canvas.width = POST_SIZE
   canvas.height = POST_SIZE
   const context = canvas.getContext('2d')
   if (!context) return
   const words = strings.badge.post[set]
-  const ink = token('--pin-ink')
-  const { x, y, width, height, radius } = TICKET
-  const centre = x + width / 2
-  const count = inSet(levels, set).length
-  const text = (value: string, atX: number, atY: number, font: string, colour: string, align: CanvasTextAlign = 'left') => {
+  const text = (value: string, atX: number, atY: number, font: string, colour: string, align: CanvasTextAlign = 'left', baseline: CanvasTextBaseline = 'top') => {
     context.font = font
     context.fillStyle = colour
     context.textAlign = align
+    context.textBaseline = baseline
     context.fillText(value, atX, atY)
   }
-  const shape = (atX: number, atY: number, w: number, h: number, r: number, colour: string) => {
+  const box = (atX: number, atY: number, w: number, h: number, r: number, colour: string) => {
     context.beginPath()
     context.roundRect(atX, atY, w, h, r)
     context.fillStyle = colour
@@ -113,77 +135,49 @@ export function drawPost(canvas: HTMLCanvasElement, set: SetId, name: string, lo
 
   context.fillStyle = token('--post-bg')
   context.fillRect(0, 0, POST_SIZE, POST_SIZE)
-  rays(context, centre, y + height / 2)
-  for (const [atX, atY, size, colour] of CONFETTI) {
-    context.fillStyle = token(colour)
-    context.fillRect(atX, atY, size, size)
-  }
-  // Small, in the bottom corner, lined up with the ticket's right edge.
-  if (logo?.naturalWidth) {
-    const logoWidth = 176
-    const logoHeight = (logoWidth * logo.naturalHeight) / logo.naturalWidth
-    context.drawImage(logo, x + width - logoWidth, 1072 - logoHeight / 2, logoWidth, logoHeight)
-  }
 
-  context.save()
-  context.translate(centre, y + height / 2)
-  context.rotate((-1.5 * Math.PI) / 180)
-  context.translate(-centre, -y - height / 2)
-  shape(x + 14, y + 14, width, height, radius, token('--post-shadow'))
-  shape(x, y, width, height, radius, token('--post-paper'))
+  // The words, top left. The isolate marks keep a right-to-left name from reordering the sentence around it.
+  const kickFont = `700 38px ${token('--font-body')}`
+  const subFont = `600 36px ${token('--font-body')}`
+  const headTop = EDGE + 67
+  const room = TERM.top - 60 - 66 - headTop
+  const { size, lines } = wrap(context, name ? words.named(`\u2068${name}\u2069`) : words.unnamed, HEAD.width, room, HEAD.size)
+  const subTop = headTop + lines.length * size * LEADING + 30
+  const bottom = subTop + 36
 
-  context.save()
-  context.beginPath()
-  context.roundRect(x, y, width, height, radius)
-  context.clip()
-  context.fillStyle = token('--post-band')
-  context.fillRect(x, y, width, 100)
-  context.fillStyle = ink
-  context.fillRect(x, y + 100, width, 5)
-  context.fillStyle = token('--post-dot')
-  for (let dotY = y + 130; dotY < y + 540; dotY += 30) for (let dotX = x + 26; dotX < x + width; dotX += 30) context.fillRect(dotX, dotY, 3, 3)
-  context.restore()
+  // The pin, right, centred on the words, with the burst behind it.
+  const pinHeight = (PIN_WIDTH * PIN_BOX.height) / PIN_BOX.width
+  const pinX = POST_SIZE - EDGE - PIN_WIDTH
+  const pinY = (EDGE + bottom) / 2 - pinHeight / 2
+  rays(context, pinX + PIN_WIDTH / 2, pinY + pinHeight / 2)
+  drawPin(context, set, pinX, pinY, PIN_WIDTH)
 
-  const bold = `700 30px ${token('--font-body')}`
-  text(strings.badge.complete, x + 48, y + 62, bold, token('--post-on-band'))
-  text(strings.badge.levels(count), x + width - 48, y + 62, bold, token('--post-on-band'), 'right')
+  text(strings.badge.complete, EDGE, EDGE, kickFont, token('--post-band'))
+  lines.forEach((line, at) => text(line, EDGE, headTop + at * size * LEADING, `${size}px ${token('--font-pixel')}`, token('--post-paper')))
+  text(words.sub, EDGE, subTop, subFont, token('--post-dot'))
 
-  drawPin(context, set, x + width - 48 - 310, y + 150, 310)
-
-  // The headline and the line under it, centred as one block beside the pin.
-  // The isolate marks keep a right-to-left name from reordering the sentence around it.
-  const { size, lines } = wrap(context, name ? words.named(`\u2068${name}\u2069`) : words.unnamed, 430, 270)
-  const top = y + 330 - (lines.length * size * 0.95 + 66) / 2
-  lines.forEach((line, at) => text(line, x + 48, top + size * 0.72 + at * size * 0.95, `${size}px ${token('--font-pixel')}`, token('--post-text')))
-  text(words.sub, x + 48, top + lines.length * size * 0.95 + 52, `600 32px ${token('--font-body')}`, token('--post-soft'))
-
-  context.strokeStyle = token('--post-dot')
-  context.lineWidth = 5
-  context.setLineDash([16, 12])
-  context.beginPath()
-  context.moveTo(x + 44, y + 556)
-  context.lineTo(x + width - 44, y + 556)
-  context.stroke()
-  context.setLineDash([])
-  // The bites either side of the tear line, as on the ticket at the end of a level.
-  for (const atX of [x, x + width]) {
-    context.beginPath()
-    context.arc(atX, y + 556, 22, 0, Math.PI * 2)
-    context.fillStyle = token('--post-bg')
-    context.fill()
-  }
-
-  shape(x + 36, y + 592, width - 72, 152, 18, token('--post-term'))
-  const mono = `500 29px ${token('--font-mono')}`
+  // The terminal, in the site's outlined box with its hard offset shadow.
+  const termWidth = POST_SIZE - EDGE * 2 - TERM.shadow
+  box(EDGE + TERM.shadow, TERM.top + TERM.shadow, termWidth, TERM.height, TERM.radius, token('--post-term-shadow'))
+  box(EDGE, TERM.top, termWidth, TERM.height, TERM.radius, token('--post-term-line'))
+  box(EDGE + TERM.line, TERM.top + TERM.line, termWidth - TERM.line * 2, TERM.height - TERM.line * 2, TERM.radius - TERM.line, token('--post-term'))
+  const mono = `500 36px ${token('--font-mono')}`
+  const first = TERM.top + TERM.height / 2 - TERM.rows / 2
   // The branch name, the command's last word, is picked out.
   const [command, result] = words.terminal
   const before = command.slice(0, command.lastIndexOf(' ') + 1)
   context.font = mono
-  const branchAt = x + 72 + context.measureText(before).width
-  text(before, x + 72, y + 656, mono, token('--post-term-text'))
-  text(command.slice(before.length), branchAt, y + 656, mono, token('--post-blue'))
-  text(result, x + 72, y + 710, mono, token('--post-ok'))
-  context.restore()
+  const branchAt = EDGE + TERM.inset + context.measureText(before).width
+  text(before, EDGE + TERM.inset, first, mono, token('--post-term-text'), 'left', 'middle')
+  text(command.slice(before.length), branchAt, first, mono, token('--post-blue'), 'left', 'middle')
+  text(result, EDGE + TERM.inset, first + TERM.rows, mono, token('--post-ok'), 'left', 'middle')
+
+  // The foot: the logo alone, small in the corner (owner 2026-12-24: no level count, no address).
+  if (logo?.naturalWidth) {
+    const logoHeight = 56
+    const logoWidth = (logoHeight * logo.naturalWidth) / logo.naturalHeight
+    context.drawImage(logo, EDGE, FOOT - logoHeight / 2, logoWidth, logoHeight)
+  }
 }
 
 /** The fonts and the logo the image uses. Each may fail alone: the image is then drawn with what there is. */
@@ -192,10 +186,10 @@ export async function loadArt(): Promise<HTMLImageElement | undefined> {
   logo.src = '/logo-dark.svg'
   await Promise.all([
     logo.decode().catch(() => {}),
-    document.fonts?.load(`96px ${token('--font-pixel')}`).catch(() => {}),
-    document.fonts?.load(`600 32px ${token('--font-body')}`).catch(() => {}),
-    document.fonts?.load(`700 30px ${token('--font-body')}`).catch(() => {}),
-    document.fonts?.load(`500 29px ${token('--font-mono')}`).catch(() => {}),
+    document.fonts?.load(`154px ${token('--font-pixel')}`).catch(() => {}),
+    document.fonts?.load(`600 36px ${token('--font-body')}`).catch(() => {}),
+    document.fonts?.load(`700 38px ${token('--font-body')}`).catch(() => {}),
+    document.fonts?.load(`500 36px ${token('--font-mono')}`).catch(() => {}),
   ])
   return logo
 }
