@@ -176,6 +176,51 @@ test('opening a sheet does not start the keyboard check, so the sheet rises with
   expect(await top()).toBe('0px')
 })
 
+test('as the keyboard closes, the screen takes its full size at once instead of waiting for iOS to report it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+    Object.defineProperty(window, 'fakeView', { value: view })
+  })
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  await openLevel(page, 1)
+  await page.getByRole('textbox', { name: 'Command' }).tap()
+  const resize = (height: number) =>
+    page.evaluate((h) => {
+      const view = (window as unknown as { fakeView: EventTarget & { height: number } }).fakeView
+      view.height = h
+      view.dispatchEvent(new Event('resize'))
+    }, height)
+  const height = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))
+  await resize(400)
+  await expect.poll(height).toBe('400px')
+  // The field lets go: iOS still reports the keyboard's height for a moment, but the screen is already full size.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await expect.poll(height).toBe('')
+  await page.waitForTimeout(200)
+  expect(await height()).toBe('')
+  // Once iOS reports it, the screen follows the visible area again.
+  await resize(740)
+  await expect.poll(height).toBe('740px')
+})
+
+test('the share sheet opens straight onto its button, so the name field never folds the pin away and back', async ({ page }) => {
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.defineProperty(window, 'focusSeen', { value: seen })
+    addEventListener('focusin', (event) => seen.push((event.target as Element).className))
+  })
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  await expect(dialog.getByRole('button', { name: 'Create my post' })).toBeFocused()
+  const seen = await page.evaluate(() => (window as unknown as { focusSeen: string[] }).focusSeen)
+  expect(seen.some((name) => name.includes('arcade-input'))).toBe(false)
+  await expect(dialog.locator('.name-pin')).toBeVisible()
+})
+
 test('on Set complete the rays fade out above the title, and nothing that moves sits in a masked box', async ({ page }) => {
   const passed = { started: true, passed: true, stars: 3 }
   await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })

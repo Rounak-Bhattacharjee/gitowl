@@ -13,7 +13,13 @@ export function useAppHeight() {
     if (!view) return
     const root = document.documentElement
     let shown = ''
+    // Set when focus leaves the last text field: until iOS reports the keyboard gone, the screen already takes its full size.
+    let closingUntil = 0
     const fit = () => {
+      if (closingUntil) {
+        if (view.height < window.innerHeight - 1 && performance.now() < closingUntil) return
+        closingUntil = 0
+      }
       // Zoomed in, the visible height is the zoom's, not the keyboard's.
       const next = view.scale > 1.01 ? '' : `${view.height}|${view.offsetTop}`
       if (next === shown) return
@@ -53,6 +59,17 @@ export function useAppHeight() {
         const now = document.activeElement?.matches(TYPED) ?? false
         if (now === typing) return
         typing = now
+        if (now) {
+          closingUntil = 0
+          watch()
+          return
+        }
+        // The keyboard is going. iOS says so only once it has slid away, so the sheet sat short, then jumped to full size.
+        // Take the full size now and let the keyboard slide away over it, as apps do.
+        closingUntil = performance.now() + SETTLE_MS
+        shown = ''
+        root.style.removeProperty('--app-h')
+        root.style.removeProperty('--app-top')
         watch()
       })
     }
