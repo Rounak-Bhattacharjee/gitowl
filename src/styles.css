@@ -2364,9 +2364,44 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .boot > * { grid-area: 1 / 1; }
 .boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-in 0s var(--d-boot) both, boot-out 0s var(--d-stuck) forwards; }
 .boot-stuck { --state-at: var(--d-stuck); justify-self: stretch; align-self: stretch; animation: boot-in 0s var(--d-stuck) both; }
-.boot-logo { inline-size: var(--logo-w); block-size: auto; }
-.boot-logo.is-dark, [data-theme="dark"] .boot-logo.is-light { display: none; }
-[data-theme="dark"] .boot-logo.is-dark { display: block; }
+/* One sticker that flips from the mark to four level pictures (owner 2026-12-26). Transform and opacity only, so it keeps moving while the app loads. */
+.boot-flip { --tile: var(--boot-tile); --pic: var(--boot-pic); --mark-w: var(--boot-mark); position: relative; isolation: isolate; inline-size: var(--tile); block-size: var(--tile); }
+.boot-card { position: absolute; inset: 0; }
+.boot-face { position: absolute; inset: 0; display: grid; place-items: center; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-card); background: var(--art, var(--surface)); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.boot-face:not(:first-child) { opacity: 0; }
+.boot-face img { inline-size: var(--mark-w); block-size: auto; }
+.boot-face .pixel-icon { inline-size: var(--pic); block-size: var(--pic); }
+.boot-face[data-level="1"] { --face: 1; --art: var(--art-1); --art-ink: var(--art-1-ink); }
+.boot-face[data-level="3"] { --face: 2; --art: var(--art-3); --art-ink: var(--art-3-ink); }
+.boot-face[data-level="7"] { --face: 3; --art: var(--art-7); --art-ink: var(--art-7-ink); }
+.boot-face[data-level="8"] { --face: 4; --art: var(--art-8); --art-ink: var(--art-8-ink); }
+.boot-flip > i { position: absolute; z-index: -1; inset-block-start: calc(50% - var(--strip-mark) / 2); inset-inline-start: calc(50% - var(--strip-mark) / 2); inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); opacity: 0; }
+.boot-flip > i:nth-of-type(3n + 2) { background: var(--tip-solid); }
+.boot-flip > i:nth-of-type(3n) { background: var(--art-2-ink); }
+.boot-flip > i:nth-of-type(1) { --a: 20deg; }
+.boot-flip > i:nth-of-type(2) { --a: 75deg; }
+.boot-flip > i:nth-of-type(3) { --a: 130deg; }
+.boot-flip > i:nth-of-type(4) { --a: 200deg; }
+.boot-flip > i:nth-of-type(5) { --a: 255deg; }
+.boot-flip > i:nth-of-type(6) { --a: 310deg; }
+/* Edge-on at both ends, which is when the face underneath changes. */
+@keyframes boot-flip {
+  0% { transform: perspective(var(--pin-view)) rotateY(-90deg); }
+  28% { transform: perspective(var(--pin-view)) rotateY(14deg); }
+  42% { transform: perspective(var(--pin-view)) rotateY(-5deg); }
+  54% { transform: perspective(var(--pin-view)) rotateY(0deg); }
+  80% { transform: perspective(var(--pin-view)) rotateY(0deg); animation-timing-function: var(--ease-turn); }
+  100% { transform: perspective(var(--pin-view)) rotateY(90deg); }
+}
+@keyframes boot-face { 0%, 19.99% { opacity: 1; } 20%, 100% { opacity: 0; } }
+@keyframes boot-spark {
+  0%, 12% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .5)) scale(.4); }
+  22% { opacity: 1; }
+  50% { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--tile) * .86)); }
+  66%, 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .92)) scale(.3); }
+}
+/* The page fades in over the loading screen, only when that screen was up (main.tsx). */
+.is-arriving { animation: veil-in var(--d-base) var(--ease-out); }
 .boot-pips { display: flex; gap: var(--s-2); }
 .boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
 @keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
@@ -2376,8 +2411,12 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
   .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
   .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
   .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
+  .boot-card { animation: boot-flip var(--d-flip) var(--ease-out) var(--d-boot) infinite backwards; }
+  .boot-face { animation: boot-face calc(var(--d-flip) * 5) linear calc(var(--d-boot) + var(--d-flip) * (var(--face, 0) - 5)) infinite; }
+  .boot-flip > i { animation: boot-spark var(--d-flip) var(--ease-out) var(--d-boot) infinite; }
 }
 @media (max-width: 40rem) {
+  .boot-flip { --tile: var(--boot-tile-phone); --pic: var(--boot-pic-phone); --mark-w: var(--boot-mark-phone); }
   .state-main { padding-block: var(--s-6); }
   .state-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
   .state-more { flex-basis: auto; }

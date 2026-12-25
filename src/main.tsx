@@ -12,7 +12,17 @@ import { watchInput } from './inputMode'
 
 watchInput()
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+
+// When the loading screen was up, the page fades in over it. A fast visit never saw it, so nothing fades.
+if ([...root.querySelectorAll('.boot > *')].some((screen) => getComputedStyle(screen).visibility === 'visible')) {
+  new MutationObserver((_, drawn) => {
+    drawn.disconnect()
+    root.classList.add('is-arriving')
+  }).observe(root, { childList: true })
+}
+
+createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <App />

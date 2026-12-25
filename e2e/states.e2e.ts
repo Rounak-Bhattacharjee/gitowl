@@ -54,6 +54,65 @@ test.describe('on a phone, when the app never arrives', () => {
   })
 })
 
+test.describe('the loading sticker', () => {
+  test.beforeEach(({ page }) => page.route('**/assets/*.js', (route) => route.abort()))
+
+  for (const [width, height] of [[320, 568], [390, 844], [820, 1180], [1280, 800]]) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`is whole and centred at ${width}, ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+        await page.goto('/')
+        const sticker = page.locator('.boot-flip')
+        await expect(sticker).toBeVisible()
+        const box = (await sticker.boundingBox())!
+        // The page area: desktop browsers keep room for the scrollbar beside it.
+        const room = await page.evaluate(() => document.getElementById('root')!.getBoundingClientRect().width)
+        expect(Math.abs(box.x + box.width / 2 - room / 2)).toBeLessThanOrEqual(1)
+        expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThanOrEqual(height * 0.02)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+        // Reduced motion: a still sticker with the mark on it.
+        expect(await sticker.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+        expect(await sticker.evaluate((el) => [...el.querySelectorAll('.boot-face')].map((face) => getComputedStyle(face).opacity))).toEqual(['1', '0', '0', '0', '0'])
+        expect(await sticker.locator('img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0)
+        if (shot(`boot-${width}-${theme}`)) await page.screenshot(shot(`boot-${width}-${theme}`))
+      })
+    }
+  }
+
+  test('starts on the mark, then shows one picture at a time, moving only transform and opacity', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator('.boot-flip')).toBeVisible()
+    const seen = await page.locator('.boot-flip').evaluate((el) => {
+      const moves = el.getAnimations({ subtree: true })
+      const props = new Set(moves.flatMap((move) => (move.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))
+      const faces = [...el.querySelectorAll('.boot-face')]
+      // Middle of each turn, after the 400 ms wait.
+      const shown = [0, 1, 2, 3, 4, 5].map((turn) => {
+        for (const move of moves) { move.pause(); move.currentTime = 400 + 800 * turn + 400 }
+        return faces.flatMap((face, i) => (getComputedStyle(face).opacity === '1' ? [i] : []))
+      })
+      return { shown, props: [...props].filter((name) => !['offset', 'computedOffset', 'easing', 'composite'].includes(name)).sort() }
+    })
+    expect(seen.shown).toEqual([[0], [1], [2], [3], [4], [0]])
+    expect(seen.props).toEqual(['opacity', 'transform'])
+  })
+})
+
+test('a slow visit fades the page in over the loading sticker', async ({ page }) => {
+  await page.route('**/assets/main-*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 1200))
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.boot-flip')).toBeVisible()
+  await expect(page.locator('#root.is-arriving')).toBeAttached()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('.boot')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.getElementById('root')!).opacity)).toBe('1')
+})
+
 test('the Logbook says when the browser is not saving', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new Error('blocked') }
