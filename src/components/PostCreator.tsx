@@ -96,6 +96,10 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
     })
   }
   const toPost = () => {
+    // Let go of the name field first: the keyboard starts to close and the screen takes its full size now, so the post
+    // card grows to its real height. Measured with the keyboard's height, it grew short, then snapped to full size.
+    const field = document.activeElement
+    if (field instanceof HTMLInputElement && field.closest('dialog') === card.current?.closest('dialog')) field.blur()
     nameHeight.current = card.current?.closest('dialog')?.getBoundingClientRect().height ?? 0
     setStep('post')
   }

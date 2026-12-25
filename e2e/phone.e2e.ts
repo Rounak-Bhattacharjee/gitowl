@@ -204,6 +204,43 @@ test('as the keyboard closes, the screen takes its full size at once instead of 
   await expect.poll(height).toBe('740px')
 })
 
+test('with the keyboard up, the post card grows to its full height and does not snap at the end', async ({ page }) => {
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+    Object.defineProperty(window, 'fakeView', { value: view })
+    // Note where the card grows to as it starts, so a busy machine that finishes the growth early cannot hide it.
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const list = Array.isArray(frames) ? frames : []
+      const to = list.at(-1)?.height
+      if (this instanceof HTMLDialogElement && to) (window as unknown as { grewTo: number }).grewTo = parseFloat(String(to))
+      return animate.call(this, frames, options)
+    }
+  })
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.reload()
+  await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
+  await dialog.locator('.arcade').tap()
+  // The keyboard is up: iOS reports a short visible area, and keeps reporting it until the keyboard has gone.
+  await page.evaluate(() => {
+    const view = (window as unknown as { fakeView: EventTarget & { height: number } }).fakeView
+    view.height = 360
+    view.dispatchEvent(new Event('resize'))
+  })
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))).toBe('360px')
+  await page.keyboard.type('Jo')
+  await page.keyboard.press('Enter')
+  await expect(dialog.locator('.post-band')).toBeVisible()
+  const to = await page.evaluate(() => (window as unknown as { grewTo?: number }).grewTo ?? 0)
+  await expect.poll(() => dialog.evaluate((card) => card.getAnimations().length)).toBe(0)
+  const heights = { to, after: await dialog.evaluate((card) => card.getBoundingClientRect().height) }
+  expect(heights.to).toBeGreaterThan(0)
+  expect(Math.abs(heights.to - heights.after)).toBeLessThanOrEqual(1)
+})
+
 test('the share sheet opens straight onto its button, so the name field never folds the pin away and back', async ({ page }) => {
   const passed = { started: true, passed: true, stars: 3 }
   await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })

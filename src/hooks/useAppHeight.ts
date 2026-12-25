@@ -53,32 +53,40 @@ export function useAppHeight() {
     // sheet that hands its first focus straight on (the name field to Create my post) starts nothing either.
     let typing = false
     let look = 0
+    // The keyboard is going. iOS says so only once it has slid away, so the sheet sat short, then jumped to full size.
+    // Take the full size now and let the keyboard slide away over it, as apps do.
+    const closing = () => {
+      typing = false
+      closingUntil = performance.now() + SETTLE_MS
+      shown = ''
+      root.style.removeProperty('--app-h')
+      root.style.removeProperty('--app-top')
+      watch()
+    }
     const onFocus = () => {
       cancelAnimationFrame(look)
       look = requestAnimationFrame(() => {
         const now = document.activeElement?.matches(TYPED) ?? false
         if (now === typing) return
-        typing = now
-        if (now) {
-          closingUntil = 0
-          watch()
-          return
-        }
-        // The keyboard is going. iOS says so only once it has slid away, so the sheet sat short, then jumped to full size.
-        // Take the full size now and let the keyboard slide away over it, as apps do.
-        closingUntil = performance.now() + SETTLE_MS
-        shown = ''
-        root.style.removeProperty('--app-h')
-        root.style.removeProperty('--app-top')
+        if (!now) return closing()
+        typing = true
+        closingUntil = 0
         watch()
       })
     }
+    // Leaving a text field for anything but another one: full size at once, in the same moment, so a sheet that measures
+    // itself straight after (the post card growing out of the name card) measures the full size, not the keyboard's.
+    const onLeave = (event: FocusEvent) => {
+      const to = event.relatedTarget
+      if (typing && event.target instanceof Element && event.target.matches(TYPED) && !(to instanceof Element && to.matches(TYPED))) closing()
+      onFocus()
+    }
     window.addEventListener('focusin', onFocus)
-    window.addEventListener('focusout', onFocus)
+    window.addEventListener('focusout', onLeave)
     return () => {
       events.forEach((type) => view.removeEventListener(type, watch))
       window.removeEventListener('focusin', onFocus)
-      window.removeEventListener('focusout', onFocus)
+      window.removeEventListener('focusout', onLeave)
       cancelAnimationFrame(frame)
       cancelAnimationFrame(look)
       root.style.removeProperty('--app-top')
