@@ -266,6 +266,8 @@ test('on Set complete the rays fade out above the title, and nothing that moves 
   for (const name of ['Check it', 'See your stars', 'See your pin']) await page.getByRole('button', { name }).click()
   const finish = page.getByRole('dialog', { name: 'You completed GitOwl Rookie' })
   await expect(finish).toBeVisible()
+  // Measured once the ticket has landed: while it drops in, the title and the rays are not in their places yet.
+  await finish.locator('.card-body').first().evaluate((body) => Promise.all(body.getAnimations().map((each) => each.finished)))
   const found = await finish.evaluate((card) => {
     const rays = card.querySelector<HTMLElement>('.finish-rays')!
     const box = rays.getBoundingClientRect()
@@ -519,5 +521,98 @@ test.describe('pressing', () => {
     for (const selector of ['.phone-back', '.level-open', '.host-whisper', '.mission-open', '.term-change', '.goal-picture', '.strip-button:not(.goal-picture)', '.keys-switch', '.term-run', '.word', '.again']) await press(selector)
     await page.goto('/#/learn')
     await press('main summary')
+  })
+})
+
+test.describe('sheets', () => {
+  const offset = (page: Page, selector: string) => page.locator(selector).evaluate((sheet) => parseFloat(getComputedStyle(sheet).translate.split(' ')[1]) || 0)
+  /** One finger on a handle. Sent as events: only Chromium can drag a real touch. */
+  const finger = (page: Page, handle: string) => {
+    const send = (type: string, y: number) =>
+      page.locator(handle).evaluate((element, [type, y]) => {
+        // A made-up pointer cannot be captured.
+        element.setPointerCapture = () => {}
+        element.dispatchEvent(new PointerEvent(type as string, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 100, clientY: y as number }))
+      }, [type, y] as const)
+    return { down: (y: number) => send('pointerdown', y), move: (y: number) => send('pointermove', y), up: (y: number) => send('pointerup', y) }
+  }
+  /** Keeps the leaving copies seen, and stretches the motion so it can be caught half way. */
+  const watch = async (page: Page, quick = '600ms') => {
+    await page.addStyleTag({ content: `:root { --d-quick: ${quick} !important; }` })
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { left: string[] }).left = [] as string[])
+      new MutationObserver((changes) => changes.forEach((change) => change.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement && node.matches('.is-leaving')) seen.push(node.className)
+      }))).observe(document.body, { childList: true, subtree: true })
+    })
+  }
+  const left = (page: Page) => page.evaluate(() => (window as unknown as { left: string[] }).left.length)
+
+  test('a sheet follows the finger, goes back from a small pull and slides away after a long one', async ({ page }) => {
+    await seed(page)
+    await watch(page)
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    const touch = finger(page, 'dialog[open] .grab')
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+    await touch.down(300)
+    await touch.move(340)
+    expect(await offset(page, 'dialog[open]')).toBe(40)
+    // Never above its place.
+    await touch.move(200)
+    expect(await offset(page, 'dialog[open]')).toBe(0)
+    await touch.move(330)
+    // Held still, so this is no flick.
+    await page.waitForTimeout(200)
+    await touch.up(330)
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+
+    await touch.down(300)
+    await touch.move(420)
+    await page.waitForTimeout(200)
+    await touch.up(420)
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    // It leaves from the bottom of the screen, above everything, not from inside the header that holds the menu.
+    const copy = page.locator('.is-leaving')
+    await expect(copy).toHaveCount(1)
+    expect(await copy.evaluate((sheet) => sheet.parentElement === document.body && sheet.getBoundingClientRect().bottom >= innerHeight)).toBe(true)
+    await expect.poll(() => left(page)).toBe(1)
+    // The copy is cleared away, the menu button has the focus and the page answers again.
+    await expect(page.locator('.is-leaving, .leaving-veil')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused()
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+  })
+
+  test('the picture sheet follows the finger and slides away, and opens again at once', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 14)
+    await watch(page)
+    const open = page.locator('.goal-picture')
+    await open.tap()
+    await expect(page.locator('.picture')).toBeVisible()
+    await page.waitForTimeout(400)
+    const touch = finger(page, '.picture-head')
+    await touch.down(200)
+    await touch.move(300)
+    expect(await offset(page, '.picture')).toBe(100)
+    await page.waitForTimeout(200)
+    await touch.up(300)
+    await expect(page.locator('.work[data-leaving]')).toHaveCount(1)
+    await expect(page.locator('.picture')).toBeHidden()
+    await open.tap()
+    await expect(page.locator('.work.show-picture .picture')).toBeVisible()
+    await expect.poll(() => offset(page, '.picture')).toBe(0)
+  })
+
+  test('with reduced motion a closed sheet is gone at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await seed(page)
+    await watch(page, '0ms')
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await page.locator('dialog[open] .card-close').tap()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    expect(await left(page)).toBe(0)
   })
 })

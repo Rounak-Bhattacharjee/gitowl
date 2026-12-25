@@ -307,7 +307,16 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 /* cards over the level: Mia's note, and level clear */
 .card { margin: auto; inline-size: min(var(--card-w), calc(100% - var(--s-6))); max-block-size: calc(100dvh - var(--s-6)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
 .card[open] { display: flex; flex-direction: column; }
-.card::backdrop { background: var(--veil); }
+.card::backdrop, .stage-clear::backdrop, .leaving-veil { background: var(--veil); }
+/* The dark layer fades in with the card and out after it. */
+.card::backdrop, .stage-clear::backdrop { animation: veil-in var(--d-quick) var(--ease-out); }
+@keyframes veil-in { from { opacity: 0; } }
+/* A closed card on its way out (sheetMotion.ts). It keeps its last look: nothing inside starts again. */
+.leaving-veil, .is-leaving { position: fixed; inset-block: 0; inset-inline: 0; z-index: 10; pointer-events: none; }
+.card.is-leaving { display: flex; flex-direction: column; }
+.stage-clear.is-leaving { display: grid; grid-template-columns: minmax(0, var(--card-w)); place-content: safe center; }
+.is-leaving, .is-leaving *, .is-leaving *::before, .is-leaving *::after { animation: none !important; transition: none !important; }
+.is-leaving :is(.burst, .rain, .finish-sparks) { display: none; }
 .card-body { display: grid; grid-auto-rows: max-content; gap: var(--s-4); min-block-size: 0; overflow-y: auto; padding: var(--s-5); overscroll-behavior: contain; }
 /* one close button on every card and sheet: the raised cross */
 .card-close { position: absolute; inset-block-start: var(--s-2); inset-inline-end: calc(var(--s-3) + var(--sticker)); inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); touch-action: manipulation; }
@@ -798,7 +807,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
    holes can sit on the ticket's edge and a tall ticket scrolls with the page. Motion plays once; its durations are 0 under reduced motion. */
 .stage-clear { inline-size: 100%; max-inline-size: none; block-size: 100dvh; max-block-size: none; margin: 0; padding: var(--s-4); border: 0; background: transparent; color: var(--text); overflow: hidden auto; overscroll-behavior: contain; }
 .stage-clear[open] { display: grid; grid-template-columns: minmax(0, var(--card-w)); place-content: safe center; }
-.stage-clear::backdrop { background: var(--veil); }
 .stage-clear .card-body { grid-area: 1 / 1; gap: 0; padding: 0; overflow: visible; text-align: center; animation: slip-drop var(--d-move) var(--ease-pop) both; }
 /* The paper is drawn by its parts so the holes at the tear line are real; the shadow is a filter that follows them. */
 .slip { filter: drop-shadow(var(--sticker) var(--sticker) 0 var(--sticker-shadow)); }
@@ -1644,7 +1652,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @media (max-width: 40rem), (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
   .panes { position: static; }
   .work .picture, .app .work .picture { display: none; }
-  .work.show-picture .picture, .app .work.show-picture .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-inline-start: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
+  .work:is(.show-picture, [data-leaving]) .picture, .app .work:is(.show-picture, [data-leaving]) .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-inline-start: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
+  .work[data-leaving] .picture { pointer-events: none; }
   .picture .visual { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
   .picture .view { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
   .picture-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-inline: var(--s-4) 0; font: var(--type-card); touch-action: none; }
@@ -1931,7 +1940,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app:not(.is-setup) .phone-setup .term-screen { min-block-size: var(--s-6); }
   .app:not(.is-setup) .level-frame .words { flex-wrap: nowrap; min-block-size: 0; overflow-x: auto; }
   .app:not(.is-setup) .phone-setup .word { min-inline-size: var(--target-min); }
-  .app:not(.is-setup) .work.show-picture .picture { block-size: 100%; }
+  .app:not(.is-setup) .work:is(.show-picture, [data-leaving]) .picture { block-size: 100%; }
 }
 
 /* Moments from design/MOTION.md (owner 2026-12-13). Durations are tokens, 0 ms under reduced motion, so each one drops to its final state with no extra rules.

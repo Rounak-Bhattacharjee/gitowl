@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanName, NAME_MAX } from '../badges'
 import type { SetId } from '../levels'
 import { drawPost, loadArt, toBlob } from '../postImage'
+import { milliseconds } from '../sheetMotion'
 import { strings } from '../strings'
 import { Confetti } from './Confetti'
 import { Dialog } from './Dialog'
@@ -25,9 +26,6 @@ function saveFile(blob: Blob, name: string) {
 
 // One letter to a slot suits these scripts. Others join letters, stack marks or run right to left, so they show as one word.
 const SLOTTED = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N} \-'’.]*$/u
-
-/** A CSS time in milliseconds. The build shortens `460ms` to `.46s`, so both units turn up. */
-const milliseconds = (time: string) => (parseFloat(time) || 0) * (time.trim().endsWith('ms') ? 1 : 1000)
 
 /** The typed name, a letter to a slot, with a block cursor on the next one. Only the slots in use and the next one
  *  show, so a short name leaves no row of empty dashes (owner, 2026-12-25). Decorative: the field says it all. */
