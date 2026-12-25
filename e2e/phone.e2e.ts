@@ -491,3 +491,33 @@ test('opening the laptop steps on the Level clear ticket keeps Next level on scr
   }
   await expect(next).toBeVisible()
 })
+
+test.describe('pressing', () => {
+  // Firefox's phone emulation never marks a held button as pressed, so this is a phone-sized window with touch only.
+  test.use({ isMobile: false })
+  test('controls with no raised edge show a wash while they are pressed, and lose it on release', async ({ page }) => {
+    const wash = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundImage)
+    const press = async (selector: string) => {
+      const control = page.locator(selector).first()
+      await control.scrollIntoViewIfNeeded()
+      expect(await wash(selector), `${selector} at rest`).toBe('none')
+      const box = (await control.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      // Polled: Firefox marks the control as pressed a moment after the button goes down.
+      await expect.poll(() => wash(selector), `${selector} pressed`).toContain('linear-gradient')
+      await page.mouse.up()
+      await expect.poll(() => wash(selector), `${selector} let go`).toBe('none')
+    }
+    await seed(page)
+    // 14 has the host switch as well.
+    await openLevel(page, 14)
+    await run(page, 'git status')
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    // Only the press is under test: nothing opens on release.
+    await page.evaluate(() => addEventListener('click', (event) => (event.preventDefault(), event.stopImmediatePropagation()), true))
+    for (const selector of ['.phone-back', '.level-open', '.host-whisper', '.mission-open', '.term-change', '.goal-picture', '.strip-button:not(.goal-picture)', '.keys-switch', '.term-run', '.word', '.again']) await press(selector)
+    await page.goto('/#/learn')
+    await press('main summary')
+  })
+})

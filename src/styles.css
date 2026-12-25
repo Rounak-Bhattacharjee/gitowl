@@ -1583,6 +1583,11 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* touch: everything pressable answers the finger */
   .chip:active { background: var(--term-line); }
   .level-row:active, .lb-toggle:active, .faq-q:active { background: var(--surface-2); }
+  /* Controls with no raised edge to push in: a wash over their own colour. Text that has no padding gets a little more of it at each end. */
+  :root :is(.word, .point-toggle, .again, .line-del, .keys-switch, .term-run, .strip-button, .term-change, .host-whisper, .host-go, .bar-icon, .level-open, .mission-open, .setup-skip, .setup-chosen, .setup-seg label, .shell-option, .seg button, button.row, .text-link, .tip-picture, .cmd-copy, .home-foot a, .how-card, .learn-done, .lb-chip, .lb-issue button, .pick select, summary):active:not(:disabled) { background-image: linear-gradient(var(--press), var(--press)); }
+  :root :is(.again, .term-change, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { box-shadow: var(--s-1) 0 0 var(--press), calc(var(--s-1) * -1) 0 0 var(--press); }
+  :root :is(.again, .line-del, .keys-switch, .term-change, .host-whisper, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { border-radius: var(--r-chip); }
+  .term, .cmd, .phone-bar, .home-bar, .home-foot { --press: var(--press-on-dark); }
   .card-close { inline-size: var(--target-min); block-size: var(--target-min); }
 
   /* sheets: a handle to drag, and a close button */
