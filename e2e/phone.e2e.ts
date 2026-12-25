@@ -421,6 +421,103 @@ test('on a phone, while a name is typed, the pin steps aside and both buttons fi
   await expect(dialog.locator('.post-band')).toBeVisible()
 })
 
+test.describe('an iPhone keyboard over the terminal', () => {
+  type View = EventTarget & { height: number; offsetTop: number }
+  const move = (page: Page, to: { height?: number; offsetTop?: number }, tell = true) =>
+    page.evaluate(([next, say]) => {
+      const view = (window as unknown as { fakeView: View }).fakeView
+      Object.assign(view, next)
+      if (say) view.dispatchEvent(new Event('resize'))
+    }, [to, tell] as const)
+
+  test.beforeEach(async ({ page }) => {
+    // Stand-ins for an iPhone 13: a finger as the pointer, and a keyboard that shrinks only the visible area.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+      const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+      Object.defineProperty(window, 'fakeView', { value: view })
+    })
+  })
+
+  /** The level fills exactly what the keyboard leaves free: nothing cut off at the top, no gap below, the line in view. */
+  const fits = async (page: Page, height: number, offsetTop: number, where: string) => {
+    const place = () => page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      return { top: Math.round(box('.app').top), bottom: Math.round(box('.app').bottom) }
+    })
+    await expect.poll(place, { message: where }).toEqual({ top: offsetTop, bottom: offsetTop + height })
+    const line = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const words = [...document.querySelectorAll('.words .word')].map((word) => word.getBoundingClientRect())
+      return { bar: box('.phone-top').top, card: box('.setup-frame').bottom, line: [box('.prompt').top, box('.prompt').bottom], input: box('.term-input').top, words: Math.min(...words.map((word) => word.bottom)) }
+    })
+    expect(line.bar, `${where}: top bar`).toBeGreaterThanOrEqual(offsetTop)
+    expect(line.input, `${where}: typing line back in its place`).toBeGreaterThanOrEqual(line.line[0])
+    expect(line.line[1], `${where}: typing line`).toBeLessThanOrEqual(line.card)
+    expect(line.words, `${where}: words`).toBeLessThanOrEqual(line.card)
+    expect(line.card, `${where}: card`).toBeLessThanOrEqual(offsetTop + height)
+    // The card reaches down to the keyboard, apart from its margin.
+    expect(offsetTop + height - line.card, `${where}: gap above the keyboard`).toBeLessThanOrEqual(24)
+  }
+
+  for (const set of [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17]])
+    test(`levels ${set[0]} to ${set.at(-1)} fit above it, also when iOS slides the page late`, async ({ page }) => {
+      test.setTimeout(90_000)
+      await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+      for (const id of set) {
+        await openLevel(page, id)
+        await page.getByRole('textbox', { name: 'Command' }).tap()
+        await expect(page.locator('.words.is-typing')).toBeVisible()
+        await move(page, { height: 388 })
+        await fits(page, 388, 0, `level ${id}`)
+        // Well after the last event, and without one.
+        await page.waitForTimeout(1200)
+        await move(page, { offsetTop: 75 }, false)
+        await fits(page, 388, 75, `level ${id}, late slide`)
+      }
+    })
+
+  test('the GitHub step of setup fits above it, also when iOS slides the page late', async ({ page }) => {
+    await seed(page, null)
+    await page.goto('/#/setup/github')
+    await page.reload()
+    await page.locator('.term-input').tap()
+    await move(page, { height: 388 })
+    await fits(page, 388, 0, 'setup')
+    await page.waitForTimeout(1200)
+    await move(page, { offsetTop: 75 }, false)
+    await fits(page, 388, 75, 'setup, late slide')
+  })
+
+  test('the typing line hides from iOS for one frame as it takes the focus, by tap and by the keyboard button', async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen = window as unknown as { atFocus: number[] }
+      seen.atFocus = []
+      window.addEventListener('focusin', (event) => {
+        const field = event.target as HTMLElement
+        // After the app's own handler, still in the same moment.
+        if (field.matches('.term-input')) queueMicrotask(() => seen.atFocus.push(field.getBoundingClientRect().bottom))
+      })
+    })
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const atFocus = () => page.evaluate(() => (window as unknown as { atFocus: number[] }).atFocus)
+    await input.tap()
+    await expect.poll(async () => (await atFocus()).length).toBe(1)
+    await expect.poll(() => input.evaluate((field) => field.style.transform)).toBe('')
+    await input.blur()
+    await page.getByRole('button', { name: 'Keyboard' }).tap()
+    await expect.poll(async () => (await atFocus()).length).toBe(2)
+    expect((await atFocus()).every((bottom) => bottom < 0)).toBe(true)
+    // Typing works as before.
+    await run(page, 'pwd')
+    await expect(page.locator('.term-screen')).toContainText('pwd')
+  })
+})
+
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
   await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
   await page.setViewportSize(PHONE.viewport)

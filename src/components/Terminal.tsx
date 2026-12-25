@@ -8,6 +8,7 @@ import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
+import { keepPageStill } from '../hooks/useAppHeight'
 import { Icon } from './Icon'
 
 export function Row({ line }: { line: Line }) {
@@ -315,7 +316,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           value={session.input}
           onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
           onKeyDown={onKeyDown}
-          onFocus={() => setTyping(!!window.matchMedia?.('(pointer: coarse)').matches)}
+          onFocus={(event) => {
+            const touch = !!window.matchMedia?.('(pointer: coarse)').matches
+            if (touch) keepPageStill(event.currentTarget)
+            setTyping(touch)
+          }}
           onBlur={() => setTyping(false)}
           autoCapitalize="off"
           autoComplete="off"
