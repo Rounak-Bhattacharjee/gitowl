@@ -616,3 +616,86 @@ test.describe('sheets', () => {
     expect(await left(page)).toBe(0)
   })
 })
+
+test.describe('the goal tick', () => {
+  /** Counts the pops. Set before the app loads, so none is missed. */
+  const count = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { pops: { ms: number; shown: boolean }[] }
+    seen.pops = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      if (typeof options === 'object' && options.id === 'tick-pop') seen.pops.push({ ms: options.duration as number, shown: this.getBoundingClientRect().width > 0 || !!(this.parentElement as HTMLElement).offsetWidth })
+      return animate.call(this, frames, options)
+    }
+  })
+  const pops = (page: Page) => page.evaluate(() => (window as unknown as { pops: { ms: number; shown: boolean }[] }).pops)
+
+  test('on a phone it pops once, as the last goal closes the keyboard', async ({ page }) => {
+    await count(page)
+    // Says a finger is the pointer, as a phone does: only then does typing put the goals away.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+    })
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const goal = page.locator('.level-goals .goal-box')
+    await input.tap()
+    await expect(goal).toBeHidden()
+    expect(await pops(page)).toEqual([])
+    await run(page, LEVEL_1)
+    await expect(goal.locator('.icon')).toBeVisible()
+    await expect.poll(() => pops(page)).toEqual([{ ms: 260, shown: true }])
+    // Away and back again: the tick is simply there.
+    await input.tap()
+    await expect(goal).toBeHidden()
+    await input.blur()
+    await expect(goal).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await pops(page)).toHaveLength(1)
+  })
+
+  test('met in full screen, it waits until the goals are back', async ({ page }) => {
+    await count(page)
+    await seed(page)
+    await openLevel(page, 1)
+    const full = page.locator('.strip-button[aria-pressed]')
+    const goal = page.locator('.level-goals .goal-box')
+    await full.tap()
+    await run(page, LEVEL_1)
+    await expect(page.locator('.app.is-full')).toHaveCount(1)
+    await expect(goal).toBeHidden()
+    expect(await pops(page)).toEqual([])
+    for (let round = 0; round < 2; round++) {
+      await full.tap()
+      await expect(goal).toBeVisible()
+      await expect.poll(() => pops(page)).toEqual([{ ms: 260, shown: true }])
+      await full.tap()
+      await expect(goal).toBeHidden()
+    }
+  })
+
+  test('with reduced motion it is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await count(page)
+    await seed(page)
+    await openLevel(page, 1)
+    await run(page, LEVEL_1)
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    await expect(page.locator('.level-goals .is-met .goal-box .icon')).toBeVisible()
+    expect((await pops(page)).every(({ ms }) => ms === 0)).toBe(true)
+  })
+
+  test.describe('desktop', () => {
+    test.use({ viewport: { width: 1300, height: 800 }, isMobile: false, hasTouch: false })
+    test('it pops once, at once', async ({ page }) => {
+      await count(page)
+      await seed(page)
+      await openLevel(page, 1)
+      await run(page, LEVEL_1)
+      await expect(page.locator('.goal.is-met .goal-mark .icon')).toBeVisible()
+      expect(await pops(page)).toEqual([{ ms: 260, shown: true }])
+    })
+  })
+})

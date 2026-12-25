@@ -5,9 +5,9 @@ export const milliseconds = (time: string) => (parseFloat(time) || 0) * (time.tr
 export const pulled = (sheet: Element) => parseFloat(getComputedStyle(sheet).translate.split(' ')[1]) || 0
 
 /** The duration and easing tokens as animation options. The durations are 0 under reduced motion. */
-export function timing(duration: '--d-quick' | '--d-base') {
+export function timing(duration: '--d-quick' | '--d-base', easing: '--ease-out' | '--ease-pop' = '--ease-out') {
   const style = getComputedStyle(document.documentElement)
-  return { duration: milliseconds(style.getPropertyValue(duration)), easing: style.getPropertyValue('--ease-out').trim() || 'ease-out' }
+  return { duration: milliseconds(style.getPropertyValue(duration)), easing: style.getPropertyValue(easing).trim() || 'ease-out' }
 }
 
 /** Slides a sheet down and off the screen, from wherever the finger left it. */

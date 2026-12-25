@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTickPop } from '../hooks/useTickPop'
 import type { Level } from '../levels'
 import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
@@ -19,6 +20,7 @@ export function PhoneLevelHead({ level, title, stage, onNote }: HeadProps) {
   const { tasks, keeps } = splitGoals(stage)
   // One goal at a time: the next open one, with the keep rules beside it.
   const current = tasks.find((goal) => !goal.met)
+  const mark = useTickPop(!current)
   const done = tasks.filter((goal) => goal.met).length
   return (
     <>
@@ -34,7 +36,7 @@ export function PhoneLevelHead({ level, title, stage, onNote }: HeadProps) {
       <div className="level-task">
         <ul className="level-goals">
           <li className={current ? undefined : 'is-met'}>
-            <span className="goal-box" aria-hidden="true">{!current && <Icon name="tick" />}</span>
+            <span ref={mark} className="goal-box" aria-hidden="true">{!current && <Icon name="tick" />}</span>
             <span>{current ? current.text : text.allMet}</span>
           </li>
           {keeps.map((goal) => (
