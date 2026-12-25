@@ -699,3 +699,52 @@ test.describe('the goal tick', () => {
     })
   })
 })
+
+test.describe('cards and hints on desktop', () => {
+  test.use({ viewport: { width: 1300, height: 800 }, isMobile: false, hasTouch: false })
+  /** Every entry motion that starts on the card or hint itself, by name and length. */
+  const watch = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { entries: string[] }
+    seen.entries = []
+    addEventListener('animationstart', (event) => {
+      const box = event.target as HTMLElement
+      // The dark layer behind a card reports its fade on the card as well.
+      if (box.matches('.card, .tip') && !event.pseudoElement && event.animationName !== 'veil-in') seen.entries.push(`${event.animationName} ${getComputedStyle(box).animationDuration}`)
+    }, true)
+  })
+  const entries = (page: Page) => page.evaluate(() => (window as unknown as { entries: string[] }).entries)
+
+  test('notes and ask cards rise in, and a hint arrives once', async ({ page }) => {
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    // The note may have opened by itself first.
+    await page.evaluate(() => ((window as unknown as { entries: string[] }).entries.length = 0))
+    await page.getByRole('button', { name: 'Mia’s note' }).click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s'])
+    await page.locator('dialog[open] .card-close').click()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    await page.locator('.term-change').click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s', 'level-rise 0.26s'])
+    await page.locator('dialog[open] .card-close').click()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Hint/ }).click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s', 'level-rise 0.26s', 'arrive 0.26s'])
+    await page.getByRole('button', { name: 'Next hint' }).click()
+    await expect(page.getByText('Hint 2 of 3')).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await entries(page)).toHaveLength(3)
+  })
+
+  test('with reduced motion they are simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    await page.getByRole('button', { name: 'Mia’s note' }).click()
+    await page.locator('dialog[open] .card-close').click()
+    await page.getByRole('button', { name: /^Hint/ }).click()
+    await expect(page.locator('.tip')).toBeVisible()
+    expect((await entries(page)).filter((entry) => !entry.endsWith(' 0s'))).toEqual([])
+  })
+})

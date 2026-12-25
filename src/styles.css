@@ -147,6 +147,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* A learning point outside the terminal: in a note, the debrief or its own sheet. */
 .tip-badge { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: var(--badge); block-size: var(--badge); border-radius: var(--r-chip); background: var(--tip-solid); color: var(--on-tip); }
 .tip h3 { font: var(--type-ui); }
+/* Once, as the hint opens: moving between hints keeps the same box. */
+.tip { animation: arrive var(--d-base) var(--ease-out); }
 .tip-side { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-3); }
 .tip-side button { display: grid; place-items: center; block-size: var(--tab-h); min-inline-size: var(--tab-h); padding-inline: var(--s-3); border-radius: var(--r-chip); font: var(--type-label); }
 /* The way to the next hint sits under the text, as a solid button, and stays put while a long hint scrolls. */
@@ -306,7 +308,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 
 /* cards over the level: Mia's note, and level clear */
 .card { margin: auto; inline-size: min(var(--card-w), calc(100% - var(--s-6))); max-block-size: calc(100dvh - var(--s-6)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
-.card[open] { display: flex; flex-direction: column; }
+.card[open] { display: flex; flex-direction: column; animation: level-rise var(--d-base) var(--ease-out); }
+@keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
 .card::backdrop, .stage-clear::backdrop, .leaving-veil { background: var(--veil); }
 /* The dark layer fades in with the card and out after it. */
 .card::backdrop, .stage-clear::backdrop { animation: veil-in var(--d-quick) var(--ease-out); }
@@ -1497,8 +1500,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* The level list rises from the bar: a quiet list, so the colour stays with where you are. */
 .card.level-list { inline-size: min(calc(var(--card-min) * 1.5), calc(100% - var(--s-6))); margin-block-end: var(--footer-h); border-radius: var(--r-panel); }
 @media (min-width: 64.01rem) { .card.level-list { max-block-size: calc(100dvh - var(--footer-h) - var(--s-6)); } }
-.level-list[open] { animation: level-rise var(--d-base) var(--ease-out); }
-@keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
 .level-list .card-body { gap: var(--s-4); padding-inline: var(--s-4); }
 .level-list h2 { display: flex; align-items: center; min-block-size: var(--target-min); padding-inline-start: var(--s-2); font-size: var(--fs-h2-phone); }
 .level-list .card-close { inset-block-start: var(--s-5); }
