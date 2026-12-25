@@ -1906,7 +1906,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .level-foot .button { min-inline-size: 0; padding-inline: var(--s-3); white-space: nowrap; }
   .level-foot .check, .level-foot .correct, .level-foot .wrong { flex: 1 0 auto; }
   .level-foot p { flex-basis: 100%; font: var(--type-body); }
-  .level-foot.is-wrong { background: var(--no-tint); }
+  /* cut off at its edge while it grows into place (useFootGrow) */
+  .level-foot.is-wrong { overflow: clip; background: var(--no-tint); }
   .level-foot.is-correct { background: var(--ok-tint); }
 }
 /* narrow phones: thinner card margins keep the terminal's title strip on one row */

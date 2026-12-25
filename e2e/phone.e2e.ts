@@ -16,6 +16,9 @@ async function inView(page: Page, selector: string) {
   expect(hidden, `${selector} is cut off`).toBeLessThanOrEqual(0)
 }
 
+/** The "Not yet" bar has finished growing. */
+const footStill = (page: Page) => expect.poll(() => page.locator('.level-foot').evaluate((foot) => foot.getAnimations().length)).toBe(0)
+
 for (const [width, height] of [[320, 568], [375, 553]] as const) {
   for (const shell of ['gitbash', 'powershell'] as const) {
     test.describe(() => {
@@ -32,6 +35,8 @@ for (const [width, height] of [[320, 568], [375, 553]] as const) {
         await inView(page, '.prompt')
         // A failed check makes the foot taller.
         await page.getByRole('button', { name: 'Check it' }).click()
+        await expect(page.locator('.level-foot.is-wrong')).toBeVisible()
+        await footStill(page)
         await inView(page, '.level-foot .button')
         await inView(page, '.prompt')
       }
@@ -697,6 +702,64 @@ test.describe('the goal tick', () => {
       await expect(page.locator('.goal.is-met .goal-mark .icon')).toBeVisible()
       expect(await pops(page)).toEqual([{ ms: 260, shown: true }])
     })
+  })
+})
+
+test.describe('the "Not yet" bar', () => {
+  /** Notes every growth of the bar, and where the command line and the bar are as it starts. Set before the app loads. */
+  const watch = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { grown: { ms: number; line: number }[] }
+    seen.grown = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (typeof options === 'object' && options.id === 'foot-grow') {
+        // Under reduced motion it is already over: this is then the final place.
+        seen.grown.push({ ms: options.duration as number, line: document.querySelector('.prompt')!.getBoundingClientRect().bottom })
+      }
+      return animation
+    }
+  })
+  const grown = (page: Page) => page.evaluate(() => (window as unknown as { grown: { ms: number; line: number }[] }).grown)
+  const lineEnd = (page: Page) => page.locator('.prompt').evaluate((prompt) => prompt.getBoundingClientRect().bottom)
+  const check = (page: Page) => page.getByRole('button', { name: 'Check it' }).tap()
+  const back = (page: Page) => page.getByRole('button', { name: 'Back to terminal' })
+
+  // Level 2 has two rows of words that fold to one as the bar comes; level 6 has one row.
+  for (const id of [2, 6]) {
+    test(`grows from where the command line was, on each failed check, in level ${id}`, async ({ page }) => {
+      await watch(page)
+      await seed(page)
+      await openLevel(page, id)
+      const before = await lineEnd(page)
+      for (let round = 1; round <= 2; round++) {
+        await check(page)
+        await expect(back(page)).toBeFocused()
+        await footStill(page)
+        const all = await grown(page)
+        expect(all).toHaveLength(round)
+        expect(all[round - 1].ms).toBe(260)
+        expect(Math.abs(all[round - 1].line - before)).toBeLessThan(1)
+        // It did have somewhere to go, and nothing is cut off at the end.
+        expect(await lineEnd(page)).toBeLessThan(before - 1)
+        await inView(page, '.level-foot .wrong')
+        expect(await page.locator('.level-foot').evaluate((foot) => foot.scrollHeight - foot.clientHeight)).toBeLessThanOrEqual(0)
+        await back(page).tap()
+        await expect(page.getByRole('button', { name: 'Check it' })).toBeVisible()
+        expect(Math.abs((await lineEnd(page)) - before)).toBeLessThan(1)
+      }
+    })
+  }
+
+  test('with reduced motion it is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    await check(page)
+    await expect(back(page)).toBeFocused()
+    const all = await grown(page)
+    expect(all).toEqual([{ ms: 0, line: await lineEnd(page) }])
   })
 })
 

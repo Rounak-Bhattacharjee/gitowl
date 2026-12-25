@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useFootGrow } from '../hooks/useFootGrow'
 import { useTickPop } from '../hooks/useTickPop'
 import type { Level } from '../levels'
 import { splitGoals, type Stage } from '../stage'
@@ -80,9 +81,10 @@ type FootProps = {
 export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, hintOpen, onHint, onCheck, onKeepGoing, onReset, onContinue, onNext, after, last }: FootProps) {
   const text = strings.bar
   const next = useRef<HTMLButtonElement>(null)
-  // Keyboard players land on the way forward.
+  const { foot, mark } = useFootGrow(checked === 'open')
+  // Keyboard players land on the way forward. No scrolling to it: the bar may still be growing.
   useEffect(() => {
-    if (checked) next.current?.focus()
+    if (checked) next.current?.focus({ preventScroll: true })
   }, [checked, after])
 
   if (checked === 'clear')
@@ -104,7 +106,7 @@ export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, h
 
   if (checked === 'open')
     return (
-      <div className="setup-foot level-foot is-wrong">
+      <div ref={foot} className="setup-foot level-foot is-wrong">
         <p role="status">
           <b>{text.notYet}</b> {broken ? text.brokenKeep : openGoal && text.open(openGoal)}
         </p>
@@ -120,12 +122,12 @@ export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, h
     )
 
   return (
-    <div className={ready ? 'setup-foot level-foot is-ready' : 'setup-foot level-foot'}>
+    <div ref={foot} className={ready ? 'setup-foot level-foot is-ready' : 'setup-foot level-foot'}>
       <button key="hint" type="button" className={hintOpen ? 'button hint-button is-on' : 'button hint-button'} aria-expanded={hintOpen} onClick={onHint}>
         {text.hint} <span className="used">{text.used(hintsShown)}</span>
         <HintCoin hints={hintsShown} />
       </button>
-      <button key="check" type="button" className={ready ? 'button primary check' : 'button quiet check'} onClick={onCheck}>
+      <button key="check" type="button" className={ready ? 'button primary check' : 'button quiet check'} onClick={() => (mark(), onCheck())}>
         {text.check}
       </button>
     </div>
