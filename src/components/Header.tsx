@@ -28,7 +28,7 @@ export function Header({ id, xp, streak, theme, onTheme, logbookHref = `#/logboo
       <header className="home-bar level-bar">
         <a className="home-logo" href="#/" aria-label={strings.home.homeLabel}>
           {/* The bar is dark in both themes, as on the homepage. */}
-          <img src="/logo-dark.svg" alt="" width={374} height={128} decoding="sync" />
+          <img src="/logo-dark.webp" alt="" width={374} height={128} decoding="sync" />
         </a>
         <nav className="home-nav" aria-label={strings.home.nav}>
           <ul>

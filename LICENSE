@@ -32,7 +32,7 @@ The following are (c) 2026 Rounak-Bhattacharjee, all rights reserved. You may pl
 and share the game, but you may not copy, modify or redistribute these without
 written permission:
 
-- the logo files (public/logo-dark.svg, public/logo-light.svg, public/logomark.svg, public/logomark.webp)
+- the logo files (public/logo-dark.svg, public/logo-dark.webp, public/logo-light.svg, public/logomark.svg, public/logomark.webp, public/icon.png)
   and the owl and pixel artwork;
 - the written text of the game (src/strings.ts and the story, hints and notes in
   src/levels/);
