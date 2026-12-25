@@ -5,6 +5,7 @@ import type { Level } from '../levels'
 import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { CheckPop } from './CheckPop'
 import { HintCoin } from './HintCoin'
 
 type HeadProps = {
@@ -129,6 +130,7 @@ export function PhoneLevelFoot({ ready, checked, openGoal, broken, hintsShown, h
       </button>
       <button key="check" type="button" className={ready ? 'button primary check' : 'button quiet check'} onClick={() => (mark(), onCheck())}>
         {text.check}
+        <CheckPop ready={ready} />
       </button>
     </div>
   )

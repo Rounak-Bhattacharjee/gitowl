@@ -19,6 +19,30 @@ export function keepPageStill(field: HTMLElement) {
   requestAnimationFrame(() => field.style.removeProperty('transform'))
 }
 
+/** About how long a phone keyboard takes to slide away. */
+const SLIDE_MS = 300
+
+/** When the on-screen keyboard last started to close. */
+let closedAt = -Infinity
+
+/**
+ * Runs once the on-screen keyboard has slid away, or right now if it was not open. For small moments at the edge of the
+ * screen that nobody would see while the keyboard is still moving. Returns a way to call it off.
+ */
+export function afterKeyboard(run: () => void) {
+  let frame = 0
+  const look = () => {
+    const since = performance.now() - closedAt
+    const view = window.visualViewport
+    // An iPhone says the room is back only once the keyboard has gone. Android gives it back at the start, hence the wait.
+    const gone = since >= SLIDE_MS && (!view || view.height >= window.innerHeight - 1)
+    if (gone || since >= SETTLE_MS) run()
+    else frame = requestAnimationFrame(look)
+  }
+  look()
+  return () => cancelAnimationFrame(frame)
+}
+
 /** An iPhone keyboard covers the page without resizing it, so the level takes its height from what is still visible. */
 export function useAppHeight() {
   useEffect(() => {
@@ -80,6 +104,7 @@ export function useAppHeight() {
       typing = false
       clearInterval(slow)
       closingUntil = performance.now() + SETTLE_MS
+      if (window.matchMedia?.('(pointer: coarse)').matches) closedAt = performance.now()
       shown = ''
       root.style.removeProperty('--app-h')
       root.style.removeProperty('--app-top')

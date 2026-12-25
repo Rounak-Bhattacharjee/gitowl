@@ -719,6 +719,85 @@ test.describe('sheets', () => {
   })
 })
 
+test.describe('the last goal, met with an iPhone keyboard open', () => {
+  type View = EventTarget & { height: number }
+  const FULL = 740
+  const KEYBOARD = 352
+
+  test.beforeEach(({ page }) =>
+    page.addInitScript((height) => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+      const view = Object.assign(new EventTarget(), { width: 375, height, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+      Object.defineProperty(window, 'fakeView', { value: view })
+      const seen = Object.assign(window as unknown as { jumps: number }, { jumps: 0 })
+      document.addEventListener('animationstart', (event) => { if (event.animationName === 'check-jump') seen.jumps++ })
+    }, FULL),
+  )
+
+  const resize = (page: Page, height: number) =>
+    page.evaluate((to) => {
+      const view = (window as unknown as { fakeView: View }).fakeView
+      view.height = to
+      view.dispatchEvent(new Event('resize'))
+    }, height)
+  const jumps = (page: Page) => page.evaluate(() => (window as unknown as { jumps: number }).jumps)
+  /** How big the tick is drawn: 0 while it waits. */
+  const tick = (page: Page) => page.locator('.level-goals .goal-box .icon').first().evaluate((icon) => Number(getComputedStyle(icon).scale === 'none' ? 1 : getComputedStyle(icon).scale))
+
+  const solve = async (page: Page) => {
+    await seed(page)
+    await openLevel(page, 1)
+    await page.getByRole('textbox', { name: 'Command' }).tap()
+    await expect(page.locator('.words.is-typing')).toBeVisible()
+    await resize(page, FULL - KEYBOARD)
+    await run(page, LEVEL_1)
+    await expect(page.locator('.level-foot.is-ready')).toBeVisible()
+  }
+
+  test('the tick and Check it wait until the keyboard has gone, then move once', async ({ page }) => {
+    await solve(page)
+    // Still sliding: the box is there and empty, the button is still.
+    await page.waitForTimeout(450)
+    expect(await tick(page)).toBe(0)
+    expect(await jumps(page)).toBe(0)
+    await resize(page, FULL)
+    await expect.poll(() => jumps(page)).toBe(1)
+    await expect.poll(() => tick(page)).toBe(1)
+    await expect(page.locator('.check-sparks')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    // Away and back again: nothing plays twice.
+    await page.getByRole('textbox', { name: 'Command' }).tap()
+    await expect(page.locator('.level-foot')).toBeHidden()
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    await expect(page.locator('.level-foot')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(await jumps(page)).toBe(1)
+  })
+
+  test('they still come when the phone never says the keyboard has gone', async ({ page }) => {
+    await solve(page)
+    await expect.poll(() => jumps(page), { timeout: 3000 }).toBe(1)
+    await expect.poll(() => tick(page)).toBe(1)
+  })
+
+  test('Check it works straight away, without waiting', async ({ page }) => {
+    await solve(page)
+    await page.getByRole('button', { name: 'Check it' }).tap()
+    await expect(page.locator('.clear-card, .level-foot.is-correct').first()).toBeVisible()
+  })
+
+  test('with reduced motion nothing jumps, and the tick is there at the end', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await solve(page)
+    await resize(page, FULL)
+    await page.waitForTimeout(500)
+    expect(await tick(page)).toBe(1)
+    expect(await page.locator('.level-foot .check').evaluate((button) => button.getAnimations({ subtree: true }).filter((move) => Number(move.effect!.getComputedTiming().activeDuration) > 0).length)).toBe(0)
+  })
+})
+
 test.describe('the goal tick', () => {
   /** Counts the pops. Set before the app loads, so none is missed. */
   const count = (page: Page) => page.addInitScript(() => {

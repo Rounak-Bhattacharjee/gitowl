@@ -1963,6 +1963,22 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* Hint used: a coin hops up out of the button, spins and drops away. */
 @keyframes coin-drop { 0% { opacity: 0; translate: 0 0; rotate: y 0turn; } 25% { opacity: 1; translate: 0 calc(var(--s-5) * -1); } 100% { opacity: 0; translate: 0 var(--s-4); rotate: y 1turn; } }
 .hint-button { position: relative; }
+/* Phone and tablet: the last goal is met, so Check it jumps and sparks fly off its edges (CheckPop). */
+@keyframes check-jump { 35% { transform: translateY(calc(var(--s-2) * -1)) rotate(-1deg); } 65% { transform: translateY(var(--edge)) scale(1.02, .96); } }
+@keyframes check-spark { from { opacity: 1; transform: scale(.4); } 60% { opacity: 1; transform: translate(var(--x), var(--y)) scale(var(--size)); } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.2); } }
+.level-foot .check { position: relative; }
+.check:has(> .check-sparks) { animation: check-jump var(--d-move) var(--ease-out) var(--d-press); }
+.check-sparks { position: absolute; inset: 0; pointer-events: none; }
+.check-sparks i { --size: 1; position: absolute; inset-block-start: calc(var(--from-y) - var(--dot) / 2); inset-inline-start: calc(var(--from-x) - var(--dot) / 2); inline-size: var(--dot); block-size: var(--dot); background: var(--act); opacity: 0; animation: check-spark var(--d-move) var(--ease-out) var(--d-base); }
+.check-sparks i:nth-child(3n + 2) { background: var(--tip-solid); }
+.check-sparks i:nth-child(3n) { background: var(--art-2-ink); }
+/* Scattered on purpose: even rows looked like the handles of a selected box. */
+.check-sparks i:nth-child(1) { --from-x: 16%; --from-y: 0%; --x: calc(var(--s-3) * -1); --y: calc(var(--s-5) * -1); }
+.check-sparks i:nth-child(2) { --from-x: 38%; --from-y: 0%; --x: calc(var(--s-1) * -1); --y: calc(var(--s-3) * -1); --size: .6; }
+.check-sparks i:nth-child(3) { --from-x: 71%; --from-y: 0%; --x: var(--s-2); --y: calc(var(--s-6) * -1); }
+.check-sparks i:nth-child(4) { --from-x: 94%; --from-y: 0%; --x: var(--s-3); --y: calc(var(--s-4) * -1); --size: .7; }
+.check-sparks i:nth-child(5) { --from-x: 0%; --from-y: 35%; --x: calc(var(--s-4) * -1); --y: calc(var(--s-4) * -1); --size: .7; }
+.check-sparks i:nth-child(6) { --from-x: 57%; --from-y: 0%; --x: 0px; --y: calc(var(--s-4) * -1); --size: .8; }
 .hint-coin { position: absolute; inset-block-start: 0; inset-inline-start: 50%; margin-inline-start: calc(var(--s-3) * -1); pointer-events: none; opacity: 0; animation: coin-drop var(--d-move) var(--ease-out); }
 .app .bar .hint-button .hint-coin .icon { display: block; inline-size: var(--s-5); block-size: var(--s-5); }
 
