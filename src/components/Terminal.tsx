@@ -9,6 +9,7 @@ import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, typ
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
 import { keepPageStill } from '../hooks/useAppHeight'
+import { LineCaret } from './LineCaret'
 import { Icon } from './Icon'
 
 export function Row({ line }: { line: Line }) {
@@ -160,8 +161,10 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     if (!word.type) return
     forMessage.current = true
     input.current?.focus()
-    // The field may already hold focus, so the caret is placed here too.
-    requestAnimationFrame(() => input.current?.setSelectionRange(next.caret, next.caret))
+    // The field may already hold focus, so the caret is placed here too. Only if it is elsewhere: see keepPageStill.
+    requestAnimationFrame(() => {
+      if (input.current?.selectionStart !== next.caret) input.current?.setSelectionRange(next.caret, next.caret)
+    })
   }
 
   // Pressing these keeps the keyboard as it is.
@@ -305,7 +308,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           <b>{gloss.name}</b> {gloss.does}
         </p>
       )}
-      <div className="prompt" onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
+      <div className={typing ? 'prompt has-caret' : 'prompt'} onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
         <b aria-hidden="true">
           {phone ? symbol : <Row line={waiting} />}
         </b>
@@ -330,6 +333,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           // A long prompt leaves no room for it on a phone, where the words say what to do.
           placeholder={phone ? undefined : text.placeholder}
         />
+        {typing && <LineCaret field={input} />}
         {phone && session.input && (
           <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing || whole ? '' : dropWord(session.input)))}>
             <Icon name="x" />

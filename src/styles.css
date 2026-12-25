@@ -121,6 +121,12 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .prompt b { max-inline-size: 100%; font-weight: var(--fw-regular); white-space: pre-wrap; }
 .term-input { flex: 1 1 var(--caret-room); min-inline-size: var(--caret-room); min-block-size: var(--s-6); background: transparent; border: 0; color: var(--term-text); font: var(--type-code); font-variant-ligatures: none; caret-color: var(--t-path); }
 .term .term-input:focus { outline: none; }
+/* Touch screens: the game draws the cursor (LineCaret). A border, not a background, so forced colours keep it. */
+.prompt.has-caret { position: relative; }
+.has-caret .term-input { caret-color: transparent; }
+.line-caret { position: absolute; inset-block-start: 0; left: 0; block-size: calc(var(--fs-input) * var(--leading-term)); border-inline-start: var(--line-2) solid var(--t-path); pointer-events: none; }
+.line-caret[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .line-caret { animation: caret calc(var(--d-slow) * 2) steps(1) infinite; } }
 .tip { color-scheme: light; }
 :root[data-theme="dark"] .tip { color-scheme: dark; }
 /* Tablets wider than 40rem still zoom into inputs under 16px. */
