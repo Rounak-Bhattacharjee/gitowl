@@ -11,7 +11,8 @@ export const setComplete = (progress: Progress, set: SetId) => inSet(levels, set
 
 export const earnedSets = (progress: Progress) => SET_IDS.filter((set) => setComplete(progress, set))
 
-export const NAME_MAX = 12
+// Most first names are 5 to 7 letters (owner 2026-12-24: about 8 at most).
+export const NAME_MAX = 8
 
 /** A name for the image: letters and numbers of any language, spaces, hyphens, apostrophes and full stops. No emoji or symbols.
  *  It is only ever drawn as text, and lives in the open screen's memory alone. */
@@ -91,8 +92,20 @@ function cells(set: SetId, named: boolean): string[] {
   return grid.map((row) => row.join(''))
 }
 
+/** Built pins, by set and label: the same pin is drawn on every render of the shelf, and it never changes. */
+const built = new Map<string, PinArt>()
+
 /** The pixel enamel pin. With a label it carries the set's name in a band; without one (small sizes) the picture is centred. */
 export function pin(set: SetId, label?: string): PinArt {
+  const key = `${set}|${label ?? ''}`
+  const known = built.get(key)
+  if (known) return known
+  const art = buildPin(set, label)
+  built.set(key, art)
+  return art
+}
+
+function buildPin(set: SetId, label?: string): PinArt {
   const n = NUMBER[set]
   const inks: Record<string, string> = { '#': '--pin-ink', r: `--pin-${n}`, f: `--pin-${n}-lite`, o: `--pin-${n}-fill`, w: '--pin-shine' }
   const rows = cells(set, !!label)

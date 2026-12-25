@@ -13,6 +13,9 @@ h1, h2, h3 { line-height: var(--leading-tight); text-wrap: balance; }
 h3 { font-size: var(--fs-ui); font-weight: var(--fw-bold); }
 code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: none; }
 :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
+/* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens.
+   Only the focus rings go: the hint's lit row and the graph rings share the width token and stay. */
+:root[data-touch] :is(:focus-visible, :has(input:focus-visible)) { outline-width: 0; }
 .sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
@@ -509,9 +512,11 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 /* wide screens: the header slides away on the way down and returns on the way up; narrower ones wait for the phone pass */
 @media not all and (max-width: 64rem) {
   /* the gap above is padding, so the bar floats with it when it returns instead of sitting on the edge */
-  .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: var(--s-5); pointer-events: none; transition: translate var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); }
-  .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
-  .head-dock[data-away]:not(:has(:focus-visible)) { translate: 0 -100%; opacity: 0; }
+  .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: var(--s-5); pointer-events: none; }
+  /* The bar inside slides, not the sticky dock: iPhone places a sticky box itself while the page scrolls and drops any motion on it (owner's recording, 2026-12-24). */
+  .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; transition: transform var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); will-change: transform, opacity; }
+  /* Keyboard focus in the bar keeps it. On touch, Safari counts the focus the closed menu hands back to its button as keyboard focus, so there the bar goes regardless (owner's iPhone, 2026-12-24). */
+  .head-dock[data-away]:is(:not(:has(:focus-visible)), :root[data-touch] *) .home-bar { transform: translateY(calc(-100% - var(--s-5) - var(--s-2))); opacity: 0; }
   /* anchors and keyboard focus stop below the bar, never under it */
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5) * 2); }
 }
@@ -801,7 +806,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .stage-clear .card-close { grid-area: 1 / 1; position: relative; z-index: 1; align-self: start; justify-self: end; inset: auto; margin: var(--s-3) calc(var(--s-3) + var(--sticker)) 0 0; background: var(--ticket-band); color: var(--on-ticket-band); animation: slip-drop var(--d-move) var(--ease-pop) both; }
 .slip-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); padding-inline: var(--s-5) var(--s-8); border-block: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel) var(--r-panel) 0 0; background-color: var(--ticket-band); color: var(--on-ticket-band); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); text-align: start; }
 /* a quiet dotted field behind the win */
-.slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5); background-image: radial-gradient(var(--border-strong) var(--line), transparent 0); background-position: 50% 0; background-size: var(--s-4) var(--s-4); }
+.slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5) calc(var(--s-5) + var(--line-2)); }
 /* the same title as every other card over a level */
 .clear-title { font: var(--fw-regular) var(--fs-title)/var(--leading-tight) var(--font-pixel); }
 .clear-stars .stars { justify-content: center; align-items: flex-end; gap: var(--s-3); }
@@ -813,24 +818,25 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-paid { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-block-size: var(--btn-h); padding: var(--s-3) var(--s-5); border-radius: var(--r-ctl); background: var(--bar-bg); color: var(--bar-text); font: var(--type-ui); animation: slip-rise var(--d-base) var(--ease-out) var(--d-slow) both; }
 .clear-paid b { font: var(--type-stat); color: var(--tip-solid); font-variant-numeric: tabular-nums; }
 /* The tear line, with a punch hole cut out of each end: half from the part above, half from the part below.
-   The pseudo-elements draw the rim around each cut, just outside what the mask removes. */
-.slip-head { mask: radial-gradient(circle at 0 100%, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
-.clear-real { position: relative; padding: var(--s-5) var(--s-5) 0; text-align: start; mask: radial-gradient(circle at 0 0, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
-.slip-head::before, .slip-head::after, .clear-real::before, .clear-real::after { content: ""; position: absolute; inline-size: calc(var(--s-3) + var(--line-2)); block-size: calc(var(--s-3) + var(--line-2)); border: 0 solid var(--sticker-line); }
-.slip-head::before, .slip-head::after { inset-block-end: 0; }
-.clear-real::before, .clear-real::after { inset-block-start: 0; }
-.slip-head::before, .clear-real::before { inset-inline-start: calc(var(--line-2) * -1); border-inline-end-width: var(--line-2); }
-.slip-head::after, .clear-real::after { inset-inline-end: calc(var(--line-2) * -1); border-inline-start-width: var(--line-2); }
-.slip-head::before { border-block-start-width: var(--line-2); border-start-end-radius: 100%; }
-.slip-head::after { border-block-start-width: var(--line-2); border-start-start-radius: 100%; }
-.clear-real::before { border-block-end-width: var(--line-2); border-end-end-radius: 100%; }
-.clear-real::after { border-block-end-width: var(--line-2); border-end-start-radius: 100%; }
-.clear-tear { position: absolute; inset-block-start: 0; inset-inline: var(--s-5); border-block-start: var(--line-2) dashed var(--border-strong); }
+   ::before is the paper, holes cut by a mask; ::after draws the rim just outside each hole. Both sit behind the content,
+   so nothing that animates is inside a masked box: iPhone left masked boxes with moving parts blank under the shadow filter. */
+.slip > :is(.slip-head, .clear-real) { isolation: isolate; border-inline: 0; background: none; }
+.clear-real { position: relative; padding: var(--s-5) calc(var(--s-5) + var(--line-2)) 0; text-align: start; }
+.slip-head::before, .clear-real::before, .slip-head::after, .clear-real::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.slip-head::before, .clear-real::before { border-inline: var(--line-2) solid var(--sticker-line); background-color: var(--surface); }
+/* a quiet dotted field behind the win */
+.slip-head::before { background-image: radial-gradient(var(--border-strong) var(--line), transparent 0); background-position: 50% 0; background-size: var(--s-4) var(--s-4); mask: radial-gradient(circle at 0 100%, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.clear-real::before { mask: radial-gradient(circle at 0 0, transparent var(--s-3), black 0) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--s-3), black 0) right / 51% 100% no-repeat; }
+.slip-head::after, .clear-real::after { background-size: calc(var(--s-3) + var(--line-2) * 2) calc(var(--s-3) + var(--line-2) * 2); background-repeat: no-repeat; }
+.slip-head::after { background-image: radial-gradient(circle at 0 100%, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0), radial-gradient(circle at 100% 100%, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0); background-position: left bottom, right bottom; }
+.clear-real::after { background-image: radial-gradient(circle at 0 0, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0), radial-gradient(circle at 100% 0, transparent calc(var(--s-3) + var(--line-2)), var(--sticker-line) 0 calc(var(--s-3) + var(--line-2) * 2), transparent 0); background-position: left top, right top; }
+.clear-tear { position: absolute; inset-block-start: 0; inset-inline: calc(var(--s-5) + var(--line-2)); border-block-start: var(--line-2) dashed var(--border-strong); }
 .clear-real > :not(.clear-tear) { animation: slip-rise var(--d-base) var(--ease-out) calc(var(--d-slow) + var(--d-quick)) both; }
 .clear-real h3 { margin-block-end: var(--s-3); font: var(--type-card); }
 .clear-real p { font: var(--type-body); text-wrap: pretty; }
 .clear-real summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-block-size: var(--btn-h); margin-block-start: var(--s-4); border-block: var(--line) solid var(--border); font: var(--type-ui); cursor: pointer; list-style: none; }
 .clear-real summary::-webkit-details-marker { display: none; }
+.clear-real summary { scroll-margin-block-start: var(--s-4); }
 .clear-real summary .icon { transition: rotate var(--d-quick) var(--ease-out); }
 .clear-real details[open] summary .icon { rotate: 180deg; }
 .clear-real details > p { margin-block-start: var(--s-3); }
@@ -838,6 +844,9 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .clear-actions { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-5) var(--s-5) var(--s-3); border-block-end: var(--line-2) solid var(--sticker-line); border-radius: 0 0 var(--r-panel) var(--r-panel); }
 .clear-actions .button { font: var(--type-button); }
 .clear-actions .text-link { font: var(--type-ui); }
+/* Once a fold is open the card can outgrow the screen: the buttons stay at the bottom edge and the text scrolls under them.
+   The negative inset reaches past the dialog's padding, so no text shows below the buttons. */
+.stage-clear .slip:has(.clear-real details[open]) > .clear-actions { position: sticky; inset-block-end: calc(var(--s-4) * -1); z-index: 1; border-block-start: var(--line) solid var(--border); }
 .clear-last { font: var(--type-caption); color: var(--text-soft); }
 .burst { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .burst i { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: var(--s-2); block-size: var(--s-2); background: var(--tip-solid); animation: slip-burst calc(var(--d-slow) * 2) var(--ease-out) var(--d-base) both; }
@@ -850,8 +859,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @keyframes slip-burst { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 @media (max-width: 40rem) {
   .slip-band { padding-inline-start: var(--s-4); }
-  .slip-head { padding: var(--s-4); }
-  .clear-real { padding-inline: var(--s-4); }
+  .slip-head { padding: var(--s-4) calc(var(--s-4) + var(--line-2)); }
+  .clear-real { padding-inline: calc(var(--s-4) + var(--line-2)); }
   .clear-actions { padding-inline: var(--s-4); }
 }
 @media (prefers-reduced-motion: reduce) { .burst { display: none; } }
@@ -1234,6 +1243,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* A yes or no question: both answers the same width, however long their words. */
 .is-ask .lb-confirm { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--btn-min-w), 1fr)); }
 .is-ask .lb-confirm .sticker-btn { white-space: normal; }
+/* phones: one button per row, the safe choice on top, so no label breaks onto two lines (owner 2026-12-23) */
+@media (max-width: 40rem) { .is-ask .lb-confirm { grid-template-columns: minmax(0, 1fr); } }
 /* Privacy and terms (owner 2026-12-12): headed blocks split by borders, the heading beside its words on a wide screen. Reuses the Logbook page, head and safe card. */
 .pv-group { display: flex; align-items: center; gap: var(--s-3); justify-self: start; margin-block-start: var(--s-7); color: var(--text); font: var(--type-title); letter-spacing: var(--track-title); }
 .pv-group::before { content: ''; flex: none; inline-size: var(--s-5); block-size: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--art-1); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
@@ -1554,10 +1565,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .menu-button { display: grid; }
   .menu-button:active { background: var(--bar-hover); }
   .menu-button .icon { inline-size: var(--icon); block-size: var(--icon); }
-  .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: max(var(--s-4), env(safe-area-inset-top)); pointer-events: none; transition: translate var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); }
-  .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; }
-  .head-dock[data-away]:not(:has(:focus-visible)) { translate: 0 -100%; opacity: 0; }
-  .head-dock[data-top] { transition: none; }
+  .head-dock { position: sticky; inset-block-start: 0; z-index: 9; padding-block-start: max(var(--s-4), env(safe-area-inset-top)); pointer-events: none; }
+  .head-dock .home-bar { margin-block-start: 0; pointer-events: auto; transition: transform var(--d-move) var(--ease-move), opacity var(--d-move) var(--ease-move); will-change: transform, opacity; }
+  /* Keyboard focus in the bar keeps it. On touch, Safari counts the focus the closed menu hands back to its button as keyboard focus, so there the bar goes regardless (owner's iPhone, 2026-12-24). */
+  .head-dock[data-away]:is(:not(:has(:focus-visible)), :root[data-touch] *) .home-bar { transform: translateY(calc(-100% - max(var(--s-4), env(safe-area-inset-top)) - var(--s-2))); opacity: 0; }
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5)); }
 
   /* the page stops at its ends: no bounce showing a light strip past the dark footer (this also turns off pull to refresh) */
@@ -1577,6 +1588,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* sheets: a handle to drag, and a close button */
   .card { margin-block-end: 0; inline-size: 100%; max-inline-size: var(--card-w); max-block-size: 92dvh; border-radius: var(--r-card) var(--r-card) 0 0; border-block-end: 0; box-shadow: none; }
   .card:not(.stage-clear)[open] { animation: sheet-rise var(--d-base) var(--ease-out); }
+  /* iPhone can leave a scrolling body blank inside a sheet that is sliding up: its own layer makes it draw. */
+  .card:not(.stage-clear) > .card-body { transform: translateZ(0); }
   .card:not(.stage-clear) > .grab { display: block; flex: none; align-self: stretch; block-size: var(--s-5); margin-block-end: calc(var(--s-3) * -1); touch-action: none; }
   .grab::before, .picture-head .grab::before { content: ""; display: block; inline-size: var(--s-8); block-size: var(--s-1); margin: var(--s-2) auto 0; border-radius: var(--r-pill); background: var(--border-strong); }
   .level-list { margin-block-end: 0; }
@@ -1689,8 +1702,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @media (max-width: 64rem) {
   .app, .app.is-setup { position: fixed; inset-inline: 0; inset-block-start: var(--app-top, 0px); display: flex; flex-direction: column; block-size: var(--app-h, 100dvh); min-block-size: 0; padding: 0; background: var(--bg); overflow: hidden; }
   html:has(.app) { overflow: hidden; }
-  /* a hidden level stays alive behind the Logbook without holding the page still */
-  html:has([hidden] > .app) { overflow: visible; }
+  /* a hidden level stays alive behind the Logbook without holding the page still (App.tsx keeps it in .level-away, not [hidden]) */
+  html:has(:is([hidden], .level-away) > .app) { overflow: visible; }
 
   .phone-top { flex: none; }
   .phone-bar { display: flex; align-items: center; gap: var(--s-2); padding: max(var(--s-2), env(safe-area-inset-top)) var(--s-2) var(--s-2); background: var(--bar-bg); color: var(--bar-text); }
@@ -1783,6 +1796,10 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .term-latest { display: block; margin-inline-start: calc(var(--s-2) * -1); padding-inline-start: var(--s-2); border-inline-start: var(--line-2) solid var(--tip-solid); }
   .app:has(.words.is-typing) :is(.setup-head, .setup-task, .setup-foot) { display: none; }
   .app:has(.words.is-typing) .phone-setup .term { flex-basis: 0; }
+  /* typing in a level: the keyboard covers half an iPhone without shrinking the page, so the goals step aside and the terminal gives way, or its bottom rows are pushed off */
+  .app:not(.is-setup):has(.words.is-typing) .level-task { display: none; }
+  .app:not(.is-setup):has(.words.is-typing) .phone-setup .term { flex: 1 1 0; }
+  .app:not(.is-setup):has(.words.is-typing) .phone-setup .term-screen { min-block-size: var(--s-6); }
   .setup-skip { display: grid; place-items: center; min-block-size: var(--target-min); min-inline-size: var(--target-min); margin-inline-start: auto; color: inherit; font: var(--type-ui); }
 }
 /* setup on a short, wide screen: steps on one side, terminal on the other */
@@ -2125,6 +2142,8 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-confetti i:nth-child(3n) { background: var(--act); }
 .pin-confetti i:nth-child(3n+1) { inline-size: var(--s-3); background: var(--pin-2); }
 .lb-levels + .pin-shelf { margin-block-start: var(--s-8); }
+/* The shelf's padding is room for the confetti; on the Logbook, with no pin won yet, there is none, so the shelf sits like any section (owner 2026-12-24). */
+.lb-page .pin-shelf:not(:has(.pin-confetti)) { padding-block: 0; }
 @media (max-width: 64rem) {
   .pin-shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -2191,15 +2210,18 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .pin-stamp { display: grid; justify-content: center; animation: pin-stamp var(--d-move) var(--ease-pop) var(--d-base) both; }
 @keyframes pin-stamp { from { opacity: 0; scale: 2.2; rotate: -14deg; } }
 /* The set-finish ticket: more air than Level clear, and no second block under the tear. */
-.set-finish .slip-head { justify-items: center; gap: var(--s-4); padding: var(--s-5) var(--s-5) var(--s-6); overflow: hidden; }
+.set-finish .slip-head { justify-items: center; gap: var(--s-4); padding: var(--s-5) calc(var(--s-5) + var(--line-2)) var(--s-6); overflow: hidden; }
 .set-finish .slip { grid-template-columns: minmax(0, 1fr); }
 .set-finish .slip-head { grid-template-columns: minmax(0, 1fr); }
 .finish-hero { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; }
 .finish-hero > * { grid-area: 1 / 1; }
 .finish-hero .pin-stamp { position: relative; }
-.finish-rays { inline-size: min(var(--rays), 100%); aspect-ratio: 1; margin-block: calc((var(--rays) - var(--pin-w) * 1.2) / -2); border-radius: 50%; background: repeating-conic-gradient(var(--tip-line) 0 9deg, transparent 9deg 18deg); opacity: .5; mask: radial-gradient(closest-side, black 60%, transparent); animation: rays-in calc(var(--d-slow) * 2) var(--ease-out) both, rays-turn calc(var(--d-slow) * 5) var(--ease-out) calc(var(--d-slow) * 2) both; }
-@keyframes rays-turn { to { rotate: 40deg; } }
-@keyframes rays-in { from { opacity: 0; scale: .4; rotate: -60deg; } }
+/* The stripes turn, not the box, so the fade below holds still: the rays end above the title (owner 2026-12-24).
+   One element, nothing inside it: a masked box with moving parts went blank on iPhone (Fix 1). */
+@property --ray-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.finish-rays { inline-size: min(var(--rays), 100%); aspect-ratio: 1; margin-block: calc((var(--rays) - var(--pin-w) * 1.2) / -2); border-radius: 50%; background: repeating-conic-gradient(from var(--ray-turn), var(--tip-line) 0 9deg, transparent 9deg 18deg); opacity: .5; mask: radial-gradient(closest-side, black 60%, transparent), linear-gradient(black 50%, transparent calc(50% + var(--pin-w) * .6)); mask-composite: intersect; animation: rays-in calc(var(--d-slow) * 2) var(--ease-out) both, rays-turn calc(var(--d-slow) * 5) var(--ease-out) calc(var(--d-slow) * 2) both; }
+@keyframes rays-turn { to { --ray-turn: 40deg; } }
+@keyframes rays-in { from { opacity: 0; scale: .4; --ray-turn: -60deg; } }
 .finish-sparks { position: relative; inline-size: min(var(--rays), 100%); block-size: 100%; pointer-events: none; }
 .finish-sparks i { position: absolute; inline-size: var(--s-4); block-size: var(--s-4); background: var(--tip-solid); clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); animation: twinkle calc(var(--d-slow) * 2) steps(2) calc(var(--d-slow) + var(--at) * var(--d-base)) 2 both; }
 .finish-sparks i:nth-child(3n + 2) { background: var(--act); }
@@ -2218,13 +2240,18 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 /* Under 64rem the card is a sheet: the band sits below its handle. */
 @media (max-width: 64rem) { .post-band { margin-block-start: 0; } }
 /* The sheets' shared title row is one button tall; the band needs air round the cross. */
-@media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); } }
+/* The cross sits where it does on every sheet (owner 2026-12-24); the band keeps air under it and centres its title on the cross. */
+@media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); padding-block-end: var(--s-4); } }
 @media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); } }
 .post-step { display: grid; justify-items: center; gap: var(--s-4); padding-block-start: var(--s-2); text-align: center; }
 .post-title { margin-block-start: var(--s-2); }
 .card.post-card .post-step h2 { padding-inline: 0; }
 .post-card .card-close { inset-block-start: var(--s-3); background: var(--ticket-band); color: var(--on-ticket-band); }
-@media (max-width: 64rem) { .card.post-card:not(.stage-clear) > .card-close { inset-block-start: calc(var(--s-5) - var(--s-1)); } }
+/* "Show it off" opens with its yellow band: the grab handle sits on the band, so no white strip shows above it (owner 2026-12-24). */
+@media (max-width: 64rem) {
+  .card.post-card.is-post > .grab { border-start-start-radius: calc(var(--r-card) - var(--line-2)); border-start-end-radius: calc(var(--r-card) - var(--line-2)); background: var(--ticket-band); }
+  .card.post-card.is-post > .grab::before { background: color-mix(in srgb, var(--on-ticket-band) 40%, transparent); }
+}
 .post-actions { display: grid; justify-items: center; gap: var(--s-3); inline-size: 100%; }
 .post-actions .sticker-btn { inline-size: 100%; min-block-size: var(--goal-h); font: var(--type-button); }
 /* The name step: the pin, then letter slots, in the theme's own colours (owner 2026-12-19). */
@@ -2232,7 +2259,17 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-step.is-naming { position: relative; isolation: isolate; }
 .post-step.is-naming .pin-confetti { inset: 0 calc(var(--s-5) * -1); }
 @media (max-width: 40rem) { .post-step.is-naming .pin-confetti { inset-inline: calc(var(--s-4) * -1); } }
-.name-pin { display: grid; justify-items: center; padding-block-start: var(--s-5); }
+.name-pin { display: grid; grid-template-rows: 1fr; justify-items: center; padding-block-start: var(--s-5); }
+.name-pin > .pin-stand { min-block-size: 0; transform-origin: 50% 0; }
+/* On a touch screen the keyboard covers half the sheet: while the name is typed the pin steps aside, so the slots and both buttons fit above it. The confetti stays (owner 2026-12-24). */
+:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin { grid-template-rows: 0fr; padding-block-start: 0; overflow: clip; }
+:root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin > .pin-stand { opacity: 0; scale: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  /* It folds away as the keyboard rises: the pin fades and shrinks while its room closes. Coming back, the room opens first and the pin fades in after it, so it never sits over the title. */
+  .name-pin { transition: grid-template-rows var(--d-base) var(--ease-out), padding-block-start var(--d-base) var(--ease-out); }
+  .name-pin > .pin-stand { transition: opacity var(--d-base) var(--ease-out) var(--d-quick), scale var(--d-base) var(--ease-out) var(--d-quick); }
+  :root[data-touch] .post-step.is-naming:has(.arcade-input:focus) .name-pin > .pin-stand { transition-duration: var(--d-quick); transition-delay: 0s; }
+}
 .name-pin .pin { inline-size: calc(var(--pin-w-small) * 1.6); }
 .name-pin.is-pro .pin-spark { background: var(--pin-2); }
 @media (prefers-reduced-motion: no-preference) {
@@ -2260,12 +2297,6 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .arcade-input { position: absolute; inset: 0; inline-size: 100%; opacity: 0; font-size: var(--fs-input); cursor: text; }
 .post-privacy { color: var(--text-soft); font: var(--type-caption); }
 .post-image { inline-size: 100%; block-size: auto; aspect-ratio: 1; border: var(--line) solid var(--border); border-radius: var(--r-ctl); }
-.post-caption { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-1) var(--s-2) var(--s-1) 0; inline-size: 100%; border: var(--line) solid var(--text-soft); border-radius: var(--r-ctl); background: var(--surface); text-align: start; }
-.post-caption textarea { flex: 1; min-inline-size: 0; padding: var(--s-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); font: var(--fw-regular) var(--fs-input)/var(--leading) var(--font-body); resize: none; field-sizing: content; }
-.post-caption .icon-button { flex: none; }
-/* Typing in the caption rings the whole box, copy button and all, so it reads as one field. */
-.post-caption:has(textarea:focus) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--line-2); }
-.post-caption textarea:focus-visible { outline: none; }
 /* One column on the name card's width; the image keeps its own size, centred. */
 .post-step.is-post { animation: post-in var(--d-base) var(--ease-out) both; }
 @keyframes post-in { from { opacity: 0; } }
@@ -2273,10 +2304,10 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .post-side { display: grid; justify-items: center; gap: var(--s-4); inline-size: 100%; }
 /* The image fills the card, and gives way on a short screen so the buttons stay in view. */
 .post-step.is-post .post-image { inline-size: min(100%, max(var(--post-preview), calc(100dvh - var(--post-preview) - var(--s-7)))); }
-/* With a caption and two buttons under it, the image takes what height is left, so nothing scrolls. */
-.post-step.is-post:has(.post-caption) .post-image { inline-size: min(100%, max(var(--post-preview-min), calc(100dvh - var(--post-chrome)))); }
 @media (max-width: 40rem) {
   .post-step.is-post { gap: var(--s-4); padding-block: var(--s-4) var(--s-2); }
+  /* On a phone the image is what gets shared, so it takes the card's full width, like the buttons under it (owner 2026-12-24). */
+  .post-step.is-post .post-image { inline-size: 100%; }
 }
 .post-status:empty { display: none; }
 .post-status { color: var(--text-soft); font: var(--type-caption); }
@@ -2285,7 +2316,8 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .card-foot:has(.beginner-tip) { padding-block-end: var(--s-2); }
 
 /* Dead ends and first load: not found, crashed, loading, failed to load. */
-.state-page { min-block-size: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+/* clip: a heading waiting to land is drawn larger than the screen, which would let a phone pan sideways. */
+.state-page { min-block-size: 100dvh; display: flex; flex-direction: column; background: var(--bg); overflow-x: clip; }
 .state-main { flex: 1; display: grid; place-items: center; align-content: center; padding-block: var(--s-8); }
 .state-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); padding-block-end: var(--sticker); }
 .state-more { flex-basis: 100%; justify-content: center; }

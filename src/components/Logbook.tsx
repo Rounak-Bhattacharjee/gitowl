@@ -27,12 +27,15 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const heading = useRef<HTMLHeadingElement>(null)
   const resetButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const importButton = useRef<HTMLButtonElement>(null)
   const shown = inSet(levels, set)
   const [saving] = useState(() => canSave())
   // Each set opens on the level to play next.
   const nextIn = (list: readonly Level[]) => nextLevel(progress, list.map((level) => level.id))
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([nextIn(inSet(levels, 'rookie')), nextIn(inSet(levels, 'pro'))].filter((id) => id !== undefined)))
   const [asking, setAsking] = useState(false)
+  // A good file waiting for the player to say it may replace what is here.
+  const [pending, setPending] = useState<Progress>()
   const [message, setMessage] = useState('')
   const done = shown.filter((level) => record(progress, level.id).passed).length
   const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
@@ -76,15 +79,21 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const upload = async (file: File | undefined) => {
     if (!file) return
     const imported = file.size > 100_000 ? null : tryParse(await file.text().catch(() => ''))
-    if (!imported) {
-      setMessage(text.importBad)
-    } else {
-      // The theme and terminal on this browser stay as they are; the record comes from the file.
-      setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
-      setMessage(text.imported)
-      leaveLevel()
-    }
     if (fileInput.current) fileInput.current.value = ''
+    if (!imported) setMessage(text.importBad)
+    // Nothing played here yet: there is nothing to ask about.
+    else if (Object.values(progress.levels).some((level) => level.started || level.passed)) {
+      // The box hands focus back to whatever had it when it opened: the file picker does not always leave it here.
+      importButton.current?.focus()
+      setPending(imported)
+    } else replace(imported)
+  }
+
+  const replace = (imported: Progress) => {
+    // The theme and terminal on this browser stay as they are; the record comes from the file.
+    setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
+    setMessage(text.imported)
+    leaveLevel()
   }
 
   const reset = () => {
@@ -207,7 +216,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
         </div>
         <div className="lb-safe-actions">
           <button type="button" className="sticker-btn" onClick={download}>{text.export}</button>
-          <button type="button" className="sticker-btn" onClick={() => fileInput.current?.click()}>{text.import}</button>
+          <button type="button" className="sticker-btn" ref={importButton} onClick={() => fileInput.current?.click()}>{text.import}</button>
           <input ref={fileInput} hidden type="file" accept="application/json,.json" aria-label={text.importPrompt} onChange={(event) => void upload(event.target.files?.[0])} />
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
@@ -222,6 +231,16 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
             <div className="card-actions lb-confirm">
               <button type="button" className="sticker-btn is-primary" data-autofocus onClick={cancelReset}>{text.resetNo}</button>
               <button type="button" className="sticker-btn" onClick={reset}>{text.resetYes}</button>
+            </div>
+          </Dialog>
+        )}
+        {pending && (
+          <Dialog label={text.importTitle} closeLabel={text.resetNo} onClose={() => setPending(undefined)} className="card is-ask">
+            <h2>{text.importTitle}</h2>
+            <p>{text.importAsk}</p>
+            <div className="card-actions lb-confirm">
+              <button type="button" className="sticker-btn is-primary" data-autofocus onClick={() => setPending(undefined)}>{text.resetNo}</button>
+              <button type="button" className="sticker-btn" onClick={() => { replace(pending); setPending(undefined) }}>{text.importYes}</button>
             </div>
           </Dialog>
         )}

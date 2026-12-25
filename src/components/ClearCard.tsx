@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { starsFor } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
@@ -57,6 +57,14 @@ function useCountUp(total: number) {
 }
 
 /** Level clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
+/** Scrolls an opened fold's row to the top of the card, smoothly unless motion is reduced. */
+function showSteps(event: SyntheticEvent<HTMLDetailsElement>) {
+  const fold = event.currentTarget
+  if (!fold.open) return
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  fold.querySelector('summary')?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
+}
+
 export function ClearCard({ id, title, takeaway, debrief, point, steps, hints, earned, onClose, onReplay, onNext, onFinish, onLogbook }: Props) {
   const text = strings.result
   const stars = starsFor(hints)
@@ -81,7 +89,8 @@ export function ClearCard({ id, title, takeaway, debrief, point, steps, hints, e
           {point && <FoldedPoint {...point} />}
           <h3>{text.realSummary}</h3>
           <p>{takeaway}</p>
-          <details>
+          {/* Opened, the steps can reach under the pinned buttons: bring the row that was tapped up into view. */}
+          <details onToggle={showSteps}>
             <summary>
               {text.realSteps(steps.length)}
               <Icon name="down" />

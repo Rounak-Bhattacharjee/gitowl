@@ -106,6 +106,8 @@ test('the theme follows the system until a choice is saved, then keeps the choic
 })
 
 test('broken saved data starts fresh instead of crashing', async ({ page }) => {
+  // Sixty page loads: more than the usual time in Firefox.
+  test.slow()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   for (const bad of ['{not json', '[]', 'null', '{"version":2,"xp":5}', '{"version":1,"levels":{"1":"x","9":{"passed":true}},"theme":"blue","xp":"many"}']) {

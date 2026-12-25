@@ -35,3 +35,16 @@ describe('skip link', () => {
     expect(html.match(/class="skip"/g)).toHaveLength(2)
   })
 })
+
+describe('header logo', () => {
+  // A new page makes a new logo image: drawn in the same frame, it does not blink blank on iPhone.
+  it('is drawn at once on the site header and the level header', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <SiteHeader page="home" progress={{ xp: 0, streak: 0 }} theme="light" onTheme={() => {}} />
+        <Header id={1} xp={0} streak={0} theme="light" onTheme={() => {}} />
+      </>,
+    )
+    expect(html.match(/<img src="\/logo-dark.svg"[^>]*decoding="sync"/g)).toHaveLength(2)
+  })
+})

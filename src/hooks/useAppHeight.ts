@@ -1,14 +1,30 @@
 import { useEffect } from 'react'
 
+/** How long after the keyboard moves the screen keeps checking where the visible area ended up. */
+const SETTLE_MS = 1000
+
+/** Fields that bring up the on-screen keyboard. A button or a sheet taking the focus does not, so it starts no checking. */
+const TYPED = 'input:not([type=button], [type=checkbox], [type=radio], [type=submit], [type=reset], [type=range], [type=color], [type=file]), textarea, [contenteditable]:not([contenteditable=false])'
+
 /** An iPhone keyboard covers the page without resizing it, so the level takes its height from what is still visible. */
 export function useAppHeight() {
   useEffect(() => {
     const view = window.visualViewport
     if (!view) return
     const root = document.documentElement
+    let shown = ''
+    // Set when focus leaves the last text field: until iOS reports the keyboard gone, the screen already takes its full size.
+    let closingUntil = 0
     const fit = () => {
+      if (closingUntil) {
+        if (view.height < window.innerHeight - 1 && performance.now() < closingUntil) return
+        closingUntil = 0
+      }
       // Zoomed in, the visible height is the zoom's, not the keyboard's.
-      if (view.scale > 1.01) {
+      const next = view.scale > 1.01 ? '' : `${view.height}|${view.offsetTop}`
+      if (next === shown) return
+      shown = next
+      if (!next) {
         root.style.removeProperty('--app-h')
         root.style.removeProperty('--app-top')
       } else {
@@ -17,12 +33,62 @@ export function useAppHeight() {
         root.style.setProperty('--app-top', `${view.offsetTop}px`)
       }
     }
+    // iOS keeps sliding the visible area after its last resize or scroll event while the keyboard opens,
+    // which left the screen too high: cut off at the top and a gap above the keyboard. So keep checking for a moment.
+    let frame = 0
+    let until = 0
+    const settle = () => {
+      fit()
+      frame = performance.now() < until ? requestAnimationFrame(settle) : 0
+    }
+    const watch = () => {
+      until = performance.now() + SETTLE_MS
+      if (!frame) settle()
+    }
     fit()
-    view.addEventListener('resize', fit)
-    view.addEventListener('scroll', fit)
+    const events = ['resize', 'scroll'] as const
+    events.forEach((type) => view.addEventListener(type, watch))
+    // Focus moving into or out of a text field is when the keyboard comes and goes. Only those: checking every frame
+    // whenever a sheet opened and focused its button made each sheet stutter as it rose. Looked at a frame later, so a
+    // sheet that hands its first focus straight on (the name field to Create my post) starts nothing either.
+    let typing = false
+    let look = 0
+    // The keyboard is going. iOS says so only once it has slid away, so the sheet sat short, then jumped to full size.
+    // Take the full size now and let the keyboard slide away over it, as apps do.
+    const closing = () => {
+      typing = false
+      closingUntil = performance.now() + SETTLE_MS
+      shown = ''
+      root.style.removeProperty('--app-h')
+      root.style.removeProperty('--app-top')
+      watch()
+    }
+    const onFocus = () => {
+      cancelAnimationFrame(look)
+      look = requestAnimationFrame(() => {
+        const now = document.activeElement?.matches(TYPED) ?? false
+        if (now === typing) return
+        if (!now) return closing()
+        typing = true
+        closingUntil = 0
+        watch()
+      })
+    }
+    // Leaving a text field for anything but another one: full size at once, in the same moment, so a sheet that measures
+    // itself straight after (the post card growing out of the name card) measures the full size, not the keyboard's.
+    const onLeave = (event: FocusEvent) => {
+      const to = event.relatedTarget
+      if (typing && event.target instanceof Element && event.target.matches(TYPED) && !(to instanceof Element && to.matches(TYPED))) closing()
+      onFocus()
+    }
+    window.addEventListener('focusin', onFocus)
+    window.addEventListener('focusout', onLeave)
     return () => {
-      view.removeEventListener('resize', fit)
-      view.removeEventListener('scroll', fit)
+      events.forEach((type) => view.removeEventListener(type, watch))
+      window.removeEventListener('focusin', onFocus)
+      window.removeEventListener('focusout', onLeave)
+      cancelAnimationFrame(frame)
+      cancelAnimationFrame(look)
       root.style.removeProperty('--app-top')
       root.style.removeProperty('--app-h')
     }

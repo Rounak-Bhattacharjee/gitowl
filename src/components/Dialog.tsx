@@ -14,6 +14,10 @@ export function Dialog({ label, closeLabel, onClose, children, className = 'card
   useEffect(() => {
     if (dialog.current && !dialog.current.open) {
       opener.current = document.activeElement
+      // Named up front, so the dialog focuses it as it opens. Left to showModal, the first control took the focus for a
+      // moment first; on the share sheet that was the name field, which folded the pin and unfolded it again.
+      const named = dialog.current.querySelector<HTMLElement>('[data-autofocus]')
+      if (named) named.autofocus = true
       dialog.current.showModal()
       // showModal focuses the first control; a card can name its main action instead.
       dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus()

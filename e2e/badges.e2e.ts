@@ -41,15 +41,19 @@ test('the last Rookie level leads to the pin, the post and then Pro', async ({ p
   await expect(page.getByRole('dialog').getByText('Absolute beginner?')).toHaveCount(0)
 })
 
-test('a typed name is drawn on the image and never kept or sent', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('a typed name is drawn on the image and never kept or sent', async ({ page, context, browserName }) => {
+  // Only Chromium lets a test grant and read the clipboard.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const requests = watch(page)
   await start(page, done(...ROOKIE))
   await page.getByRole('button', { name: 'Share Rookie pin' }).click()
   const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
   await shot(page, 'name')
-  await dialog.getByRole('textbox', { name: 'Enter your name' }).fill(`${NAME} 🎉<img>`)
-  await expect(dialog.getByRole('textbox')).toHaveValue(`${NAME} img`)
+  // With a mouse or keyboard the field is ready to type into; a phone waits for a tap (phone.e2e).
+  await expect(dialog.getByRole('textbox', { name: 'Enter your name' })).toBeFocused()
+  // Emoji and markup go; what is left still fits the eight slots.
+  await dialog.getByRole('textbox', { name: 'Enter your name' }).fill('Asha 🎉<b>')
+  await expect(dialog.getByRole('textbox')).toHaveValue('Asha b')
   await dialog.getByRole('textbox').fill(NAME)
   await dialog.getByRole('button', { name: 'Create my post' }).click()
   await expect(dialog.getByRole('img', { name: `${NAME} ships with git. Learning git by fixing it` })).toBeVisible()
@@ -75,8 +79,7 @@ test('a typed name is drawn on the image and never kept or sent', async ({ page,
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
 })
 
-test('where the device can share, there is a caption and Share hands both over', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('where the device can share, Share hands over the image with its caption, and no caption box shows', async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(navigator, {
       canShare: () => true,
@@ -90,20 +93,11 @@ test('where the device can share, there is a caption and Share hands both over',
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Continue without a name' }).click()
   await expect(dialog.getByRole('button', { name: 'Download image' })).toBeVisible()
-
-  // Typing rings the box round the caption and its copy button, not the text field inside it.
-  await dialog.getByRole('textbox', { name: 'Caption' }).click()
-  await expect(dialog.locator('.post-caption')).toHaveCSS('outline-style', 'solid')
-  await expect(dialog.getByRole('textbox', { name: 'Caption' })).toHaveCSS('outline-style', 'none')
-  await shot(page, 'post-caption-focus')
-
-  await dialog.getByRole('button', { name: 'Copy caption' }).click()
-  await expect(dialog.getByRole('status')).toHaveText('Caption copied.')
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied.split(/\r?\n/)).toEqual([expect.stringContaining('I’m not an engineer'), expect.stringMatching(/^http:\/\/localhost:4173\/$/)])
+  // The caption is not shown to edit (owner 2026-12-24): it travels with the share.
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
 
   await dialog.getByRole('button', { name: 'Share', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer/)
+  await expect(page.locator('html')).toHaveAttribute('data-shared', /^gitowl-rookie-post\.png I’m not an engineer[\s\S]*http:\/\/localhost:4173\/$/)
 })
 
 test('the Logbook holds both pins, and the header none', async ({ page }) => {
@@ -159,7 +153,7 @@ test('Pro 1 points an absolute beginner to Rookie, until Rookie is done', async 
   await shot(page, 'beginner')
   await page.getByRole('link', { name: 'Start with Rookie' }).click()
   await expect(page).toHaveURL(/#\/level\/1$/)
-  expect((await saved(page)).currentLevel).toBe(1)
+  await expect.poll(async () => (await saved(page)).currentLevel).toBe(1)
 })
 
 test.describe('phone', () => {

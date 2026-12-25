@@ -7,6 +7,8 @@ export const PHONE = { viewport: { width: 375, height: 740 }, isMobile: true, ha
 export async function seed(page: Page, saved: object | string | null = { version: 1, setupDone: true, levels: {} }) {
   await page.goto('/')
   await page.evaluate(([key, value]) => (value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value)), [KEY, saved === null ? null : typeof saved === 'string' ? saved : JSON.stringify(saved)] as const)
+  // At once, so the page that was already running cannot write its own state back over the seed.
+  await page.reload()
 }
 
 export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
@@ -15,8 +17,16 @@ export const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStor
 export async function openLevel(page: Page, id: number) {
   await page.goto(`/#/level/${id}`)
   await page.reload()
-  const start = page.getByRole('dialog').getByRole('button', { name: 'Start' })
-  if (await start.isVisible().catch(() => false)) await start.click()
+  // The reload can return before the app has drawn, and the note only exists once it has.
+  await page.locator('.term-input').waitFor()
+  // The note is in the page from the first draw but opens a moment later: checking only for an open one could miss it,
+  // and then it opened over whatever the test tapped next.
+  const note = page.locator('dialog.level-note')
+  if (await note.count()) {
+    await expect(note).toHaveAttribute('open', '')
+    await note.getByRole('button', { name: 'Start' }).click()
+    await expect(note).toHaveCount(0)
+  }
   await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible()
 }
 
