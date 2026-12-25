@@ -516,6 +516,62 @@ test.describe('an iPhone keyboard over the terminal', () => {
     await run(page, 'pwd')
     await expect(page.locator('.term-screen')).toContainText('pwd')
   })
+
+  test('once the line is back, the cursor moves and returns, so iOS draws it where it is', async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen = Object.assign(window as unknown as { moves: { at: number; onScreen: boolean }[]; typed: number }, { moves: [], typed: 0 })
+      const move = HTMLInputElement.prototype.setSelectionRange
+      HTMLInputElement.prototype.setSelectionRange = function (...range) {
+        const { top, bottom } = this.getBoundingClientRect()
+        if (this.matches('.term-input')) seen.moves.push({ at: range[0] ?? 0, onScreen: top >= 0 && bottom <= window.innerHeight })
+        return move.apply(this, range)
+      }
+      window.addEventListener('input', () => seen.typed++, true)
+    })
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    type Seen = { moves: { at: number; onScreen: boolean }[]; typed: number }
+    const seen = () => page.evaluate(() => {
+      const { moves, typed } = window as unknown as Seen
+      return { moves, typed }
+    })
+    const clear = () => page.evaluate(() => { Object.assign(window, { moves: [], typed: 0 }) })
+    const caret = () => input.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd])
+
+    // An empty line: away and back twice, in the next frame and when the keyboard is up. Nothing is left behind.
+    await clear()
+    await input.tap()
+    await expect.poll(async () => (await seen()).moves.map(({ at }) => at)).toEqual([1, 0, 1, 0])
+    expect(await seen()).toMatchObject({ typed: 0 })
+    expect((await seen()).moves.every(({ onScreen }) => onScreen)).toBe(true)
+    await expect(input).toHaveValue('')
+
+    // With text on it, the cursor ends where the player put it.
+    await input.fill('git status')
+    await input.evaluate((field: HTMLInputElement) => { field.blur(); field.setSelectionRange(3, 3) })
+    await clear()
+    await page.getByRole('button', { name: 'Keyboard' }).tap()
+    await expect.poll(async () => (await seen()).moves.map(({ at }) => at)).toEqual([0, 3, 0, 3])
+    expect(await caret()).toEqual([3, 3])
+    await expect(input).toHaveValue('git status')
+    expect((await seen()).typed).toBe(0)
+  })
+
+  test('typing or selecting straight after the tap is left alone', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    await input.tap()
+    await page.keyboard.type('git log', { delay: 30 })
+    await page.waitForTimeout(500)
+    await expect(input).toHaveValue('git log')
+    expect(await input.evaluate((field: HTMLInputElement) => field.selectionStart)).toBe(7)
+    await input.blur()
+    await input.evaluate((field: HTMLInputElement) => { field.focus(); field.setSelectionRange(0, 3) })
+    await page.waitForTimeout(500)
+    expect(await input.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, 3])
+  })
 })
 
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {

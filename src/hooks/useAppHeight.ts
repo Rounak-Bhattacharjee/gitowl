@@ -14,12 +14,33 @@ const TYPED = 'input:not([type=button], [type=checkbox], [type=radio], [type=sub
  * level makes room for the keyboard itself, so the slide only cut off its top. For the frame in which iOS looks, the line
  * is out of sight above the screen, and iOS leaves the page where it is.
  */
-export function keepPageStill(field: HTMLElement) {
+export function keepPageStill(field: HTMLInputElement) {
+  const { value } = field
   field.style.transform = 'translateY(-200vh)'
-  requestAnimationFrame(() => field.style.removeProperty('transform'))
+  requestAnimationFrame(() => {
+    field.style.removeProperty('transform')
+    redrawCaret(field, value)
+    // Once more when the keyboard is up and the level has taken its new height.
+    setTimeout(() => redrawCaret(field, value), SLIDE_MS + 100)
+  })
 }
 
-/** About how long a phone keyboard takes to slide away. */
+/**
+ * iOS works out where to draw the cursor as the line takes the focus, which is while keepPageStill holds it off the
+ * screen, and looks again only when the cursor moves: it stayed invisible until a second tap. So move the cursor and put
+ * it straight back. Nothing is painted in between, and no typing event is sent. Not once the player has typed or selected.
+ */
+function redrawCaret(field: HTMLInputElement, value: string) {
+  const at = field.selectionStart
+  if (document.activeElement !== field || field.value !== value || at === null || at !== field.selectionEnd) return
+  // An empty line has nowhere to move the cursor to, so it holds a space for that moment.
+  if (!value) field.value = ' '
+  field.setSelectionRange(at ? 0 : 1, at ? 0 : 1)
+  if (!value) field.value = ''
+  field.setSelectionRange(at, at)
+}
+
+/** About how long a phone keyboard takes to slide in or away. */
 const SLIDE_MS = 300
 
 /** When the on-screen keyboard last started to close. */
