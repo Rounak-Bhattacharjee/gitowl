@@ -34,6 +34,8 @@ written permission:
 
 - the logo files (public/logo-dark.svg, public/logo-dark.webp, public/logo-light.svg, public/logomark.svg, public/logomark.webp, public/icon.png)
   and the owl and pixel artwork;
+- the README images in docs/readme/ (logos and game screenshots) and the link preview
+  image (public/og-image.png);
 - the written text of the game (src/strings.ts and the story, hints and notes in
   src/levels/);
 - the level designs, incident stories and the "Mia" and "Juniper Bakery" characters.
@@ -42,7 +44,7 @@ Images the game makes for you to share (your pin post) may be shared as they are
 
 3. THIRD-PARTY FONTS AND PACKAGES
 
-These keep their own licences. See THIRD-PARTY-NOTICES.txt and public/licenses/.
+These keep their own licences. See public/THIRD-PARTY-NOTICES.txt and public/licenses/.
 
 4. NAME
 
