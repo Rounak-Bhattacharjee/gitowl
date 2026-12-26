@@ -1,8 +1,5 @@
 /* All values come from tokens.css. The 40rem and 30rem breakpoints are literal because media queries cannot read variables. */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, select, input, summary { font: inherit; color: inherit; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 /* Taps fire at once: no double-tap zoom wait on anything pressable. */
 a, summary, label { touch-action: manipulation; }
@@ -16,7 +13,6 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens.
    Only the focus rings go: the hint's lit row and the graph rings share the width token and stay. */
 :root[data-touch] :is(:focus-visible, :has(input:focus-visible)) { outline-width: 0; }
-.sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
 .icon * { vector-effect: non-scaling-stroke; }
@@ -701,11 +697,6 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .lv[data-level="8"] { --art: var(--art-8); --art-ink: var(--art-8-ink); }
 .lv:active:not([aria-disabled]) { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
 .lv-art { position: relative; display: grid; place-items: center; padding-block: var(--s-5) var(--s-2); background: var(--art); border-block-end: var(--line-2) solid var(--sticker-line); }
-.pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
-.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
-.px-fill { fill: var(--art-ink); }
-.px-shine { fill: var(--px-shine); }
-.px-flame { fill: var(--fire); }
 .lv .pixel-icon, .pic-box .pixel-icon { transition: translate var(--d-quick) var(--ease-out); }
 .lv-num, .lv-tag { position: absolute; inset-block-start: var(--s-2); display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--tag-h); padding-inline: var(--s-2); border-radius: var(--r-pill); font: var(--type-label); line-height: 1; }
 .lv-num { inset-inline-start: var(--s-2); background: var(--bar-bg); color: var(--bar-text); font: var(--type-pixel); }
@@ -2382,63 +2373,9 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 }
 @keyframes state-land { from { opacity: 0; scale: 1.6; rotate: var(--logo-tilt); } }
 @keyframes state-line { from { opacity: 0; } }
-.boot { min-block-size: 100dvh; display: grid; place-items: center; }
-.boot > * { grid-area: 1 / 1; }
-.boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-in 0s var(--d-boot) both, boot-out 0s var(--d-stuck) forwards; }
-.boot-stuck { --state-at: var(--d-stuck); justify-self: stretch; align-self: stretch; animation: boot-in 0s var(--d-stuck) both; }
-/* One sticker that flips from the mark to four level pictures (owner 2026-12-26). Transform and opacity only, so it keeps moving while the app loads. */
-.boot-flip { --tile: var(--boot-tile); --pic: var(--boot-pic); --mark-w: var(--boot-mark); position: relative; isolation: isolate; inline-size: var(--tile); block-size: var(--tile); }
-.boot-card { position: absolute; inset: 0; }
-.boot-face { position: absolute; inset: 0; display: grid; place-items: center; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-card); background: var(--art, var(--surface)); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
-.boot-face:not(:first-child) { opacity: 0; }
-.boot-face img { inline-size: var(--mark-w); block-size: auto; }
-.boot-face .pixel-icon { inline-size: var(--pic); block-size: var(--pic); }
-.boot-face[data-level="1"] { --face: 1; --art: var(--art-1); --art-ink: var(--art-1-ink); }
-.boot-face[data-level="3"] { --face: 2; --art: var(--art-3); --art-ink: var(--art-3-ink); }
-.boot-face[data-level="7"] { --face: 3; --art: var(--art-7); --art-ink: var(--art-7-ink); }
-.boot-face[data-level="8"] { --face: 4; --art: var(--art-8); --art-ink: var(--art-8-ink); }
-.boot-flip > i { position: absolute; z-index: -1; inset-block-start: calc(50% - var(--strip-mark) / 2); inset-inline-start: calc(50% - var(--strip-mark) / 2); inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); opacity: 0; }
-.boot-flip > i:nth-of-type(3n + 2) { background: var(--tip-solid); }
-.boot-flip > i:nth-of-type(3n) { background: var(--art-2-ink); }
-.boot-flip > i:nth-of-type(1) { --a: 20deg; }
-.boot-flip > i:nth-of-type(2) { --a: 75deg; }
-.boot-flip > i:nth-of-type(3) { --a: 130deg; }
-.boot-flip > i:nth-of-type(4) { --a: 200deg; }
-.boot-flip > i:nth-of-type(5) { --a: 255deg; }
-.boot-flip > i:nth-of-type(6) { --a: 310deg; }
-/* Edge-on at both ends, which is when the face underneath changes. */
-@keyframes boot-flip {
-  0% { transform: perspective(var(--pin-view)) rotateY(-90deg); }
-  28% { transform: perspective(var(--pin-view)) rotateY(14deg); }
-  42% { transform: perspective(var(--pin-view)) rotateY(-5deg); }
-  54% { transform: perspective(var(--pin-view)) rotateY(0deg); }
-  80% { transform: perspective(var(--pin-view)) rotateY(0deg); animation-timing-function: var(--ease-turn); }
-  100% { transform: perspective(var(--pin-view)) rotateY(90deg); }
-}
-@keyframes boot-face { 0%, 19.99% { opacity: 1; } 20%, 100% { opacity: 0; } }
-@keyframes boot-spark {
-  0%, 12% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .5)) scale(.4); }
-  22% { opacity: 1; }
-  50% { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--tile) * .86)); }
-  66%, 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .92)) scale(.3); }
-}
 /* The page fades in over the loading screen, only when that screen was up (main.tsx). */
 .is-arriving { animation: veil-in var(--d-base) var(--ease-out); }
-.boot-pips { display: flex; gap: var(--s-2); }
-.boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
-@keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
-@keyframes boot-out { from, to { visibility: hidden; } }
-@keyframes boot-pip { 50% { opacity: var(--muted); } }
-@media (prefers-reduced-motion: no-preference) {
-  .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
-  .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
-  .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
-  .boot-card { animation: boot-flip var(--d-flip) var(--ease-out) var(--d-boot) infinite backwards; }
-  .boot-face { animation: boot-face calc(var(--d-flip) * 5) linear calc(var(--d-boot) + var(--d-flip) * (var(--face, 0) - 5)) infinite; }
-  .boot-flip > i { animation: boot-spark var(--d-flip) var(--ease-out) var(--d-boot) infinite; }
-}
 @media (max-width: 40rem) {
-  .boot-flip { --tile: var(--boot-tile-phone); --pic: var(--boot-pic-phone); --mark-w: var(--boot-mark-phone); }
   .state-main { padding-block: var(--s-6); }
   .state-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
   .state-more { flex-basis: auto; }

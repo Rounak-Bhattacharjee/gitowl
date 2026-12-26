@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { KEY, LEVEL_1, openLevel, run, seed } from './helpers'
 
-/** The headers from public/_headers, the file Cloudflare Pages will serve. `vite preview` ignores that file, so the test adds them to every page itself. */
+/** The headers from dist/_headers, the file Cloudflare Pages will serve: public/_headers plus the fingerprints the build adds. `vite preview` ignores that file, so the test adds them to every page itself. */
 function siteHeaders(): Record<string, string> {
-  const block = readFileSync('public/_headers', 'utf8').split(/\n(?=\S)/).find((part) => part.startsWith('/*')) ?? ''
+  const block = readFileSync('dist/_headers', 'utf8').split(/\n(?=\S)/).find((part) => part.startsWith('/*')) ?? ''
   return Object.fromEntries(
     block.split('\n').slice(1).filter((line) => /^\s+[A-Za-z-]+:/.test(line)).map((line) => [line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()]),
   )
@@ -53,6 +53,25 @@ test('the whole game runs under the real headers with no outside request, violat
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([])
   expect(await page.evaluate(() => navigator.serviceWorker?.controller ?? null)).toBeNull()
 })
+
+for (const [path, heading] of [['/', 'Learn git by fixing it.'], ['/404.html', 'Wrong folder.']])
+  test(`the loading screen and its code pass the real headers on ${path}`, async ({ page }) => {
+    const seen = await watch(page)
+    let open = () => {}
+    const gate = new Promise<void>((done) => { open = done })
+    await page.route('**/assets/*.css', async (route) => {
+      await gate
+      await route.continue()
+    })
+    await page.goto(path, { waitUntil: 'commit' })
+    // Styled by the page alone: the game's own styles are still on their way.
+    await expect(page.locator('.boot-card')).toHaveCSS('position', 'absolute')
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeTruthy()
+    open()
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+    expect(seen.violations).toEqual([])
+    expect(seen.outside).toEqual([])
+  })
 
 test('the CSP really blocks an inline script and a remote script', async ({ page }) => {
   await watch(page)

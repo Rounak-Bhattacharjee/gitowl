@@ -71,7 +71,7 @@ test.describe('the loading sticker', () => {
         expect(Math.abs(box.x + box.width / 2 - room / 2)).toBeLessThanOrEqual(1)
         expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThanOrEqual(height * 0.02)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-        // Reduced motion: a still sticker with the mark on it.
+        // Reduced motion: a still sticker with the first picture on it.
         expect(await sticker.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
         expect(await sticker.evaluate((el) => [...el.querySelectorAll('.boot-face')].map((face) => getComputedStyle(face).opacity))).toEqual(['1', '0', '0', '0', '0'])
         expect(await sticker.locator('img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0)
@@ -80,7 +80,7 @@ test.describe('the loading sticker', () => {
     }
   }
 
-  test('starts on the mark, then shows one picture at a time, moving only transform and opacity', async ({ page }) => {
+  test('starts on a picture that is already in the page, then shows one at a time, moving only transform and opacity', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await expect(page.locator('.boot-flip')).toBeVisible()
@@ -88,15 +88,56 @@ test.describe('the loading sticker', () => {
       const moves = el.getAnimations({ subtree: true })
       const props = new Set(moves.flatMap((move) => (move.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))
       const faces = [...el.querySelectorAll('.boot-face')]
-      // Middle of each turn, after the 400 ms wait.
+      // Middle of each turn.
       const shown = [0, 1, 2, 3, 4, 5].map((turn) => {
-        for (const move of moves) { move.pause(); move.currentTime = 400 + 800 * turn + 400 }
+        for (const move of moves) { move.pause(); move.currentTime = 800 * turn + 400 }
         return faces.flatMap((face, i) => (getComputedStyle(face).opacity === '1' ? [i] : []))
       })
       return { shown, props: [...props].filter((name) => !['offset', 'computedOffset', 'easing', 'composite'].includes(name)).sort() }
     })
     expect(seen.shown).toEqual([[0], [1], [2], [3], [4], [0]])
     expect(seen.props).toEqual(['opacity', 'transform'])
+  })
+})
+
+test.describe('while the game’s styles are still on their way', () => {
+  for (const theme of ['light', 'dark'] as const)
+    test(`the sticker shows, in ${theme}, and the game waits for them`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme })
+      await page.setViewportSize({ width: 320, height: 568 })
+      let open = () => {}
+      const gate = new Promise<void>((done) => { open = done })
+      await page.route('**/assets/*.css', async (route) => {
+        await gate
+        await route.continue()
+      })
+      await page.goto('/', { waitUntil: 'commit' })
+      const sticker = page.locator('.boot-flip')
+      await expect(sticker).toBeVisible()
+      const box = (await sticker.boundingBox())!
+      expect(box.width).toBe(112)
+      expect(Math.abs(box.x + box.width / 2 - (await page.evaluate(() => document.getElementById('root')!.getBoundingClientRect().width)) / 2)).toBeLessThanOrEqual(1)
+      await expect(page.locator('body')).toHaveCSS('background-color', theme === 'dark' ? 'rgb(15, 13, 12)' : 'rgb(251, 246, 240)')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      // Long enough for the game's code to have arrived: it must not draw a page without styles.
+      await page.waitForTimeout(800)
+      await expect(sticker).toBeVisible()
+      await expect(page.locator('h1')).toHaveCount(0)
+      open()
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--s-6').trim())).toBe('32px')
+    })
+
+  test('and never come, it still offers a readable reload', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.route('**/assets/*.css', (route) => route.abort())
+    await page.goto('/')
+    await expect(page.locator('.boot-flip')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Reload the page' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.boot-flip')).toBeHidden()
+    await expect(page.locator('.boot-stuck')).toHaveCSS('text-align', 'center')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    if (shot('boot-plain')) await page.screenshot(shot('boot-plain'))
   })
 })
 
