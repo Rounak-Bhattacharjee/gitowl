@@ -1,6 +1,6 @@
 import { levels } from './levels'
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, passedCount, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
 
 describe('reading saved progress', () => {
   it('removes a broken saved item once the game starts fresh from it', () => {
@@ -157,7 +157,6 @@ describe('playing levels', () => {
     expect(nextLevel(progress, [1, 2, 3])).toBe(1)
     progress = passLevel(passLevel(progress, 1, 0), 3, 0)
     expect(nextLevel(progress, [1, 2, 3])).toBe(2)
-    expect(passedCount(progress)).toBe(2)
     progress = passLevel(progress, 2, 0)
     expect(nextLevel(progress, [1, 2, 3])).toBeUndefined()
   })

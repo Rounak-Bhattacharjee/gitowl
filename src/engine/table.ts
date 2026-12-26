@@ -12,7 +12,6 @@ let columns = DEFAULT_COLUMNS
 export const setColumns = (count: number | undefined) => {
   columns = count && count > 0 ? Math.floor(count) : DEFAULT_COLUMNS
 }
-export const getColumns = () => columns
 
 const cut = (text: string, width: number) => (text.length <= width ? text : `${text.slice(0, Math.max(width - 1, 0))}…`)
 

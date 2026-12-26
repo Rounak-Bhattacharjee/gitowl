@@ -47,7 +47,6 @@ export function LineCaret({ field }: { field: RefObject<HTMLInputElement | null>
       sized?.disconnect()
     }
     // place only reads refs, so the first one stays good.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [field])
 
   return <span ref={mark} className="line-caret" aria-hidden="true" />

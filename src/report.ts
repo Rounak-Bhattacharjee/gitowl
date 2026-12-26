@@ -40,7 +40,8 @@ export function deviceText(userAgent: string, shell: string, width: number, heig
   return [shell, browser, system, `${width}x${height}`].filter(Boolean).join(', ')
 }
 
-export function buildReport(progress: Progress, { note, pushed, device }: Answers = {}): string {
+/** `stalled` is the stuck level the feedback card names (null for none), so the report says the same; left out, it is worked out over every level. */
+export function buildReport(progress: Progress, { note, pushed, device }: Answers = {}, stalled: Level | null = stalledAt(progress) ?? null): string {
   // Pro's rows join once it has been opened, so a Rookie tester's report reads as before.
   const proPlayed = inSet(levels, 'pro').some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const rows = (proPlayed ? levels : inSet(levels, 'rookie')).map((level) => {
@@ -57,7 +58,6 @@ export function buildReport(progress: Progress, { note, pushed, device }: Answer
   })
   const t = text.testers
   // Their words come before the numbers: they are what the reader acts on.
-  const stalled = stalledAt(progress)
   const typed = note?.replace(/\s+/g, ' ').trim()
   const said = [
     typed && `${t.said.note}: ${typed}`,

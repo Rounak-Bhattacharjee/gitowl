@@ -39,6 +39,8 @@ export type Stage = {
   checked?: 'clear' | 'open'
   /** Differs for every fresh start, so the picture forgets folders opened or closed by hand. */
   start: number
+  /** Commands in the history before this run began: Reset keeps the history, so the arrow keys still reach them. */
+  historyAt?: number
 }
 
 let starts = 0
@@ -142,8 +144,11 @@ export const hintsSpent = (stage: Stage) => stage.clearedHints ?? stage.hintsSho
 /** A fresh start for the same level. Hints already shown and typed history stay. */
 export function reset(stage: Stage): Stage {
   const fresh = createStage(stage.level, stage.session.shell.shell, stage.setupDone, stage.host)
-  return { ...fresh, hintsShown: stage.hintsShown, session: { ...fresh.session, history: stage.session.history } }
+  return { ...fresh, hintsShown: stage.hintsShown, session: { ...fresh.session, history: stage.session.history }, historyAt: stage.session.history.length }
 }
+
+/** Something was typed since this run began, so starting again would lose it. */
+export const typedThisRun = (stage: Stage) => stage.session.history.length > (stage.historyAt ?? 0)
 
 /** Goals the player works towards, and "keep" rules that start met and must stay met. */
 export function splitGoals(stage: Stage) {

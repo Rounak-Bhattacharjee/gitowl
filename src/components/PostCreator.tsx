@@ -2,27 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cleanName, NAME_MAX } from '../badges'
 import type { SetId } from '../levels'
 import { drawPost, loadArt, toBlob } from '../postImage'
+import { saveFile } from '../saveFile'
 import { milliseconds } from '../sheetMotion'
 import { strings } from '../strings'
 import { Confetti } from './Confetti'
 import { Dialog } from './Dialog'
 import { PinStand } from './PinStand'
 
-const FREE_FILE_AFTER_MS = 10_000
-
 // Behind the name step: round the pin and down the sides, clear of the words, slots and buttons.
 const NAME_CONFETTI = [[6, 9], [17, 2], [27, 18], [11, 28], [31, 4], [68, 3], [77, 15], [88, 7], [93, 27], [70, 27], [5, 43], [93, 45], [3, 95], [11, 99], [88, 98], [95, 93]]
-
-function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), FREE_FILE_AFTER_MS)
-}
 
 // One letter to a slot suits these scripts. Others join letters, stack marks or run right to left, so they show as one word.
 const SLOTTED = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N} \-'’.]*$/u
@@ -228,7 +216,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
             <div className="post-actions">
               {/* Without a share sheet (some desktop browsers) there is only the image to save. */}
               {canShare && (
-                <button type="button" className="sticker-btn is-primary is-big" onClick={share}>
+                <button type="button" className="sticker-btn is-primary is-big" onClick={share} aria-disabled={!made}>
                   {text.share}
                 </button>
               )}

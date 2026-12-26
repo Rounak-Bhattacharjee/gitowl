@@ -535,14 +535,14 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   html:has(.head-dock) { scroll-padding-block-start: calc(var(--header-h) + var(--s-5) * 2); }
 }
 /* the logo, whatever its artwork becomes, wobbles and settles a little bigger and tilted */
-.home-logo img, .logo-link img { transition: scale var(--d-base) var(--ease-pop); }
+.home-logo img { transition: scale var(--d-base) var(--ease-pop); }
 @keyframes wobble { 30% { rotate: calc(var(--logo-tilt) * 2); } 60% { rotate: calc(var(--logo-tilt) * -1); } }
 @media (prefers-reduced-motion: no-preference) {
-  .home-logo:focus-visible img, .logo-link:focus-visible img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
-  .home-logo:active img, .logo-link:active img { scale: 1; }
+  .home-logo:focus-visible img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
+  .home-logo:active img { scale: 1; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .home-logo:hover:not(:active) img, .logo-link:hover:not(:active) img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
+  .home-logo:hover:not(:active) img { scale: var(--logo-pop); rotate: var(--logo-tilt); animation: wobble var(--d-move) var(--ease-move); }
 }
 .bar-icon { display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border-radius: var(--r-chip); color: var(--bar-text); }
 .bar-icon .icon { inline-size: var(--icon); block-size: var(--icon); }
@@ -889,9 +889,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .strip-run[aria-hidden], .strip-pause { display: none; }
 }
 
-/* the level screen's logo link home */
-.logo-link { flex: none; display: flex; align-items: center; min-block-size: var(--target-min); border-radius: var(--r-chip); }
-
 /* hover only where a mouse can hover; locked cards never lift */
 @media (hover: hover) and (pointer: fine) {
   .bar-icon:hover { background: var(--bar-hover); }
@@ -941,7 +938,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
     .how-caption { text-align: center; }
 
     .home-real { grid-template-columns: minmax(0, 1fr); }
-    .real-copy, .lb-copy-after { justify-items: center; text-align: center; }
+    .real-copy { justify-items: center; text-align: center; }
     .lb-page .lb-safe { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
     .lb-page .lb-safe .lb-safe-copy { justify-items: center; }
     .lb-page .lb-safe-actions { justify-content: center; }
@@ -953,7 +950,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 
 /* phone */
 @media (max-width: 40rem) {
-  .logo-link { display: none; }
   .home-wrap { padding-inline: var(--s-4); }
   .home-bar { gap: var(--s-2); margin-block-start: var(--s-4); padding: var(--s-2) var(--s-3); }
   .home-subnav { flex-basis: calc(100% + var(--s-3) * 2); margin-inline: calc(var(--s-3) * -1); padding-inline: var(--s-1); }
@@ -1542,7 +1538,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 }
 
 /* ============ phone and tablet (owner 2026-12-11; DESIGN.md 14). Desktop is untouched. ============ */
-.picture, .term-keys { display: contents; }
+.picture { display: contents; }
 .picture-head, .menu-button, .grab, .goal-picture, .tip-picture { display: none; }
 .frame-plain { display: contents; }
 
@@ -1618,7 +1614,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 /* phone and tablet type (owner 2026-12-11): titles one size, reading text one size */
 @media (max-width: 64rem) {
   .ticket-title { font-size: var(--fs-h3); }
-  .ticket-report, .card-text span, .sets-head, .set-body { font-size: var(--fs-body); }
+  .ticket-report, .card-text span { font-size: var(--fs-body); }
   .how-hint code { font-size: var(--fs-label); }
 
   /* close sits by the thumb on sheets you pick from; a yes or no sheet needs only its two buttons */
@@ -2145,7 +2141,6 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 /* Set pins, the finish screen and the post creator. */
 .pin { inline-size: var(--pin-w); block-size: auto; flex: none; }
 .pin.is-small { inline-size: var(--pin-w-small); }
-.pin-name { font-family: var(--font-pixel); }
 /* The pin shelf: open on the page like the other sections, no box and no line (owner 2026-12-18). */
 .pin-shelf { position: relative; isolation: isolate; margin-block-start: var(--section-gap-phone); padding-block: var(--s-8); }
 .pin-shelf header { display: grid; justify-items: center; gap: var(--s-2); text-align: center; }
@@ -2282,7 +2277,6 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 @media (max-width: 64rem) { .card.post-card h2.post-band { min-block-size: calc(var(--target-min) + var(--s-4)); padding-block-end: var(--s-4); } }
 @media (max-width: 40rem) { .post-band { margin-inline: calc(var(--s-4) * -1); } }
 .post-step { display: grid; justify-items: center; gap: var(--s-4); padding-block-start: var(--s-2); text-align: center; }
-.post-title { margin-block-start: var(--s-2); }
 .card.post-card .post-step h2 { padding-inline: 0; }
 .post-card .card-close { inset-block-start: var(--s-3); background: var(--ticket-band); color: var(--on-ticket-band); }
 /* "Show it off" opens with its yellow band: the grab handle sits on the band, so no white strip shows above it (owner 2026-12-24). */

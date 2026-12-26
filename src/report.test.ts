@@ -69,4 +69,10 @@ describe('tester report', () => {
     const progress = passLevel(startLevel({ ...fresh(), shell: 'zsh' }, 1, 1, t0), 1, 0, t0 + 60_000)
     expect(buildReport(progress)).not.toMatch(/git |zsh|powershell|\/|~|\$/i)
   })
+
+  it('names the stuck level the feedback card names', () => {
+    const progress = failCheck(startLevel(fresh(), 3, 2, t0), 3)
+    expect(buildReport(progress, {}, null)).not.toContain('Stalled at')
+    expect(buildReport(progress)).toContain('Stalled at: 3.')
+  })
 })

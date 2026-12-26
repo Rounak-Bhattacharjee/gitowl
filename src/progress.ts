@@ -6,7 +6,7 @@ import { levels as allLevels } from './levels'
 export const STORAGE_KEY = 'gitowl.progress'
 const VERSION = 1
 /** An export is well under 5 KB; a much bigger file is not ours. */
-const MAX_FILE = 100_000
+export const MAX_FILE = 100_000
 const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
 const HOST_IDS: readonly HostId[] = ['github', 'gitlab']
 /** What every level can pay at 100 XP each (see xpFor), and 100 years of days. A bigger number in a file is made up. */
@@ -258,8 +258,6 @@ export function passLevel(progress: Progress, id: number, hints: number, now = D
   const next = update(progress, id, (prev) => ({ ...prev, started: true, passed: true, goalsMet: prev.goalsTotal, stars, startedAt: prev.startedAt ?? now, passedAt: prev.passedAt ?? now }))
   return markActive({ ...next, xp: next.xp + xpFor(stars) - xpFor(old.stars) })
 }
-
-export const passedCount = (progress: Progress) => Object.values(progress.levels).filter((level) => level.passed).length
 
 /** The first playable level not yet passed, or undefined when all are passed. */
 export const nextLevel = (progress: Progress, playable: readonly number[]) => playable.find((id) => !record(progress, id).passed)
