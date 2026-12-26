@@ -68,11 +68,12 @@ describe('homepage blocks that keep one height', () => {
 })
 
 describe('homepage ending', () => {
-  it('ends on the dark band with the start button and the footer columns', () => {
+  it('ends on the dark band with the start button and the footer groups', () => {
     const html = render(fresh())
     expect(html).toContain('class="home-end"')
     expect(html).toContain('class="real-go"')
-    expect(html).toContain('More links')
+    expect(html).toContain('class="foot-group"')
+    expect(html).toContain('href="#how"')
     expect(html).toContain('href="#/learn/faq"')
   })
 })
