@@ -23,7 +23,6 @@ export const hosts = {
     releaseDrop: 'gh release delete v1.0.0 --yes --cleanup-tag',
     releaseDropKeepTag: 'gh release delete v1.0.0 --yes',
     releaseList: 'gh release list',
-    releasePage: 'the Releases page',
     notesHow: 'The notes say what is in it; --generate-notes would write a list for you.',
   },
   gitlab: {
@@ -48,17 +47,18 @@ export const hosts = {
     releaseDrop: 'glab release delete v1.0.0 --yes --with-tag',
     releaseDropKeepTag: 'glab release delete v1.0.0 --yes',
     releaseList: 'glab release list',
-    releasePage: 'the Releases page',
     notesHow: 'The notes say what is in it.',
   },
 } as const
 export type Words = (typeof hosts)[keyof typeof hosts]
 
+const setNames = { rookie: 'Rookie', pro: 'Pro' } as const
+
 export const strings = {
   hosts,
   sets: {
     label: 'Level set',
-    names: { rookie: 'Rookie', pro: 'Pro' },
+    names: setNames,
     about: { rookie: 'Your own work, up to the first push.', pro: 'Working with a team.' },
     master: 'Master',
     soon: 'Soon',
@@ -76,17 +76,16 @@ export const strings = {
     tap: 'Tap a pin to share it.',
     comingSoon: 'Coming soon',
     progress: (done: number, total: number) => `${done} of ${total} levels`,
-    pinName: (set: 'rookie' | 'pro') => `${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
-    open: (set: 'rookie' | 'pro') => `Share ${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
+    open: (set: 'rookie' | 'pro') => `Share ${setNames[set]} pin`,
     see: 'See your pin',
-    band: (set: 'rookie' | 'pro') => `${set === 'rookie' ? 'Rookie' : 'Pro'} · Set complete`,
+    band: (set: 'rookie' | 'pro') => `${setNames[set]} · Set complete`,
     complete: 'Set complete',
     shareYours: 'Share your pin',
-    finished: (set: 'rookie' | 'pro') => `You completed GitOwl ${set === 'rookie' ? 'Rookie' : 'Pro'}`,
+    finished: (set: 'rookie' | 'pro') => `You completed GitOwl ${setNames[set]}`,
     masterSoon: 'Master, the next set, is on its way.',
     nextSet: 'Start the next set',
     share: 'Share',
-    creator: (set: 'rookie' | 'pro') => `Share your ${set === 'rookie' ? 'Rookie' : 'Pro'} pin`,
+    creator: (set: 'rookie' | 'pro') => `Share your ${setNames[set]} pin`,
     close: 'Close',
     nameTitle: 'Enter your name',
     privacy: 'GitOwl never saves or sends your name.',
@@ -138,7 +137,6 @@ export const strings = {
     after: 'Nothing is committed yet. Back in the terminal, git add tells git the file is settled.',
   },
   header: {
-    logoAlt: 'GitOwl',
     xp: 'XP',
     streak: 'Day streak',
     chapters: ['Find your way', 'Save your work', 'Branches', 'Join the team', 'Stay in sync', 'Review and release'],
@@ -216,7 +214,6 @@ export const strings = {
     statsLabel: 'Your totals',
     levelsHeading: 'Level by level',
     levelsLabel: 'Levels',
-    levelsHint: 'Open a level to see how it went.',
     // The homepage level cards' words, so a level has one status name everywhere.
     passed: 'Done',
     unfinished: 'In progress',
@@ -227,7 +224,6 @@ export const strings = {
     failed: 'Failed checks',
     hints: 'Hints used',
     took: 'Took',
-    tookNote: 'From first open to first pass, away time included.',
     noTime: 'Not done yet',
     noRecord: 'Not recorded',
     minutes: (min: number) => (min < 1 ? 'under 1 min' : min < 60 ? `${min} min` : min < 2880 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} days`),
@@ -238,7 +234,6 @@ export const strings = {
     xpEarned: 'XP earned',
     factsLabel: 'How it went',
     cardLabel: (level: number, title: string, status: string, stars: string) => [`Level ${level}: ${title}`, status, stars].filter(Boolean).join(', '),
-    backHome: 'Back to home',
     practice: 'Practise GitHub sign-in',
     reward: (xp: number, stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}, ${xp} XP`,
     counts: (failed: number, hints: number) => `${new Intl.NumberFormat('en').format(failed)} failed ${failed === 1 ? 'check' : 'checks'}, ${hints} ${hints === 1 ? 'hint' : 'hints'} used`,
@@ -268,6 +263,7 @@ export const strings = {
     import: 'Import progress',
     reset: 'Erase progress',
     exported: 'Progress saved to a file.',
+    exportFailed: 'Couldn’t save the file. Try again.',
     imported: 'Progress imported.',
     importBad: 'That file isn’t GitOwl progress, so nothing changed. Choose a file you exported from GitOwl.',
     importPrompt: 'Import progress file',
@@ -681,9 +677,7 @@ export const strings = {
     resetTitle: 'Reset this level?',
     resetAsk: 'The terminal and files go back to the start. Hints you have seen stay counted.',
     resetNo: 'Keep my work',
-    resetShort: 'Reset',
     goals: (done: number, total: number) => `${done} of ${total}`,
-    openNote: (done: number, total: number) => `Mia’s note and goals, ${done} of ${total} done`,
     setup: 'Setup',
   },
   levelList: {
@@ -751,7 +745,6 @@ export const strings = {
   panes: { label: 'Show', terminal: 'Terminal', picture: 'Picture' },
   repo: {
     noRepo: (path: string) => `${path}, not a git repository`,
-    noCommits: 'No commits yet.',
     kinds: { conflict: 'conflict', clean: 'saved', new: 'new', modified: 'modified', deleted: 'deleted', renamed: 'renamed', untracked: 'untracked' },
     summary: (head: string, commits: number, branches: number, clean: boolean) =>
       `${branches} ${branches === 1 ? 'branch' : 'branches'}, ${commits} ${commits === 1 ? 'commit' : 'commits'}, HEAD on ${head}, ${clean ? 'clean' : 'uncommitted changes'}`,

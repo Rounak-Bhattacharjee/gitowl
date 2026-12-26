@@ -6,7 +6,7 @@ import { setInput } from './engine/session'
 import { createShell, execute, type ShellState } from './engine/shell'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, describeChanges, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
+import { check, createStage, describeChanges, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, typedThisRun, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -62,6 +62,17 @@ describe('stage, played the way the screen plays it', () => {
   it('a new command clears the last Check it result', () => {
     const stage = check(createStage(level(1), 'gitbash'))
     expect(type(stage, 'pwd').checked).toBeUndefined()
+  })
+
+  it('asks before Reset only when this run has something typed', () => {
+    const start = createStage(level(1), 'gitbash')
+    expect(typedThisRun(start)).toBe(false)
+    const typed = type(start, 'ls')
+    expect(typedThisRun(typed)).toBe(true)
+    const again = reset(typed)
+    expect(again.session.history).toEqual(['ls'])
+    expect(typedThisRun(again)).toBe(false)
+    expect(typedThisRun(type(again, 'pwd'))).toBe(true)
   })
 
   it('starts and resets level 8 with the saved practice sign-in', () => {

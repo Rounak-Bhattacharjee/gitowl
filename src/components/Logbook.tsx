@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
-import { canSave, exportProgress, fresh, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
+import { canSave, exportProgress, fresh, MAX_FILE, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
+import { saveFile } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
@@ -16,9 +17,6 @@ import { Stars } from './Stars'
 const text = strings.logbook
 
 type Props = { set: SetId; onSet: (set: SetId) => void; progress: Progress; setProgress: (change: (old: Progress) => Progress) => void; fromLevel?: number }
-
-/** Not a design value: how long the exported file's link stays alive for the browser to save it. */
-const FREE_FILE_AFTER_MS = 10_000
 
 /** Two failed checks, or two hints, is when a level earns its tip. */
 const needsTip = (failed: number, hints: number) => failed >= 2 || hints >= 2
@@ -61,24 +59,16 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
 
   const download = () => {
     try {
-      const url = URL.createObjectURL(new Blob([exportProgress(progress)], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = text.file
-      // In the page and freed a little later: Firefox and Safari can drop a download whose link is freed at once.
-      document.body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), FREE_FILE_AFTER_MS)
+      saveFile(new Blob([exportProgress(progress)], { type: 'application/json' }), text.file)
       setMessage(text.exported)
     } catch {
-      setMessage(text.importBad)
+      setMessage(text.exportFailed)
     }
   }
 
   const upload = async (file: File | undefined) => {
     if (!file) return
-    const imported = file.size > 100_000 ? null : tryParse(await file.text().catch(() => ''))
+    const imported = file.size > MAX_FILE ? null : tryParse(await file.text().catch(() => ''))
     if (fileInput.current) fileInput.current.value = ''
     if (!imported) setMessage(text.importBad)
     // Nothing played here yet: there is nothing to ask about.
@@ -262,11 +252,11 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
   const preview = useRef<HTMLPreElement>(null)
   const shell = t.shells[progress.shell ?? detectShell(navigator.userAgent)]
   const device = deviceText(navigator.userAgent, shell, window.innerWidth, window.innerHeight)
-  const report = buildReport(progress, { ...answers, device })
   // The card speaks about where this player is. The push question only makes sense once all levels are done.
   const done = shown.filter((level) => record(progress, level.id).passed).length
   const finished = done === shown.length
   const stalled = finished ? undefined : stalledAt(progress, shown)
+  const report = buildReport(progress, { ...answers, device }, stalled ?? null)
   const title = t.title(stalled?.id)
   const answer = (change: Answers) => {
     setAnswers((old) => ({ ...old, ...change }))
