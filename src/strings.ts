@@ -480,11 +480,10 @@ export const strings = {
     },
     footer: {
       note: 'GitOwl. Your progress stays in this browser. Not affiliated with Git, GitHub, GitLab, Microsoft or Apple.',
-      nav: 'More links',
       game: 'Game',
-      project: 'Project',
       help: 'Help',
       source: 'Source on GitHub',
+      out: '↗',  // shown after Source on GitHub, hidden from screen readers: newTab says it in words
       privacy: 'Privacy and terms',
       newTab: ', opens in a new tab',
     },

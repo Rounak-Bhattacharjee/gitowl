@@ -773,16 +773,25 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 .real-go:active { scale: .97; }
 .real-go:focus-visible { outline-offset: var(--s-1); }
 
-/* footer: logo and line, three link columns, the progress note */
-.home-foot { font-size: var(--fs-ui); color: var(--bar-soft); }
-.foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-7); padding-block: var(--s-8) var(--s-7); border-block-start: var(--line) solid var(--bar-line); }
-.foot-brand { display: grid; align-content: start; gap: var(--s-4); }
+/* battlement: where the light page meets the dark, square teeth stand on the first dark block (the closing band, or the footer when no band comes before it) */
+.home-end { position: relative; }
+.home-end::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: var(--tooth); background: linear-gradient(to right, var(--end-bg) 50%, transparent 0) 0 0 / calc(var(--tooth) * 4) 100% repeat-x; pointer-events: none; }
+main:has(> .home-end:last-child) + .home-foot::before { content: none; }
+
+/* footer: logo and line, two link groups, the small print with Privacy */
+.home-foot { color: var(--bar-soft); }
+.foot-top { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: var(--s-6); padding-block: var(--s-8) var(--s-6); }
+main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: var(--line) solid var(--bar-line); }  /* band and footer share a colour: a hairline keeps them apart */
+.foot-brand { display: grid; align-content: start; gap: var(--s-3); }
 .foot-brand img { inline-size: var(--logo-w); block-size: auto; }
-.foot-brand p { color: var(--bar-text); font-weight: var(--fw-strong); }
-.foot-cols { display: grid; grid-template-columns: repeat(3, var(--foot-col)); gap: var(--s-6); }
-.foot-cols h2 { margin-block-end: var(--s-2); font: var(--type-label); color: var(--bar-soft); }
-.home-foot a { display: inline-flex; align-items: center; min-block-size: var(--target-min); color: var(--bar-text); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: var(--s-1); }
-.foot-base { padding-block: var(--s-5) var(--s-7); border-block-start: var(--line) solid var(--bar-line); font-size: var(--fs-small); }
+.foot-brand p { font: var(--type-body); }
+.foot-label { padding-block-end: var(--s-1); font: var(--type-label); color: var(--bar-text); }
+.home-foot a { display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--target-min); color: var(--bar-soft); font: var(--type-body); text-decoration: none; text-underline-offset: var(--s-1); border-radius: var(--r-chip); }
+.home-foot a:focus-visible { outline-offset: var(--s-1); }
+.foot-out { font-size: var(--fs-label); }
+.foot-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-5); padding-block: var(--s-3) var(--s-5); border-block-start: var(--line) solid var(--bar-line); }
+.foot-base p { padding-block: var(--s-3); font: var(--type-caption); }
+.foot-base a { font: var(--type-caption); }
 
 /* scrolling strip: full bleed, the page's one loop */
 .strip { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--section-gap); padding-inline-end: var(--gutter); min-block-size: var(--strip-h); background: var(--act); color: var(--on-act); border-block: var(--line-2) solid var(--act-edge); overflow: hidden; }
@@ -895,7 +904,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .lv:not([aria-disabled]):hover .pixel-icon, .lb-lv:hover .pixel-icon, .how-card:hover .pixel-icon, .value:hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); }
   .real-go:hover .real-go-arrow { translate: var(--s-1) 0; }
   .real-go:dir(rtl):hover .real-go-arrow { translate: calc(var(--s-1) * -1) 0; }
-  .home-foot a:hover { color: var(--t-path); }
+  .home-foot a:hover { color: var(--bar-text); text-decoration: underline; }
 }
 
 /* narrow desktop and tablet: the four links no longer fit beside the logo and HUD (owner, 2026-12-06; 64rem since 2026-12-10 so big XP numbers never crowd the links),
@@ -1001,8 +1010,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .real-title { font-size: var(--fs-display-phone); }
   .real-lead { font-size: var(--fs-body); }
   .real-go { min-block-size: var(--end-btn-h-phone); padding-inline: var(--s-5); }
-  .foot-top { padding-block: var(--s-7) var(--s-6); }
-  .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); inline-size: 100%; }
+  .foot-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6) var(--s-4); padding-block: var(--s-7) var(--s-5); }
+  .foot-brand { grid-column: 1 / -1; }
 }
 
 /* Starter chapter and Logbook share the homepage bar and level work surface. */
@@ -1582,7 +1591,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* page edges clear the notch */
   body { min-block-size: 100dvh; background: var(--bg); }
   .home-wrap { padding-inline: max(var(--gutter-edge), env(safe-area-inset-left)) max(var(--gutter-edge), env(safe-area-inset-right)); }
-  .foot-base { padding-block-end: max(var(--s-7), env(safe-area-inset-bottom)); }
+  .foot-base { padding-block-end: max(var(--s-5), env(safe-area-inset-bottom)); }
   .app { block-size: var(--app-h, 100dvh); padding-block-start: env(safe-area-inset-top); --page-edge: var(--gutter-edge); }
   .level-bar, .home-bar.level-bar { margin: max(0px, var(--s-4) - env(safe-area-inset-top, 0px)) var(--page-edge) 0; }
 

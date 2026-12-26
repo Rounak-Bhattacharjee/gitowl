@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Header } from './components/Header'
+import { Header, REPO_URL } from './components/Header'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
+import { strings } from './strings'
 
 describe('links off the homepage', () => {
   it('offer Home in the headers, and keep "Levels" in the footer leading to the list', () => {
@@ -21,6 +22,41 @@ describe('links off the homepage', () => {
 
   it('keep the footer Logbook link on the level behind the page', () => {
     expect(renderToStaticMarkup(<SiteFooter logbookHref="#/logbook/5" />)).toContain('href="#/logbook/5"')
+  })
+})
+
+describe('footer', () => {
+  const html = renderToStaticMarkup(<SiteFooter />)
+  const navs = [...html.matchAll(/<nav class="foot-group" aria-labelledby="([^"]+)">([\s\S]*?)<\/nav>/g)]
+
+  it('has two link groups, each a nav named by its visible label, and no headings', () => {
+    expect(navs).toHaveLength(2)
+    const names = navs.map(([, id]) => html.match(new RegExp(`id="${id}">([^<]+)<`))?.[1])
+    expect(names).toEqual([strings.home.footer.game, strings.home.footer.help])
+    expect(html).not.toMatch(/<h[1-6]/)
+    expect(html).not.toContain('aria-label=')
+  })
+
+  it('puts Levels, Logbook and What the what! under Game, and Quick answers and Source under Help', () => {
+    const [game, help] = navs.map(([, , body]) => body)
+    expect(game).toContain('href="#path"')
+    expect(game).toContain('href="#/logbook"')
+    expect(game).toContain('href="#/learn"')
+    expect(help).toContain('href="#/learn/faq"')
+    expect(help).toContain(`href="${REPO_URL}"`)
+  })
+
+  it('keeps Privacy with the small print, outside the link groups', () => {
+    const base = html.match(/<div class="foot-base">([\s\S]*?)<\/div>/)?.[1] ?? ''
+    expect(base).toContain('href="#/privacy"')
+    expect(navs.some(([, , body]) => body.includes('#/privacy'))).toBe(false)
+  })
+
+  it('shows the new-tab arrow on Source but hides it from screen readers, which hear it in words', () => {
+    const [, help] = navs.map(([, , body]) => body)
+    expect(help).toContain(`<span class="foot-out" aria-hidden="true">${strings.home.footer.out}</span>`)
+    expect(help).toContain(`<span class="sr-only">${strings.home.footer.newTab}</span>`)
+    expect(help).toContain('target="_blank" rel="noopener noreferrer"')
   })
 })
 

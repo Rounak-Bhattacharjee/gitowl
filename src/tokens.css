@@ -74,6 +74,7 @@
   --leading-display: .86; --leading-loose: 1.6;
   --page-max: 1200px; --hero-copy: 34rem; --ticket-w: 440px; --art-h: 96px; --pixel-icon: 48px; --tag-h: 24px;
   --notch: 8px;           /* the stepped pixel corner on the header bar */
+  --tooth: var(--notch);  /* the battlement where the page meets the dark band or footer: square teeth, one on, one off */
   --sticker: 4px;         /* hard offset shadow under sticker cards */
   --tilt: -1.5deg;        /* the one tilted ticket */
   --logo-tilt: -5deg; --logo-pop: 1.08; --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
@@ -108,7 +109,7 @@
   --pixel-icon-m: 36px;  /* 12-cell pictures at 3x in the card boxes: whole pixels */
   --px-shine: #FFFFFF;   /* the white shine cells in pixel pictures, both themes */
   --sticker-shadow-quiet: var(--sticker-shadow);  /* the small controls inside a card (close cross, menu buttons); dark dims it so it does not merge with the card's own cream shadow */
-  --end-bg: var(--bar-bg);  /* the closing band and footer; dark makes it deeper than the page */
+  --end-bg: var(--bar-bg);  /* the closing band and footer; dark lifts it one step off the page */
   --end-term-shadow: #FFFFFF;  /* the closing terminal's sticker shadow on the dark band (owner 2026-12-05) */
   --fs-end: 72px;        /* the closing headline */
   --end-btn-h: 80px; --end-btn-h-phone: 64px;        /* the full-width closing button */
@@ -160,7 +161,7 @@
   --bar-bg: #38332D; --bar-line: #4F4941; --bar-hover: #453F38;  /* header and closing band lift off the page */
   --sticker-line: #A39A8B; --sticker-shadow: #3F3932;  /* the outline leads (5.5:1 on the page); the offset shadow is a warm tone-on-tone that supports it, so it never reads as a bright plinth */
   --shadow-card: 0 24px 60px #000000B3; --veil: #070605CC;
-  --end-bg: #070605; --sticker-shadow-quiet: #332E28;
+  --end-bg: var(--surface); --sticker-shadow-quiet: #332E28;  /* closing band and footer: one step above the page, so the battlement edge reads (owner 2026-12-27) */
   --tip-hover: #FFFFFF14;  /* hover wash on hint buttons: light on dark, the black one vanished */
   --art-1: #33290F; --art-1-ink: #FFD84D;
   --art-2: #1F2748; --art-2-ink: #BCCDFF;
