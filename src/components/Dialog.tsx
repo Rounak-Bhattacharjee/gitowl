@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { isNarrow, useBackClose } from '../hooks/useBackClose'
 import { useSwipeDown } from '../hooks/useSwipeDown'
+import { leave } from '../sheetMotion'
 import { Icon } from './Icon'
 
 type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode; className?: string }
@@ -11,6 +12,13 @@ export function Dialog({ label, closeLabel, onClose, children, className = 'card
   const opener = useRef<Element | null>(null)
   const close = useBackClose(true, onClose)
   const swipe = useSwipeDown(close)
+  // However it closes, by a button, Back or a drag: a sheet slides away, the Level clear ticket and desktop cards fade.
+  useLayoutEffect(() => {
+    const card = dialog.current
+    return () => {
+      if (card) leave(card, isNarrow() && !card.classList.contains('stage-clear'))
+    }
+  }, [])
   useEffect(() => {
     if (dialog.current && !dialog.current.open) {
       opener.current = document.activeElement

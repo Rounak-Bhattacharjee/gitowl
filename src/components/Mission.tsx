@@ -1,3 +1,4 @@
+import { useTickPop } from '../hooks/useTickPop'
 import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
@@ -10,6 +11,7 @@ export function Mission({ title, brief, stage, onNote }: Props) {
   const { tasks, keeps } = splitGoals(stage)
   const done = tasks.filter((goal) => goal.met).length
   const current = tasks.find((goal) => !goal.met)
+  const mark = useTickPop(!current)
   return (
     <section className="mission" aria-labelledby="mission-title">
       <div className="mission-copy">
@@ -31,7 +33,7 @@ export function Mission({ title, brief, stage, onNote }: Props) {
         </h2>
         <ul className="goals" aria-labelledby="goals-label" aria-describedby="goals-count">
           <li className={current ? 'goal' : 'goal is-met'}>
-            <span className="goal-mark" aria-hidden="true">{!current && <Icon name="tick" />}</span>
+            <span ref={mark} className="goal-mark" aria-hidden="true">{!current && <Icon name="tick" />}</span>
             {current ? current.text : strings.phone.allMet}
           </li>
           {keeps.map((goal) => (

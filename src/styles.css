@@ -1,8 +1,5 @@
 /* All values come from tokens.css. The 40rem and 30rem breakpoints are literal because media queries cannot read variables. */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, select, input, summary { font: inherit; color: inherit; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 /* Taps fire at once: no double-tap zoom wait on anything pressable. */
 a, summary, label { touch-action: manipulation; }
@@ -16,7 +13,6 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* Set by inputMode.ts: a finger needs no ring, and phones draw one on whatever a sheet focuses as it opens.
    Only the focus rings go: the hint's lit row and the graph rings share the width token and stay. */
 :root[data-touch] :is(:focus-visible, :has(input:focus-visible)) { outline-width: 0; }
-.sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { flex: none; display: block; inline-size: var(--icon-s); block-size: var(--icon-s); fill: none; stroke: currentColor; stroke-width: var(--line-2); stroke-linecap: round; stroke-linejoin: round; }
 .icon * { vector-effect: non-scaling-stroke; }
@@ -121,6 +117,12 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .prompt b { max-inline-size: 100%; font-weight: var(--fw-regular); white-space: pre-wrap; }
 .term-input { flex: 1 1 var(--caret-room); min-inline-size: var(--caret-room); min-block-size: var(--s-6); background: transparent; border: 0; color: var(--term-text); font: var(--type-code); font-variant-ligatures: none; caret-color: var(--t-path); }
 .term .term-input:focus { outline: none; }
+/* Touch screens: the game draws the cursor (LineCaret). A border, not a background, so forced colours keep it. */
+.prompt.has-caret { position: relative; }
+.has-caret .term-input { caret-color: transparent; }
+.line-caret { position: absolute; inset-block-start: 0; left: 0; block-size: calc(var(--fs-input) * var(--leading-term)); border-inline-start: var(--line-2) solid var(--t-path); pointer-events: none; }
+.line-caret[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .line-caret { animation: caret calc(var(--d-slow) * 2) steps(1) infinite; } }
 .tip { color-scheme: light; }
 :root[data-theme="dark"] .tip { color-scheme: dark; }
 /* Tablets wider than 40rem still zoom into inputs under 16px. */
@@ -147,6 +149,8 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 /* A learning point outside the terminal: in a note, the debrief or its own sheet. */
 .tip-badge { grid-row: span 2; align-self: start; display: grid; place-items: center; inline-size: var(--badge); block-size: var(--badge); border-radius: var(--r-chip); background: var(--tip-solid); color: var(--on-tip); }
 .tip h3 { font: var(--type-ui); }
+/* Once, as the hint opens: moving between hints keeps the same box. */
+.tip { animation: arrive var(--d-base) var(--ease-out); }
 .tip-side { grid-column: 3; grid-row: 1; display: flex; gap: var(--s-3); }
 .tip-side button { display: grid; place-items: center; block-size: var(--tab-h); min-inline-size: var(--tab-h); padding-inline: var(--s-3); border-radius: var(--r-chip); font: var(--type-label); }
 /* The way to the next hint sits under the text, as a solid button, and stays put while a long hint scrolls. */
@@ -306,8 +310,18 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 
 /* cards over the level: Mia's note, and level clear */
 .card { margin: auto; inline-size: min(var(--card-w), calc(100% - var(--s-6))); max-block-size: calc(100dvh - var(--s-6)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
-.card[open] { display: flex; flex-direction: column; }
-.card::backdrop { background: var(--veil); }
+.card[open] { display: flex; flex-direction: column; animation: level-rise var(--d-base) var(--ease-out); }
+@keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
+.card::backdrop, .stage-clear::backdrop, .leaving-veil { background: var(--veil); }
+/* The dark layer fades in with the card and out after it. */
+.card::backdrop, .stage-clear::backdrop { animation: veil-in var(--d-quick) var(--ease-out); }
+@keyframes veil-in { from { opacity: 0; } }
+/* A closed card on its way out (sheetMotion.ts). It keeps its last look: nothing inside starts again. */
+.leaving-veil, .is-leaving { position: fixed; inset-block: 0; inset-inline: 0; z-index: 10; pointer-events: none; }
+.card.is-leaving { display: flex; flex-direction: column; }
+.stage-clear.is-leaving { display: grid; grid-template-columns: minmax(0, var(--card-w)); place-content: safe center; }
+.is-leaving, .is-leaving *, .is-leaving *::before, .is-leaving *::after { animation: none !important; transition: none !important; }
+.is-leaving :is(.burst, .rain, .finish-sparks) { display: none; }
 .card-body { display: grid; grid-auto-rows: max-content; gap: var(--s-4); min-block-size: 0; overflow-y: auto; padding: var(--s-5); overscroll-behavior: contain; }
 /* one close button on every card and sheet: the raised cross */
 .card-close { position: absolute; inset-block-start: var(--s-2); inset-inline-end: calc(var(--s-3) + var(--sticker)); inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); touch-action: manipulation; }
@@ -683,11 +697,6 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .lv[data-level="8"] { --art: var(--art-8); --art-ink: var(--art-8-ink); }
 .lv:active:not([aria-disabled]) { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
 .lv-art { position: relative; display: grid; place-items: center; padding-block: var(--s-5) var(--s-2); background: var(--art); border-block-end: var(--line-2) solid var(--sticker-line); }
-.pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
-.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
-.px-fill { fill: var(--art-ink); }
-.px-shine { fill: var(--px-shine); }
-.px-flame { fill: var(--fire); }
 .lv .pixel-icon, .pic-box .pixel-icon { transition: translate var(--d-quick) var(--ease-out); }
 .lv-num, .lv-tag { position: absolute; inset-block-start: var(--s-2); display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--tag-h); padding-inline: var(--s-2); border-radius: var(--r-pill); font: var(--type-label); line-height: 1; }
 .lv-num { inset-inline-start: var(--s-2); background: var(--bar-bg); color: var(--bar-text); font: var(--type-pixel); }
@@ -798,7 +807,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
    holes can sit on the ticket's edge and a tall ticket scrolls with the page. Motion plays once; its durations are 0 under reduced motion. */
 .stage-clear { inline-size: 100%; max-inline-size: none; block-size: 100dvh; max-block-size: none; margin: 0; padding: var(--s-4); border: 0; background: transparent; color: var(--text); overflow: hidden auto; overscroll-behavior: contain; }
 .stage-clear[open] { display: grid; grid-template-columns: minmax(0, var(--card-w)); place-content: safe center; }
-.stage-clear::backdrop { background: var(--veil); }
 .stage-clear .card-body { grid-area: 1 / 1; gap: 0; padding: 0; overflow: visible; text-align: center; animation: slip-drop var(--d-move) var(--ease-pop) both; }
 /* The paper is drawn by its parts so the holes at the tear line are real; the shadow is a filter that follows them. */
 .slip { filter: drop-shadow(var(--sticker) var(--sticker) 0 var(--sticker-shadow)); }
@@ -1489,8 +1497,6 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* The level list rises from the bar: a quiet list, so the colour stays with where you are. */
 .card.level-list { inline-size: min(calc(var(--card-min) * 1.5), calc(100% - var(--s-6))); margin-block-end: var(--footer-h); border-radius: var(--r-panel); }
 @media (min-width: 64.01rem) { .card.level-list { max-block-size: calc(100dvh - var(--footer-h) - var(--s-6)); } }
-.level-list[open] { animation: level-rise var(--d-base) var(--ease-out); }
-@keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
 .level-list .card-body { gap: var(--s-4); padding-inline: var(--s-4); }
 .level-list h2 { display: flex; align-items: center; min-block-size: var(--target-min); padding-inline-start: var(--s-2); font-size: var(--fs-h2-phone); }
 .level-list .card-close { inset-block-start: var(--s-5); }
@@ -1583,6 +1589,11 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   /* touch: everything pressable answers the finger */
   .chip:active { background: var(--term-line); }
   .level-row:active, .lb-toggle:active, .faq-q:active { background: var(--surface-2); }
+  /* Controls with no raised edge to push in: a wash over their own colour. Text that has no padding gets a little more of it at each end. */
+  :root :is(.word, .point-toggle, .again, .line-del, .keys-switch, .term-run, .strip-button, .term-change, .host-whisper, .host-go, .bar-icon, .level-open, .mission-open, .setup-skip, .setup-chosen, .setup-seg label, .shell-option, .seg button, button.row, .text-link, .tip-picture, .cmd-copy, .home-foot a, .how-card, .learn-done, .lb-chip, .lb-issue button, .pick select, summary):active:not(:disabled) { background-image: linear-gradient(var(--press), var(--press)); }
+  :root :is(.again, .term-change, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { box-shadow: var(--s-1) 0 0 var(--press), calc(var(--s-1) * -1) 0 0 var(--press); }
+  :root :is(.again, .line-del, .keys-switch, .term-change, .host-whisper, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { border-radius: var(--r-chip); }
+  .term, .cmd, .phone-bar, .home-bar, .home-foot { --press: var(--press-on-dark); }
   .card-close { inline-size: var(--target-min); block-size: var(--target-min); }
 
   /* sheets: a handle to drag, and a close button */
@@ -1639,7 +1650,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 @media (max-width: 40rem), (max-width: 64rem) and (max-height: 30rem) and (orientation: landscape) {
   .panes { position: static; }
   .work .picture, .app .work .picture { display: none; }
-  .work.show-picture .picture, .app .work.show-picture .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-inline-start: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
+  .work:is(.show-picture, [data-leaving]) .picture, .app .work:is(.show-picture, [data-leaving]) .picture { display: flex; flex-direction: column; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 85%; z-index: 5; border-block-start: var(--line-2) solid var(--sticker-line); border-inline-start: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); animation: sheet-rise var(--d-base) var(--ease-out); }
+  .work[data-leaving] .picture { pointer-events: none; }
   .picture .visual { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
   .picture .view { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
   .picture-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-inline: var(--s-4) 0; font: var(--type-card); touch-action: none; }
@@ -1891,7 +1903,8 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .level-foot .button { min-inline-size: 0; padding-inline: var(--s-3); white-space: nowrap; }
   .level-foot .check, .level-foot .correct, .level-foot .wrong { flex: 1 0 auto; }
   .level-foot p { flex-basis: 100%; font: var(--type-body); }
-  .level-foot.is-wrong { background: var(--no-tint); }
+  /* cut off at its edge while it grows into place (useFootGrow) */
+  .level-foot.is-wrong { overflow: clip; background: var(--no-tint); }
   .level-foot.is-correct { background: var(--ok-tint); }
 }
 /* narrow phones: thinner card margins keep the terminal's title strip on one row */
@@ -1926,7 +1939,7 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
   .app:not(.is-setup) .phone-setup .term-screen { min-block-size: var(--s-6); }
   .app:not(.is-setup) .level-frame .words { flex-wrap: nowrap; min-block-size: 0; overflow-x: auto; }
   .app:not(.is-setup) .phone-setup .word { min-inline-size: var(--target-min); }
-  .app:not(.is-setup) .work.show-picture .picture { block-size: 100%; }
+  .app:not(.is-setup) .work:is(.show-picture, [data-leaving]) .picture { block-size: 100%; }
 }
 
 /* Moments from design/MOTION.md (owner 2026-12-13). Durations are tokens, 0 ms under reduced motion, so each one drops to its final state with no extra rules.
@@ -1947,6 +1960,22 @@ main .home-end { margin-block-start: var(--section-gap); padding-block: var(--s-
 /* Hint used: a coin hops up out of the button, spins and drops away. */
 @keyframes coin-drop { 0% { opacity: 0; translate: 0 0; rotate: y 0turn; } 25% { opacity: 1; translate: 0 calc(var(--s-5) * -1); } 100% { opacity: 0; translate: 0 var(--s-4); rotate: y 1turn; } }
 .hint-button { position: relative; }
+/* Phone and tablet: the last goal is met, so Check it jumps and sparks fly off its edges (CheckPop). */
+@keyframes check-jump { 35% { transform: translateY(calc(var(--s-2) * -1)) rotate(-1deg); } 65% { transform: translateY(var(--edge)) scale(1.02, .96); } }
+@keyframes check-spark { from { opacity: 1; transform: scale(.4); } 60% { opacity: 1; transform: translate(var(--x), var(--y)) scale(var(--size)); } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.2); } }
+.level-foot .check { position: relative; }
+.check:has(> .check-sparks) { animation: check-jump var(--d-move) var(--ease-out) var(--d-press); }
+.check-sparks { position: absolute; inset: 0; pointer-events: none; }
+.check-sparks i { --size: 1; position: absolute; inset-block-start: calc(var(--from-y) - var(--dot) / 2); inset-inline-start: calc(var(--from-x) - var(--dot) / 2); inline-size: var(--dot); block-size: var(--dot); background: var(--act); opacity: 0; animation: check-spark var(--d-move) var(--ease-out) var(--d-base); }
+.check-sparks i:nth-child(3n + 2) { background: var(--tip-solid); }
+.check-sparks i:nth-child(3n) { background: var(--art-2-ink); }
+/* Scattered on purpose: even rows looked like the handles of a selected box. */
+.check-sparks i:nth-child(1) { --from-x: 16%; --from-y: 0%; --x: calc(var(--s-3) * -1); --y: calc(var(--s-5) * -1); }
+.check-sparks i:nth-child(2) { --from-x: 38%; --from-y: 0%; --x: calc(var(--s-1) * -1); --y: calc(var(--s-3) * -1); --size: .6; }
+.check-sparks i:nth-child(3) { --from-x: 71%; --from-y: 0%; --x: var(--s-2); --y: calc(var(--s-6) * -1); }
+.check-sparks i:nth-child(4) { --from-x: 94%; --from-y: 0%; --x: var(--s-3); --y: calc(var(--s-4) * -1); --size: .7; }
+.check-sparks i:nth-child(5) { --from-x: 0%; --from-y: 35%; --x: calc(var(--s-4) * -1); --y: calc(var(--s-4) * -1); --size: .7; }
+.check-sparks i:nth-child(6) { --from-x: 57%; --from-y: 0%; --x: 0px; --y: calc(var(--s-4) * -1); --size: .8; }
 .hint-coin { position: absolute; inset-block-start: 0; inset-inline-start: 50%; margin-inline-start: calc(var(--s-3) * -1); pointer-events: none; opacity: 0; animation: coin-drop var(--d-move) var(--ease-out); }
 .app .bar .hint-button .hint-coin .icon { display: block; inline-size: var(--s-5); block-size: var(--s-5); }
 
@@ -2344,23 +2373,8 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 }
 @keyframes state-land { from { opacity: 0; scale: 1.6; rotate: var(--logo-tilt); } }
 @keyframes state-line { from { opacity: 0; } }
-.boot { min-block-size: 100dvh; display: grid; place-items: center; }
-.boot > * { grid-area: 1 / 1; }
-.boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-in 0s var(--d-boot) both, boot-out 0s var(--d-stuck) forwards; }
-.boot-stuck { --state-at: var(--d-stuck); justify-self: stretch; align-self: stretch; animation: boot-in 0s var(--d-stuck) both; }
-.boot-logo { inline-size: var(--logo-w); block-size: auto; }
-.boot-logo.is-dark, [data-theme="dark"] .boot-logo.is-light { display: none; }
-[data-theme="dark"] .boot-logo.is-dark { display: block; }
-.boot-pips { display: flex; gap: var(--s-2); }
-.boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
-@keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
-@keyframes boot-out { from, to { visibility: hidden; } }
-@keyframes boot-pip { 50% { opacity: var(--muted); } }
-@media (prefers-reduced-motion: no-preference) {
-  .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
-  .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
-  .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
-}
+/* The page fades in over the loading screen, only when that screen was up (main.tsx). */
+.is-arriving { animation: veil-in var(--d-base) var(--ease-out); }
 @media (max-width: 40rem) {
   .state-main { padding-block: var(--s-6); }
   .state-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import page404 from '../404.html?raw'
 import index from '../index.html?raw'
 import { CrashScreen, ErrorBoundary } from './components/ErrorBoundary'
+import { ART, pixelPaths } from './components/PixelIcon'
 import { levelNumber, levels, PUSH_LEVEL } from './levels'
 import { canSave } from './progress'
 import { isKnownAddress } from './routes'
@@ -32,6 +33,14 @@ describe('dead ends', () => {
   it('gives index.html and 404.html the same first screen', () => {
     const root = (html: string) => html.slice(html.indexOf('<div id="root">'), html.indexOf('</body>'))
     expect(root(page404)).toBe(root(index))
+  })
+
+  it('draws the loading sticker from the same pixel pictures as the level cards', () => {
+    const faces = [...index.matchAll(/<span class="boot-face" data-level="(\d+)">(.*?)<\/span>/g)]
+    expect(faces.map(([, level]) => Number(level))).toEqual([1, 3, 7, 8])
+    for (const [, level, svg] of faces) {
+      expect([...svg.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d), `level ${level}`).toEqual(pixelPaths(ART[Number(level)]).map(([, d]) => d))
+    }
   })
 
   it('says when the browser will not keep anything, and leaves nothing behind when it will', () => {

@@ -45,6 +45,6 @@ describe('header logo', () => {
         <Header id={1} xp={0} streak={0} theme="light" onTheme={() => {}} />
       </>,
     )
-    expect(html.match(/<img src="\/logo-dark.svg"[^>]*decoding="sync"/g)).toHaveLength(2)
+    expect(html.match(/<img src="\/logo-dark.webp"[^>]*decoding="sync"/g)).toHaveLength(2)
   })
 })

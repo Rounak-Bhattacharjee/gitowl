@@ -3,8 +3,46 @@ import { useEffect } from 'react'
 /** How long after the keyboard moves the screen keeps checking where the visible area ended up. */
 const SETTLE_MS = 1000
 
+/** How often it looks again after that, for as long as a text field has the focus. */
+const TYPING_MS = 250
+
 /** Fields that bring up the on-screen keyboard. A button or a sheet taking the focus does not, so it starts no checking. */
 const TYPED = 'input:not([type=button], [type=checkbox], [type=radio], [type=submit], [type=reset], [type=range], [type=color], [type=file]), textarea, [contenteditable]:not([contenteditable=false])'
+
+/**
+ * Call as a text line takes the focus. iOS slides the whole page up to show a line the keyboard is about to cover, but the
+ * level makes room for the keyboard itself, so the slide only cut off its top. For the frame in which iOS looks, the line
+ * is out of sight above the screen, and iOS leaves the page where it is. Do not move the cursor from code until the
+ * keyboard is up: that made iOS look again, and slide the page after all. Its own cursor gets lost; see LineCaret.
+ */
+export function keepPageStill(field: HTMLElement) {
+  field.style.transform = 'translateY(-200vh)'
+  requestAnimationFrame(() => field.style.removeProperty('transform'))
+}
+
+/** About how long a phone keyboard takes to slide in or away. */
+const SLIDE_MS = 300
+
+/** When the on-screen keyboard last started to close. */
+let closedAt = -Infinity
+
+/**
+ * Runs once the on-screen keyboard has slid away, or right now if it was not open. For small moments at the edge of the
+ * screen that nobody would see while the keyboard is still moving. Returns a way to call it off.
+ */
+export function afterKeyboard(run: () => void) {
+  let frame = 0
+  const look = () => {
+    const since = performance.now() - closedAt
+    const view = window.visualViewport
+    // An iPhone says the room is back only once the keyboard has gone. Android gives it back at the start, hence the wait.
+    const gone = since >= SLIDE_MS && (!view || view.height >= window.innerHeight - 1)
+    if (gone || since >= SETTLE_MS) run()
+    else frame = requestAnimationFrame(look)
+  }
+  look()
+  return () => cancelAnimationFrame(frame)
+}
 
 /** An iPhone keyboard covers the page without resizing it, so the level takes its height from what is still visible. */
 export function useAppHeight() {
@@ -53,11 +91,21 @@ export function useAppHeight() {
     // sheet that hands its first focus straight on (the name field to Create my post) starts nothing either.
     let typing = false
     let look = 0
+    // iOS can slide the page once more, long after the keyboard opened, without saying so: the level then stayed cut off
+    // at the top. A slow look while typing puts it right, and costs nothing when nothing moved.
+    let slow = 0
+    const lookAgain = () => {
+      // A field taken off the page while it had the focus never says it lost it.
+      if (document.activeElement?.matches(TYPED)) fit()
+      else closing()
+    }
     // The keyboard is going. iOS says so only once it has slid away, so the sheet sat short, then jumped to full size.
     // Take the full size now and let the keyboard slide away over it, as apps do.
     const closing = () => {
       typing = false
+      clearInterval(slow)
       closingUntil = performance.now() + SETTLE_MS
+      if (window.matchMedia?.('(pointer: coarse)').matches) closedAt = performance.now()
       shown = ''
       root.style.removeProperty('--app-h')
       root.style.removeProperty('--app-top')
@@ -71,6 +119,8 @@ export function useAppHeight() {
         if (!now) return closing()
         typing = true
         closingUntil = 0
+        clearInterval(slow)
+        slow = window.setInterval(lookAgain, TYPING_MS)
         watch()
       })
     }
@@ -89,6 +139,7 @@ export function useAppHeight() {
       window.removeEventListener('focusout', onLeave)
       cancelAnimationFrame(frame)
       cancelAnimationFrame(look)
+      clearInterval(slow)
       root.style.removeProperty('--app-top')
       root.style.removeProperty('--app-h')
     }

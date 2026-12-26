@@ -16,6 +16,9 @@ async function inView(page: Page, selector: string) {
   expect(hidden, `${selector} is cut off`).toBeLessThanOrEqual(0)
 }
 
+/** The "Not yet" bar has finished growing. */
+const footStill = (page: Page) => expect.poll(() => page.locator('.level-foot').evaluate((foot) => foot.getAnimations().length)).toBe(0)
+
 for (const [width, height] of [[320, 568], [375, 553]] as const) {
   for (const shell of ['gitbash', 'powershell'] as const) {
     test.describe(() => {
@@ -32,6 +35,8 @@ for (const [width, height] of [[320, 568], [375, 553]] as const) {
         await inView(page, '.prompt')
         // A failed check makes the foot taller.
         await page.getByRole('button', { name: 'Check it' }).click()
+        await expect(page.locator('.level-foot.is-wrong')).toBeVisible()
+        await footStill(page)
         await inView(page, '.level-foot .button')
         await inView(page, '.prompt')
       }
@@ -266,6 +271,8 @@ test('on Set complete the rays fade out above the title, and nothing that moves 
   for (const name of ['Check it', 'See your stars', 'See your pin']) await page.getByRole('button', { name }).click()
   const finish = page.getByRole('dialog', { name: 'You completed GitOwl Rookie' })
   await expect(finish).toBeVisible()
+  // Measured once the ticket has landed: while it drops in, the title and the rays are not in their places yet.
+  await finish.locator('.card-body').first().evaluate((body) => Promise.all(body.getAnimations().map((each) => each.finished)))
   const found = await finish.evaluate((card) => {
     const rays = card.querySelector<HTMLElement>('.finish-rays')!
     const box = rays.getBoundingClientRect()
@@ -414,6 +421,183 @@ test('on a phone, while a name is typed, the pin steps aside and both buttons fi
   await expect(dialog.locator('.post-band')).toBeVisible()
 })
 
+test.describe('an iPhone keyboard over the terminal', () => {
+  type View = EventTarget & { height: number; offsetTop: number }
+  const move = (page: Page, to: { height?: number; offsetTop?: number }, tell = true) =>
+    page.evaluate(([next, say]) => {
+      const view = (window as unknown as { fakeView: View }).fakeView
+      Object.assign(view, next)
+      if (say) view.dispatchEvent(new Event('resize'))
+    }, [to, tell] as const)
+
+  test.beforeEach(async ({ page }) => {
+    // Stand-ins for an iPhone 13: a finger as the pointer, and a keyboard that shrinks only the visible area.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+      const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+      Object.defineProperty(window, 'fakeView', { value: view })
+    })
+  })
+
+  /** The level fills exactly what the keyboard leaves free: nothing cut off at the top, no gap below, the line in view. */
+  const fits = async (page: Page, height: number, offsetTop: number, where: string) => {
+    const place = () => page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      return { top: Math.round(box('.app').top), bottom: Math.round(box('.app').bottom) }
+    })
+    await expect.poll(place, { message: where }).toEqual({ top: offsetTop, bottom: offsetTop + height })
+    const line = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const words = [...document.querySelectorAll('.words .word')].map((word) => word.getBoundingClientRect())
+      return { bar: box('.phone-top').top, card: box('.setup-frame').bottom, line: [box('.prompt').top, box('.prompt').bottom], input: box('.term-input').top, words: Math.min(...words.map((word) => word.bottom)) }
+    })
+    expect(line.bar, `${where}: top bar`).toBeGreaterThanOrEqual(offsetTop)
+    expect(line.input, `${where}: typing line back in its place`).toBeGreaterThanOrEqual(line.line[0])
+    expect(line.line[1], `${where}: typing line`).toBeLessThanOrEqual(line.card)
+    expect(line.words, `${where}: words`).toBeLessThanOrEqual(line.card)
+    expect(line.card, `${where}: card`).toBeLessThanOrEqual(offsetTop + height)
+    // The card reaches down to the keyboard, apart from its margin.
+    expect(offsetTop + height - line.card, `${where}: gap above the keyboard`).toBeLessThanOrEqual(24)
+  }
+
+  for (const set of [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17]])
+    test(`levels ${set[0]} to ${set.at(-1)} fit above it, also when iOS slides the page late`, async ({ page }) => {
+      test.setTimeout(90_000)
+      await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+      for (const id of set) {
+        await openLevel(page, id)
+        await page.getByRole('textbox', { name: 'Command' }).tap()
+        await expect(page.locator('.words.is-typing')).toBeVisible()
+        await move(page, { height: 388 })
+        await fits(page, 388, 0, `level ${id}`)
+        // Well after the last event, and without one.
+        await page.waitForTimeout(1200)
+        await move(page, { offsetTop: 75 }, false)
+        await fits(page, 388, 75, `level ${id}, late slide`)
+      }
+    })
+
+  test('the GitHub step of setup fits above it, also when iOS slides the page late', async ({ page }) => {
+    await seed(page, null)
+    await page.goto('/#/setup/github')
+    await page.reload()
+    await page.locator('.term-input').tap()
+    await move(page, { height: 388 })
+    await fits(page, 388, 0, 'setup')
+    await page.waitForTimeout(1200)
+    await move(page, { offsetTop: 75 }, false)
+    await fits(page, 388, 75, 'setup, late slide')
+  })
+
+  test('the typing line hides from iOS for one frame as it takes the focus, by tap and by the keyboard button', async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen = window as unknown as { atFocus: number[] }
+      seen.atFocus = []
+      window.addEventListener('focusin', (event) => {
+        const field = event.target as HTMLElement
+        // After the app's own handler, still in the same moment.
+        if (field.matches('.term-input')) queueMicrotask(() => seen.atFocus.push(field.getBoundingClientRect().bottom))
+      })
+    })
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const atFocus = () => page.evaluate(() => (window as unknown as { atFocus: number[] }).atFocus)
+    await input.tap()
+    await expect.poll(async () => (await atFocus()).length).toBe(1)
+    await expect.poll(() => input.evaluate((field) => field.style.transform)).toBe('')
+    await input.blur()
+    await page.getByRole('button', { name: 'Keyboard' }).tap()
+    await expect.poll(async () => (await atFocus()).length).toBe(2)
+    expect((await atFocus()).every((bottom) => bottom < 0)).toBe(true)
+    // Typing works as before.
+    await run(page, 'pwd')
+    await expect(page.locator('.term-screen')).toContainText('pwd')
+  })
+
+  test('nothing moves the cursor while the keyboard opens, or iOS slides the page after all', async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen = Object.assign(window as unknown as { moves: number[] }, { moves: [] })
+      const move = HTMLInputElement.prototype.setSelectionRange
+      HTMLInputElement.prototype.setSelectionRange = function (...range) {
+        // While the line is held off the screen iOS does not look; after that it does.
+        if (this.matches('.term-input') && document.activeElement === this && !this.style.transform) seen.moves.push(range[0] ?? 0)
+        return move.apply(this, range)
+      }
+    })
+    await seed(page)
+    await openLevel(page, 3)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const moves = () => page.evaluate(() => (window as unknown as { moves: number[] }).moves)
+    await input.tap()
+    await page.waitForTimeout(700)
+    expect(await moves(), 'tap on the line').toEqual([])
+    await input.fill('git commit -m ')
+    await input.blur()
+    await page.evaluate(() => { Object.assign(window, { moves: [] }) })
+    await page.getByRole('button', { name: 'Keyboard' }).tap()
+    await page.waitForTimeout(700)
+    expect(await moves(), 'keyboard button').toEqual([])
+    // The word that asks for a message opens the keyboard too, with the cursor between its quotes.
+    await input.blur()
+    await page.evaluate(() => { Object.assign(window, { moves: [] }) })
+    await page.locator('.word').first().tap()
+    await expect(input).toBeFocused()
+    await page.waitForTimeout(700)
+    expect(await moves(), 'message word').toEqual([])
+    expect(await input.evaluate((field: HTMLInputElement) => field.value.length - field.selectionStart!)).toBe(1)
+  })
+
+  test('the game draws the cursor where the next letter goes', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const cursor = page.locator('.line-caret')
+    await expect(cursor).toHaveCount(0)
+    /** How far the drawn cursor is from the real place, in pixels, measured with the same text in a plain box. */
+    const off = () => page.evaluate(() => {
+      const field = document.querySelector<HTMLInputElement>('.term-input')!
+      const mark = document.querySelector('.line-caret')!.getBoundingClientRect()
+      const line = field.getBoundingClientRect()
+      const copy = Object.assign(document.createElement('span'), { textContent: field.value.slice(0, field.selectionStart!) })
+      const { fontFamily, fontSize, fontWeight, fontVariantLigatures } = getComputedStyle(field)
+      Object.assign(copy.style, { position: 'fixed', whiteSpace: 'pre', fontFamily, fontSize, fontWeight, fontVariantLigatures })
+      document.body.append(copy)
+      const x = line.left + copy.getBoundingClientRect().width - field.scrollLeft
+      copy.remove()
+      return { across: Math.abs(mark.left - Math.min(x, line.right - mark.width)), inLine: mark.top >= line.top && mark.bottom <= line.bottom }
+    })
+    const right = async (where: string) => {
+      await expect(cursor, where).toBeVisible()
+      await expect.poll(async () => (await off()).across, { message: where }).toBeLessThanOrEqual(2)
+      expect((await off()).inLine, where).toBe(true)
+    }
+    await input.tap()
+    await right('empty line')
+    // The phone's own cursor is off, so there are never two.
+    expect(await input.evaluate((field) => getComputedStyle(field).caretColor)).toMatch(/, 0\)$|transparent/)
+    await page.keyboard.type('git log')
+    await right('after typing')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await right('moved back')
+    await page.keyboard.press('End')
+    await page.keyboard.type(' --oneline --graph --all --decorate --stat', { delay: 5 })
+    await right('longer than the line')
+    await move(page, { height: 388, offsetTop: 75 })
+    await right('page moved')
+    // Selected text shows its own highlight.
+    await input.evaluate((field: HTMLInputElement) => field.setSelectionRange(0, 3))
+    await expect(cursor).toBeHidden()
+    await page.getByRole('button', { name: 'Clear the line' }).tap()
+    await right('cleared')
+    await input.blur()
+    await expect(cursor).toHaveCount(0)
+  })
+})
+
 test('with the keyboard up, the input line and the words stay on screen', async ({ page }) => {
   await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
   await page.setViewportSize(PHONE.viewport)
@@ -490,4 +674,396 @@ test('opening the laptop steps on the Level clear ticket keeps Next level on scr
     await expect.poll(() => onScreen('.clear-actions .button')).toBe(true)
   }
   await expect(next).toBeVisible()
+})
+
+test.describe('pressing', () => {
+  // Firefox's phone emulation never marks a held button as pressed, so this is a phone-sized window with touch only.
+  test.use({ isMobile: false })
+  test('controls with no raised edge show a wash while they are pressed, and lose it on release', async ({ page }) => {
+    const wash = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundImage)
+    const press = async (selector: string) => {
+      const control = page.locator(selector).first()
+      await control.scrollIntoViewIfNeeded()
+      expect(await wash(selector), `${selector} at rest`).toBe('none')
+      const box = (await control.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      // Polled: Firefox marks the control as pressed a moment after the button goes down.
+      await expect.poll(() => wash(selector), `${selector} pressed`).toContain('linear-gradient')
+      await page.mouse.up()
+      await expect.poll(() => wash(selector), `${selector} let go`).toBe('none')
+    }
+    await seed(page)
+    // 14 has the host switch as well.
+    await openLevel(page, 14)
+    await run(page, 'git status')
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    // Only the press is under test: nothing opens on release.
+    await page.evaluate(() => addEventListener('click', (event) => (event.preventDefault(), event.stopImmediatePropagation()), true))
+    for (const selector of ['.phone-back', '.level-open', '.host-whisper', '.mission-open', '.term-change', '.goal-picture', '.strip-button:not(.goal-picture)', '.keys-switch', '.term-run', '.word', '.again']) await press(selector)
+    await page.goto('/#/learn')
+    await press('main summary')
+  })
+})
+
+test.describe('sheets', () => {
+  const offset = (page: Page, selector: string) => page.locator(selector).evaluate((sheet) => parseFloat(getComputedStyle(sheet).translate.split(' ')[1]) || 0)
+  /** One finger on a handle. Sent as events: only Chromium can drag a real touch. */
+  const finger = (page: Page, handle: string) => {
+    const send = (type: string, y: number) =>
+      page.locator(handle).evaluate((element, [type, y]) => {
+        // A made-up pointer cannot be captured.
+        element.setPointerCapture = () => {}
+        element.dispatchEvent(new PointerEvent(type as string, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 100, clientY: y as number }))
+      }, [type, y] as const)
+    return { down: (y: number) => send('pointerdown', y), move: (y: number) => send('pointermove', y), up: (y: number) => send('pointerup', y) }
+  }
+  /** Keeps the leaving copies seen, and stretches the motion so it can be caught half way. */
+  const watch = async (page: Page, quick = '600ms') => {
+    await page.addStyleTag({ content: `:root { --d-quick: ${quick} !important; }` })
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { left: string[] }).left = [] as string[])
+      new MutationObserver((changes) => changes.forEach((change) => change.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement && node.matches('.is-leaving')) seen.push(node.className)
+      }))).observe(document.body, { childList: true, subtree: true })
+    })
+  }
+  const left = (page: Page) => page.evaluate(() => (window as unknown as { left: string[] }).left.length)
+
+  test('a sheet follows the finger, goes back from a small pull and slides away after a long one', async ({ page }) => {
+    await seed(page)
+    await watch(page)
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    const touch = finger(page, 'dialog[open] .grab')
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+    await touch.down(300)
+    await touch.move(340)
+    expect(await offset(page, 'dialog[open]')).toBe(40)
+    // Never above its place.
+    await touch.move(200)
+    expect(await offset(page, 'dialog[open]')).toBe(0)
+    await touch.move(330)
+    // Held still, so this is no flick.
+    await page.waitForTimeout(200)
+    await touch.up(330)
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+
+    await touch.down(300)
+    await touch.move(420)
+    await page.waitForTimeout(200)
+    await touch.up(420)
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    // It leaves from the bottom of the screen, above everything, not from inside the header that holds the menu.
+    const copy = page.locator('.is-leaving')
+    await expect(copy).toHaveCount(1)
+    expect(await copy.evaluate((sheet) => sheet.parentElement === document.body && sheet.getBoundingClientRect().bottom >= innerHeight)).toBe(true)
+    await expect.poll(() => left(page)).toBe(1)
+    // The copy is cleared away, the menu button has the focus and the page answers again.
+    await expect(page.locator('.is-leaving, .leaving-veil')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused()
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+    await expect.poll(() => offset(page, 'dialog[open]')).toBe(0)
+  })
+
+  test('the picture sheet follows the finger and slides away, and opens again at once', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 14)
+    await watch(page)
+    const open = page.locator('.goal-picture')
+    await open.tap()
+    await expect(page.locator('.picture')).toBeVisible()
+    await page.waitForTimeout(400)
+    const touch = finger(page, '.picture-head')
+    await touch.down(200)
+    await touch.move(300)
+    expect(await offset(page, '.picture')).toBe(100)
+    await page.waitForTimeout(200)
+    await touch.up(300)
+    await expect(page.locator('.work[data-leaving]')).toHaveCount(1)
+    await expect(page.locator('.picture')).toBeHidden()
+    await open.tap()
+    await expect(page.locator('.work.show-picture .picture')).toBeVisible()
+    await expect.poll(() => offset(page, '.picture')).toBe(0)
+  })
+
+  test('with reduced motion a closed sheet is gone at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await seed(page)
+    await watch(page, '0ms')
+    await page.getByRole('button', { name: 'Menu' }).tap()
+    await page.locator('dialog[open] .card-close').tap()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    expect(await left(page)).toBe(0)
+  })
+})
+
+test.describe('the last goal, met with an iPhone keyboard open', () => {
+  type View = EventTarget & { height: number }
+  const FULL = 740
+  const KEYBOARD = 352
+
+  test.beforeEach(({ page }) =>
+    page.addInitScript((height) => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+      const view = Object.assign(new EventTarget(), { width: 375, height, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: view, configurable: true })
+      Object.defineProperty(window, 'fakeView', { value: view })
+      const seen = Object.assign(window as unknown as { jumps: number }, { jumps: 0 })
+      document.addEventListener('animationstart', (event) => { if (event.animationName === 'check-jump') seen.jumps++ })
+    }, FULL),
+  )
+
+  const resize = (page: Page, height: number) =>
+    page.evaluate((to) => {
+      const view = (window as unknown as { fakeView: View }).fakeView
+      view.height = to
+      view.dispatchEvent(new Event('resize'))
+    }, height)
+  const jumps = (page: Page) => page.evaluate(() => (window as unknown as { jumps: number }).jumps)
+  /** How big the tick is drawn: 0 while it waits. */
+  const tick = (page: Page) => page.locator('.level-goals .goal-box .icon').first().evaluate((icon) => Number(getComputedStyle(icon).scale === 'none' ? 1 : getComputedStyle(icon).scale))
+
+  const solve = async (page: Page) => {
+    await seed(page)
+    await openLevel(page, 1)
+    await page.getByRole('textbox', { name: 'Command' }).tap()
+    await expect(page.locator('.words.is-typing')).toBeVisible()
+    await resize(page, FULL - KEYBOARD)
+    await run(page, LEVEL_1)
+    await expect(page.locator('.level-foot.is-ready')).toBeVisible()
+  }
+
+  test('the tick and Check it wait until the keyboard has gone, then move once', async ({ page }) => {
+    await solve(page)
+    // Still sliding: the box is there and empty, the button is still.
+    await page.waitForTimeout(450)
+    expect(await tick(page)).toBe(0)
+    expect(await jumps(page)).toBe(0)
+    await resize(page, FULL)
+    await expect.poll(() => jumps(page)).toBe(1)
+    await expect.poll(() => tick(page)).toBe(1)
+    await expect(page.locator('.check-sparks')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    // Away and back again: nothing plays twice.
+    await page.getByRole('textbox', { name: 'Command' }).tap()
+    await expect(page.locator('.level-foot')).toBeHidden()
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    await expect(page.locator('.level-foot')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(await jumps(page)).toBe(1)
+  })
+
+  test('they still come when the phone never says the keyboard has gone', async ({ page }) => {
+    await solve(page)
+    await expect.poll(() => jumps(page), { timeout: 3000 }).toBe(1)
+    await expect.poll(() => tick(page)).toBe(1)
+  })
+
+  test('Check it works straight away, without waiting', async ({ page }) => {
+    await solve(page)
+    await page.getByRole('button', { name: 'Check it' }).tap()
+    await expect(page.locator('.clear-card, .level-foot.is-correct').first()).toBeVisible()
+  })
+
+  test('with reduced motion nothing jumps, and the tick is there at the end', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await solve(page)
+    await resize(page, FULL)
+    await page.waitForTimeout(500)
+    expect(await tick(page)).toBe(1)
+    expect(await page.locator('.level-foot .check').evaluate((button) => button.getAnimations({ subtree: true }).filter((move) => Number(move.effect!.getComputedTiming().activeDuration) > 0).length)).toBe(0)
+  })
+})
+
+test.describe('the goal tick', () => {
+  /** Counts the pops. Set before the app loads, so none is missed. */
+  const count = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { pops: { ms: number; shown: boolean }[] }
+    seen.pops = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      if (typeof options === 'object' && options.id === 'tick-pop') seen.pops.push({ ms: options.duration as number, shown: this.getBoundingClientRect().width > 0 || !!(this.parentElement as HTMLElement).offsetWidth })
+      return animate.call(this, frames, options)
+    }
+  })
+  const pops = (page: Page) => page.evaluate(() => (window as unknown as { pops: { ms: number; shown: boolean }[] }).pops)
+
+  test('on a phone it pops once, as the last goal closes the keyboard', async ({ page }) => {
+    await count(page)
+    // Says a finger is the pointer, as a phone does: only then does typing put the goals away.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) => real(query === '(pointer: coarse)' ? 'all' : query)
+    })
+    await seed(page)
+    await openLevel(page, 1)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const goal = page.locator('.level-goals .goal-box')
+    await input.tap()
+    await expect(goal).toBeHidden()
+    expect(await pops(page)).toEqual([])
+    await run(page, LEVEL_1)
+    await expect(goal.locator('.icon')).toBeVisible()
+    await expect.poll(() => pops(page)).toEqual([{ ms: 260, shown: true }])
+    // Away and back again: the tick is simply there.
+    await input.tap()
+    await expect(goal).toBeHidden()
+    await input.blur()
+    await expect(goal).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await pops(page)).toHaveLength(1)
+  })
+
+  test('met in full screen, it waits until the goals are back', async ({ page }) => {
+    await count(page)
+    await seed(page)
+    await openLevel(page, 1)
+    const full = page.locator('.strip-button[aria-pressed]')
+    const goal = page.locator('.level-goals .goal-box')
+    await full.tap()
+    await run(page, LEVEL_1)
+    await expect(page.locator('.app.is-full')).toHaveCount(1)
+    await expect(goal).toBeHidden()
+    expect(await pops(page)).toEqual([])
+    for (let round = 0; round < 2; round++) {
+      await full.tap()
+      await expect(goal).toBeVisible()
+      await expect.poll(() => pops(page)).toEqual([{ ms: 260, shown: true }])
+      await full.tap()
+      await expect(goal).toBeHidden()
+    }
+  })
+
+  test('with reduced motion it is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await count(page)
+    await seed(page)
+    await openLevel(page, 1)
+    await run(page, LEVEL_1)
+    await page.getByRole('textbox', { name: 'Command' }).blur()
+    await expect(page.locator('.level-goals .is-met .goal-box .icon')).toBeVisible()
+    expect((await pops(page)).every(({ ms }) => ms === 0)).toBe(true)
+  })
+
+  test.describe('desktop', () => {
+    test.use({ viewport: { width: 1300, height: 800 }, isMobile: false, hasTouch: false })
+    test('it pops once, at once', async ({ page }) => {
+      await count(page)
+      await seed(page)
+      await openLevel(page, 1)
+      await run(page, LEVEL_1)
+      await expect(page.locator('.goal.is-met .goal-mark .icon')).toBeVisible()
+      expect(await pops(page)).toEqual([{ ms: 260, shown: true }])
+    })
+  })
+})
+
+test.describe('the "Not yet" bar', () => {
+  /** Notes every growth of the bar, and where the command line and the bar are as it starts. Set before the app loads. */
+  const watch = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { grown: { ms: number; line: number }[] }
+    seen.grown = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (typeof options === 'object' && options.id === 'foot-grow') {
+        // Under reduced motion it is already over: this is then the final place.
+        seen.grown.push({ ms: options.duration as number, line: document.querySelector('.prompt')!.getBoundingClientRect().bottom })
+      }
+      return animation
+    }
+  })
+  const grown = (page: Page) => page.evaluate(() => (window as unknown as { grown: { ms: number; line: number }[] }).grown)
+  const lineEnd = (page: Page) => page.locator('.prompt').evaluate((prompt) => prompt.getBoundingClientRect().bottom)
+  const check = (page: Page) => page.getByRole('button', { name: 'Check it' }).tap()
+  const back = (page: Page) => page.getByRole('button', { name: 'Back to terminal' })
+
+  // Level 2 has two rows of words that fold to one as the bar comes; level 6 has one row.
+  for (const id of [2, 6]) {
+    test(`grows from where the command line was, on each failed check, in level ${id}`, async ({ page }) => {
+      await watch(page)
+      await seed(page)
+      await openLevel(page, id)
+      const before = await lineEnd(page)
+      for (let round = 1; round <= 2; round++) {
+        await check(page)
+        await expect(back(page)).toBeFocused()
+        await footStill(page)
+        const all = await grown(page)
+        expect(all).toHaveLength(round)
+        expect(all[round - 1].ms).toBe(260)
+        expect(Math.abs(all[round - 1].line - before)).toBeLessThan(1)
+        // It did have somewhere to go, and nothing is cut off at the end.
+        expect(await lineEnd(page)).toBeLessThan(before - 1)
+        await inView(page, '.level-foot .wrong')
+        expect(await page.locator('.level-foot').evaluate((foot) => foot.scrollHeight - foot.clientHeight)).toBeLessThanOrEqual(0)
+        await back(page).tap()
+        await expect(page.getByRole('button', { name: 'Check it' })).toBeVisible()
+        expect(Math.abs((await lineEnd(page)) - before)).toBeLessThan(1)
+      }
+    })
+  }
+
+  test('with reduced motion it is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    await check(page)
+    await expect(back(page)).toBeFocused()
+    const all = await grown(page)
+    expect(all).toEqual([{ ms: 0, line: await lineEnd(page) }])
+  })
+})
+
+test.describe('cards and hints on desktop', () => {
+  test.use({ viewport: { width: 1300, height: 800 }, isMobile: false, hasTouch: false })
+  /** Every entry motion that starts on the card or hint itself, by name and length. */
+  const watch = (page: Page) => page.addInitScript(() => {
+    const seen = window as unknown as { entries: string[] }
+    seen.entries = []
+    addEventListener('animationstart', (event) => {
+      const box = event.target as HTMLElement
+      // The dark layer behind a card reports its fade on the card as well.
+      if (box.matches('.card, .tip') && !event.pseudoElement && event.animationName !== 'veil-in') seen.entries.push(`${event.animationName} ${getComputedStyle(box).animationDuration}`)
+    }, true)
+  })
+  const entries = (page: Page) => page.evaluate(() => (window as unknown as { entries: string[] }).entries)
+
+  test('notes and ask cards rise in, and a hint arrives once', async ({ page }) => {
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    // The note may have opened by itself first.
+    await page.evaluate(() => ((window as unknown as { entries: string[] }).entries.length = 0))
+    await page.getByRole('button', { name: 'Mia’s note' }).click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s'])
+    await page.locator('dialog[open] .card-close').click()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    await page.locator('.term-change').click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s', 'level-rise 0.26s'])
+    await page.locator('dialog[open] .card-close').click()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Hint/ }).click()
+    await expect.poll(() => entries(page)).toEqual(['level-rise 0.26s', 'level-rise 0.26s', 'arrive 0.26s'])
+    await page.getByRole('button', { name: 'Next hint' }).click()
+    await expect(page.getByText('Hint 2 of 3')).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await entries(page)).toHaveLength(3)
+  })
+
+  test('with reduced motion they are simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watch(page)
+    await seed(page)
+    await openLevel(page, 6)
+    await page.getByRole('button', { name: 'Mia’s note' }).click()
+    await page.locator('dialog[open] .card-close').click()
+    await page.getByRole('button', { name: /^Hint/ }).click()
+    await expect(page.locator('.tip')).toBeVisible()
+    expect((await entries(page)).filter((entry) => !entry.endsWith(' 0s'))).toEqual([])
+  })
 })

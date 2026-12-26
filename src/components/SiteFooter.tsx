@@ -10,7 +10,7 @@ export function SiteFooter({ home = false, logbookHref = '#/logbook' }: { home?:
       <div className="home-wrap">
         <div className="foot-top">
           <div className="foot-brand">
-            <img src="/logo-dark.svg" alt="GitOwl" width={374} height={128} />
+            <img src="/logo-dark.webp" alt="GitOwl" width={374} height={128} />
             <p>{text.headline}</p>
           </div>
           <nav className="foot-cols" aria-label={text.footer.nav}>

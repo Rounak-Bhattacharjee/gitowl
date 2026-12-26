@@ -1,0 +1,77 @@
+/* The first screen. The build puts this file, and only the tokens it uses, inside the page itself (build/boot.js), so the
+   sticker shows as soon as the page arrives instead of waiting for the whole game's styles. The game loads it too: these are its base rules. Keep it small. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
+.sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
+.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
+.px-fill { fill: var(--art-ink); }
+.px-shine { fill: var(--px-shine); }
+.px-flame { fill: var(--fire); }
+.boot { min-block-size: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+.boot > * { grid-area: 1 / 1; }
+.boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-out 0s var(--d-stuck) forwards; }
+.boot-stuck { --state-at: var(--d-stuck); justify-self: stretch; align-self: stretch; animation: boot-in 0s var(--d-stuck) both; }
+/* Hidden, but wide enough to push a small phone sideways until the game's styles size it. */
+.boot-stuck img { max-inline-size: 100%; block-size: auto; }
+/* One sticker that flips through the mark and four level pictures (owner 2026-12-26). The mark is a file of its own, so it comes second: the first picture is already here. Transform and opacity only, so it keeps moving while the app loads. */
+.boot-flip { --tile: var(--boot-tile); --pic: var(--boot-pic); --mark-w: var(--boot-mark); position: relative; isolation: isolate; inline-size: var(--tile); block-size: var(--tile); }
+.boot-card { position: absolute; inset: 0; }
+.boot-face { position: absolute; inset: 0; display: grid; place-items: center; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-card); background: var(--art, var(--surface)); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.boot-face:not(:first-child) { opacity: 0; }
+.boot-face img { inline-size: var(--mark-w); block-size: auto; }
+.boot-face .pixel-icon { inline-size: var(--pic); block-size: var(--pic); }
+.boot-face:nth-child(2) { --face: 1; }
+.boot-face[data-level="1"] { --art: var(--art-1); --art-ink: var(--art-1-ink); }
+.boot-face[data-level="3"] { --face: 2; --art: var(--art-3); --art-ink: var(--art-3-ink); }
+.boot-face[data-level="7"] { --face: 3; --art: var(--art-7); --art-ink: var(--art-7-ink); }
+.boot-face[data-level="8"] { --face: 4; --art: var(--art-8); --art-ink: var(--art-8-ink); }
+.boot-flip > i { position: absolute; z-index: -1; inset-block-start: calc(50% - var(--strip-mark) / 2); inset-inline-start: calc(50% - var(--strip-mark) / 2); inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); opacity: 0; }
+.boot-flip > i:nth-of-type(3n + 2) { background: var(--tip-solid); }
+.boot-flip > i:nth-of-type(3n) { background: var(--art-2-ink); }
+.boot-flip > i:nth-of-type(1) { --a: 20deg; }
+.boot-flip > i:nth-of-type(2) { --a: 75deg; }
+.boot-flip > i:nth-of-type(3) { --a: 130deg; }
+.boot-flip > i:nth-of-type(4) { --a: 200deg; }
+.boot-flip > i:nth-of-type(5) { --a: 255deg; }
+.boot-flip > i:nth-of-type(6) { --a: 310deg; }
+/* Edge-on at both ends, which is when the face underneath changes. */
+@keyframes boot-flip {
+  0% { transform: perspective(var(--pin-view)) rotateY(-90deg); }
+  28% { transform: perspective(var(--pin-view)) rotateY(14deg); }
+  42% { transform: perspective(var(--pin-view)) rotateY(-5deg); }
+  54% { transform: perspective(var(--pin-view)) rotateY(0deg); }
+  80% { transform: perspective(var(--pin-view)) rotateY(0deg); animation-timing-function: var(--ease-turn); }
+  100% { transform: perspective(var(--pin-view)) rotateY(90deg); }
+}
+@keyframes boot-face { 0%, 19.99% { opacity: 1; } 20%, 100% { opacity: 0; } }
+@keyframes boot-spark {
+  0%, 12% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .5)) scale(.4); }
+  22% { opacity: 1; }
+  50% { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--tile) * .86)); }
+  66%, 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .92)) scale(.3); }
+}
+.boot-pips { display: flex; gap: var(--s-2); }
+.boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
+@keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes boot-out { from, to { visibility: hidden; } }
+@keyframes boot-pip { 50% { opacity: var(--muted); } }
+@media (prefers-reduced-motion: no-preference) {
+  .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
+  .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
+  .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
+  .boot-card { animation: boot-flip var(--d-flip) var(--ease-out) infinite; }
+  .boot-face { animation: boot-face calc(var(--d-flip) * 5) linear calc(var(--d-flip) * (var(--face, 0) - 5)) infinite; }
+  .boot-flip > i { animation: boot-spark var(--d-flip) var(--ease-out) infinite; }
+}
+/* The game's styles never came: the way out still has to be readable (build/boot.js sets the class). */
+.is-plain .boot-stuck { padding: var(--gutter-edge); text-align: center; }
+/* The logo's letters are white, for the header's dark bar. */
+.is-plain .boot-stuck header { display: none; }
+.is-plain .boot-pips { justify-content: center; margin-block-end: var(--s-4); }
+.is-plain .state-head > span { display: block; }
+.is-plain .boot-stuck a { color: var(--act-text); }
+@media (max-width: 40rem) {
+  .boot-flip { --tile: var(--boot-tile-phone); --pic: var(--boot-pic-phone); --mark-w: var(--boot-mark-phone); }
+}

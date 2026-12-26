@@ -12,7 +12,7 @@ export function CrashScreen() {
       <div className="home-wrap">
         <header className="home-bar">
           <a className="home-logo" href="/" aria-label={strings.home.homeLabel}>
-            <img src="/logo-dark.svg" alt="" width={374} height={128} />
+            <img src="/logo-dark.webp" alt="" width={374} height={128} />
           </a>
         </header>
       </div>

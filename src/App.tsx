@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
 import { setComplete } from './badges'
 import { ClearCard } from './components/ClearCard'
@@ -30,6 +30,7 @@ import { detectShell } from './engine/profiles'
 import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
+import { pulled, slideAway, timing } from './sheetMotion'
 import type { HostId, ShellId } from './engine/types'
 import { hintsOf, inSet, isLastInSet, levelNumber, levels, PUSH_LEVEL, type SetId } from './levels'
 import { isKnownAddress } from './routes'
@@ -484,12 +485,35 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   const pictureClose = useRef<HTMLButtonElement>(null)
   const pictureOpen = useRef<HTMLButtonElement>(null)
   const wasPicture = useRef(false)
+  const leavingPicture = useRef<Animation>(undefined)
   useEffect(() => {
     // The terminal stops being inert first: an inert button cannot take focus back.
     document.querySelector('.panes .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.(PICTURE_SHEET).matches)
     if (picture) pictureClose.current?.focus({ preventScroll: true })
     else if (wasPicture.current) pictureOpen.current?.focus({ preventScroll: true })
     wasPicture.current = picture
+  }, [picture])
+  // The picture stays on the page, so it is held in view until it has slid away.
+  useLayoutEffect(() => {
+    const work = document.querySelector<HTMLElement>('.work')
+    const sheet = work?.querySelector<HTMLElement>('.picture')
+    if (!picture || !work || !sheet) return
+    // Opened again while it was still sliding away.
+    leavingPicture.current?.cancel()
+    leavingPicture.current = undefined
+    delete work.dataset.leaving
+    return () => {
+      const from = pulled(sheet)
+      sheet.style.translate = ''
+      if (!window.matchMedia?.(PICTURE_SHEET).matches || !timing('--d-quick').duration) return
+      work.dataset.leaving = ''
+      const going = slideAway(sheet, from)
+      leavingPicture.current = going
+      going.onfinish = () => {
+        delete work.dataset.leaving
+        going.cancel()
+      }
+    }
   }, [picture])
   const peek = view.kind === 'repo' ? strings.peek.repo(view.working.filter((file) => file.kind !== 'clean').length, view.staged.length, view.head) : strings.peek.folder
 

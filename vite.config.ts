@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { bootInPage } from './build/boot.js'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), bootInPage()],
   // 404.html loads the app too, so a bad address gets the same header, fonts and theme.
   build: {
     rolldownOptions: {
@@ -12,5 +13,5 @@ export default defineConfig({
     },
   },
   // The dark-token test reads tokens.css as text, so tests must not blank it.
-  test: { css: { include: [/tokens\.css/] } },
+  test: { css: { include: [/tokens\.css/, /boot\.css/] } },
 })

@@ -116,8 +116,8 @@ describe('level header and level list', () => {
   const header = (theme: 'light' | 'dark') => renderToStaticMarkup(<Header id={3} xp={175} streak={2} theme={theme} onTheme={noop} />)
 
   it('uses the dark logo in both themes, because the bar is dark in both', () => {
-    expect(header('light')).toContain('src="/logo-dark.svg"')
-    expect(header('dark')).toContain('src="/logo-dark.svg"')
+    expect(header('light')).toContain('src="/logo-dark.webp"')
+    expect(header('dark')).toContain('src="/logo-dark.webp"')
   })
 
   it('shows each level’s status in the level list', () => {
