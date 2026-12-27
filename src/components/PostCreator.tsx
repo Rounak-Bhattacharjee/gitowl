@@ -5,6 +5,7 @@ import { drawPost, loadArt, toBlob } from '../postImage'
 import { saveFile } from '../saveFile'
 import { milliseconds } from '../sheetMotion'
 import { strings } from '../strings'
+import { useResultLine } from '../hooks/useResultLine'
 import { Confetti } from './Confetti'
 import { Dialog } from './Dialog'
 import { PinStand } from './PinStand'
@@ -49,7 +50,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
   const name = cleanName(typed).trim()
   const [logo, setLogo] = useState<HTMLImageElement>()
   const [ready, setReady] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage, messageLine] = useResultLine('')
   const canvas = useRef<HTMLCanvasElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   // The image is made ahead of the press: Safari only opens the share sheet straight from a tap.
@@ -226,7 +227,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
                 </button>
               )}
             </div>
-            <p role="status" className={message === text.imageFailed ? 'post-status is-error' : 'post-status'}>
+            <p ref={messageLine} role="status" className={message === text.imageFailed ? 'post-status is-error' : 'post-status'}>
               {message}
             </p>
           </div>

@@ -69,12 +69,14 @@ test('a hostile progress file is refused or cleaned', async ({ page }) => {
 
   for (const body of ['{{{', '[]', '{"version":99}', 'x'.repeat(200_000)]) {
     await pick(body)
-    await expect(message).toContainText('nothing changed')
+    await expect(message).toContainText('Nothing changed')
     expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull()
   }
 
   await pick('{"version":1,"xp":1e12,"streak":1e12,"shell":"<img src=x onerror=window.__ran=1>","host":"evil","__proto__":{"ran":1},"levels":{"1":{"passed":true,"stars":99,"startedAt":"x"},"999":{"passed":true}}}')
-  await expect(message).toContainText('Progress imported.')
+  await expect(message).toContainText('Imported.')
+  // The game writes the file to storage a moment after it shows the result.
+  await expect.poll(() => saved(page)).not.toBeNull()
   const kept = await saved(page)
   expect(kept).toMatchObject({ xp: 1700, streak: 36500, shell: null, host: null })
   expect(Object.keys(kept.levels)).toEqual(['1'])
@@ -118,10 +120,12 @@ test('on desktop the progress message starts under Export and never widens the b
   const card = page.locator('.lb-safe')
   const text = card.locator('.lb-safe-copy p').first()
   const before = (await text.boundingBox())!.width
+  // On screen first, so the result line does not scroll the page while it is measured.
+  await card.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   // The longest message there is: the refused file.
   await card.locator('input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('[]') })
   const message = card.getByRole('status')
-  await expect(message).toContainText('nothing changed')
+  await expect(message).toContainText('Nothing changed')
   const exportBox = (await card.getByRole('button', { name: 'Export progress' }).boundingBox())!
   const erase = (await card.getByRole('button', { name: 'Erase progress' }).boundingBox())!
   const box = (await message.boundingBox())!

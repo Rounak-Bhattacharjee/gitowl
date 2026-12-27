@@ -79,7 +79,7 @@ test('Import asks before it replaces progress, and keeping it changes nothing', 
   // The same file can be picked again, and this time it goes in.
   await input.setInputFiles(file)
   await confirm.getByRole('button', { name: 'Replace progress' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Progress imported.' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Imported.' })).toBeVisible()
   expect(await saved(page)).toMatchObject({ xp: 0 })
 })
 

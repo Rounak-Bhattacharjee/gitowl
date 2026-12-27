@@ -12,9 +12,28 @@ export function useNarrow() {
   }, isNarrow, () => false)
 }
 
+// Closing a sheet steps back to the page's own history entry, and the browser would put back the scroll it saved when
+// the sheet opened: a page that changed meanwhile, as after Erase progress, jumped (owner's iPhone, 2026-12-28). So
+// while a sheet's entry is on top the page keeps its own scroll; the browser's usual restore comes back after the step.
+let kept: ScrollRestoration | undefined
+const keepScroll = () => {
+  if (kept !== undefined) return
+  kept = history.scrollRestoration
+  history.scrollRestoration = 'manual'
+}
+const releaseScroll = () => {
+  if (kept === undefined) return
+  history.scrollRestoration = kept
+  kept = undefined
+}
+
 // history.back() only lands later. Until then the entry on top still belongs to the sheet that is leaving.
 let stepping = false
-if (typeof window !== 'undefined') window.addEventListener('popstate', () => { stepping = false })
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => {
+  stepping = false
+  // Safari puts the scroll back a little after this event, so the usual restore waits until it has passed.
+  requestAnimationFrame(() => requestAnimationFrame(releaseScroll))
+})
 const stepBack = () => {
   stepping = true
   history.back()
@@ -41,6 +60,8 @@ export function useBackClose(open: boolean, onClose: () => void): () => void {
     const claim = () => {
       const here = history.state?.sheet
       // A sheet that hands over to another one (hint to picture) takes over the entry instead of stacking a second.
+      // Before the new entry, which takes the page entry's setting.
+      keepScroll()
       if (here && here !== id) history.replaceState({ sheet: id }, '')
       else if (!here) history.pushState({ sheet: id }, '')
       window.addEventListener('popstate', onPop)

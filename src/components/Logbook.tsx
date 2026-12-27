@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
@@ -7,6 +7,7 @@ import { saveFile } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
+import { useResultLine } from '../hooks/useResultLine'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { SetPicker } from './SetPicker'
@@ -34,7 +35,24 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const [asking, setAsking] = useState(false)
   // A good file waiting for the player to say it may replace what is here.
   const [pending, setPending] = useState<Progress>()
-  const [message, setMessage] = useState('')
+  const [message, setMessage, messageLine] = useResultLine('')
+  // Import and Erase change how much of the page sits above the progress box, so it would jump away from the finger
+  // (owner's iPhone, 2026-12-28). The page scrolls by that change, keeping the box where it was on screen. It waits a
+  // frame, until the page has also changed address if a level was open behind the Logbook.
+  const safeBox = useRef<HTMLElement>(null)
+  const boxWasAt = useRef<number | undefined>(undefined)
+  const holdBox = () => {
+    boxWasAt.current = safeBox.current?.getBoundingClientRect().top
+  }
+  useLayoutEffect(() => {
+    const from = boxWasAt.current
+    if (from === undefined) return
+    boxWasAt.current = undefined
+    requestAnimationFrame(() => {
+      const box = safeBox.current
+      if (box) window.scrollBy(0, box.getBoundingClientRect().top - from)
+    })
+  }, [progress])
   const done = shown.filter((level) => record(progress, level.id).passed).length
   const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
@@ -81,12 +99,14 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
 
   const replace = (imported: Progress) => {
     // The theme and terminal on this browser stay as they are; the record comes from the file.
+    holdBox()
     setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
     setMessage(text.imported)
     leaveLevel()
   }
 
   const reset = () => {
+    holdBox()
     setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell, host: old.host }))
     setAsking(false)
     setOpen(new Set([inSet(levels, 'rookie')[0].id, inSet(levels, 'pro')[0].id]))
@@ -198,7 +218,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
 
       <PinShelf progress={progress} />
 
-      <section className="lb-safe" aria-labelledby="lb-safe">
+      <section ref={safeBox} className="lb-safe" aria-labelledby="lb-safe">
         <div className="lb-safe-copy">
           <h2 id="lb-safe" className="lb-h2">{text.safeHeading}</h2>
           <p>{text.safeBody}</p>
@@ -211,7 +231,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
           {/* Under the buttons and always one line tall, so a message never moves the page. */}
-          <p className="lb-message" role="status">{message}</p>
+          <p ref={messageLine} className="lb-message" role="status">{message}</p>
         </div>
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
@@ -246,7 +266,7 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
   // The answers live only on this page: closing the card keeps them, leaving the page drops them.
   const [open, setOpen] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
-  const [status, setStatus] = useState<'copied' | 'failed'>()
+  const [status, setStatus, statusLine] = useResultLine<'copied' | 'failed' | undefined>(undefined)
   const writeButton = useRef<HTMLButtonElement>(null)
   const added = useRef<HTMLDetailsElement>(null)
   const preview = useRef<HTMLPreElement>(null)
@@ -375,7 +395,9 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
           </pre>
         </details>
         </section>
-        <div className="card-actions lb-confirm">
+        {/* A tap here keeps the focus in the text box: otherwise the keyboard closes as the finger goes down, the sheet
+            grows under it and the first tap is lost (owner's iPhone, 2026-12-28). Same as the pin's name screen. */}
+        <div className="card-actions lb-confirm" onMouseDown={(event) => event.preventDefault()}>
           <a className="sticker-btn is-primary" href={feedbackUrl(REPO_URL, report)} target="_blank" rel="noopener noreferrer">
             {t.send}<span className="sr-only">{t.issueNote}</span>
             <Icon name="external" />
@@ -384,10 +406,10 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
         <p className="lb-next">{t.next}</p>
         <p className="lb-issue">
           {t.noAccount}{' '}
-          <button type="button" onClick={copy}>{t.copy}</button>{' '}
+          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={copy}>{t.copy}</button>{' '}
           {t.noAccountAfter}
         </p>
-        <p className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
+        <p ref={statusLine} className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
       </Dialog>
     )}
     </>

@@ -1090,3 +1090,101 @@ test.describe('cards and hints on desktop', () => {
     expect((await entries(page)).filter((entry) => !entry.endsWith(' 0s'))).toEqual([])
   })
 })
+
+// A button's result line can sit under the screen's bottom edge on a phone; it scrolls just into view (owner's iPhone, 2026-12-28).
+test.describe('on a phone, a button\'s short result line comes into view', () => {
+  const passed = { started: true, passed: true, stars: 3 }
+  const done = { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) }
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }))
+    await seed(page, done)
+    await page.goto('/#/logbook')
+  })
+  // Scrolled only until the button shows, near the bottom of the screen.
+  const justShowing = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((button) => scrollBy(0, button.getBoundingClientRect().bottom - innerHeight + 8))
+
+  test('Copy it in the feedback sheet', async ({ page }) => {
+    await page.getByRole('button', { name: 'Write feedback' }).tap()
+    const dialog = page.getByRole('dialog', { name: 'How did it go?' })
+    const copy = dialog.getByRole('button', { name: 'Copy it' })
+    await copy.evaluate((button) => button.scrollIntoView({ block: 'end' }))
+    await copy.tap()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Copied.' })).toHaveText('Copied.')
+    await expect.poll(() => dialog.locator('.lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+    await inView(page, 'dialog .lb-message')
+  })
+
+  test('Export progress', async ({ page }) => {
+    await justShowing(page, 'Export progress')
+    await page.getByRole('button', { name: 'Export progress' }).tap()
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Saved.')
+    await expect.poll(() => page.locator('main .lb-safe .lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  })
+
+  test('Import progress, wrong file', async ({ page }) => {
+    await justShowing(page, 'Import progress')
+    await page.locator('main .lb-safe input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('[]') })
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Not a GitOwl file. Nothing changed.')
+    await expect.poll(() => page.locator('main .lb-safe .lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  })
+
+  test('with the keyboard up, the first tap on Copy it or Send keeps the text box focused, so it is not lost', async ({ page }) => {
+    await page.getByRole('button', { name: 'Write feedback' }).tap()
+    const dialog = page.getByRole('dialog', { name: 'How did it go?' })
+    const field = dialog.locator('textarea')
+    await field.tap()
+    const press = async (control: ReturnType<typeof dialog.getByRole>) => {
+      await control.scrollIntoViewIfNeeded()
+      const box = (await control.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect(field).toBeFocused()
+    }
+    await press(dialog.getByRole('button', { name: 'Copy it' }))
+    await page.mouse.up()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Copied.' })).toHaveText('Copied.')
+    await field.focus()
+    // Pressed only: letting go would open GitHub.
+    await press(dialog.getByRole('link', { name: /Send on GitHub/ }))
+  })
+
+  test('a line already on screen moves nothing', async ({ page }) => {
+    await page.locator('main .lb-safe').evaluate((card) => card.scrollIntoView({ block: 'center' }))
+    const before = await page.evaluate(() => Math.round(scrollY))
+    await page.getByRole('button', { name: 'Export progress' }).tap()
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Saved.')
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => Math.round(scrollY))).toBe(before)
+  })
+})
+
+// Import and Erase change how much of the Logbook sits above the progress box; the box stays where it was on screen (owner's iPhone, 2026-12-28).
+test.describe('on a phone, the progress box stays put when Import or Erase changes the page', () => {
+  const passed = { started: true, passed: true, stars: 3 }
+  const done = { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) }
+  const boxTop = (page: Page) => page.locator('main .lb-safe').evaluate((box) => Math.round(box.getBoundingClientRect().top))
+  const toMiddle = (page: Page) => page.locator('main .lb-safe').evaluate((box) => box.scrollIntoView({ block: 'center' }))
+
+  test('importing into an empty game', async ({ page }) => {
+    await seed(page, null)
+    await page.goto('/#/logbook')
+    await toMiddle(page)
+    const before = await boxTop(page)
+    await page.locator('main .lb-safe input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(done)) })
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Imported.')
+    await page.waitForTimeout(400)
+    expect(Math.abs((await boxTop(page)) - before)).toBeLessThanOrEqual(2)
+  })
+
+  test('erasing a played game', async ({ page }) => {
+    await seed(page, done)
+    await page.goto('/#/logbook')
+    await toMiddle(page)
+    const before = await boxTop(page)
+    await page.getByRole('button', { name: 'Erase progress' }).tap()
+    await page.getByRole('dialog', { name: 'Erase all progress?' }).getByRole('button', { name: 'Erase progress' }).tap()
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Erased.')
+    await page.waitForTimeout(400)
+    expect(Math.abs((await boxTop(page)) - before)).toBeLessThanOrEqual(2)
+  })
+})
