@@ -1,4 +1,11 @@
 // All player-facing text. Output copied from real shells and git lives in src/engine, because it must match them word for word.
+// Each formatter is made once, on first use: making one is slow on a phone, and these run on every draw.
+// On first use, not at load, so a browser that fails here still reaches the crash screen.
+let whole: Intl.NumberFormat | undefined
+let compact: Intl.NumberFormat | undefined
+const formatWhole = (n: number) => (whole ??= new Intl.NumberFormat('en')).format(n)
+const formatCompact = (n: number) => (compact ??= new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })).format(n)
+
 // The words that change with the host the team repository lives on. Levels about pull requests read these.
 export const hosts = {
   github: {
@@ -236,7 +243,7 @@ export const strings = {
     cardLabel: (level: number, title: string, status: string, stars: string) => [`Level ${level}: ${title}`, status, stars].filter(Boolean).join(', '),
     practice: 'Practise GitHub sign-in',
     reward: (xp: number, stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}, ${xp} XP`,
-    counts: (failed: number, hints: number) => `${new Intl.NumberFormat('en').format(failed)} failed ${failed === 1 ? 'check' : 'checks'}, ${hints} ${hints === 1 ? 'hint' : 'hints'} used`,
+    counts: (failed: number, hints: number) => `${formatWhole(failed)} failed ${failed === 1 ? 'check' : 'checks'}, ${hints} ${hints === 1 ? 'hint' : 'hints'} used`,
     tips: [
       'pwd shows where you are, ls shows what is there, and cd moves you.',
       'Run ls before rm so you see exactly what you are about to delete.',
@@ -385,8 +392,8 @@ export const strings = {
   },
   home: {
     // XP and streak have no ceiling: full numbers get separators, the header shows them short (1.3K).
-    count: (n: number) => new Intl.NumberFormat('en').format(n),
-    short: (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n),
+    count: formatWhole,
+    short: formatCompact,
     skip: 'Skip to content',
     tabTitle: (page: string) => `${page} · GitOwl`,
     homeLabel: 'GitOwl home',
