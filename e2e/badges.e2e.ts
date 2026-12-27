@@ -109,6 +109,8 @@ test('the Logbook holds both pins, and the header none', async ({ page }) => {
   await expect(page.getByText('Click a pin to share it.')).toBeVisible()
   await shot(page, 'logbook')
   await page.goto('/#/')
+  // A hash change returns at once: wait for the homepage, or the shelf found may be the Logbook's on its way out.
+  await page.locator('#path').waitFor()
   await page.getByRole('list', { name: 'Pin shelf' }).scrollIntoViewIfNeeded()
   await shot(page, 'home-shelf')
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
