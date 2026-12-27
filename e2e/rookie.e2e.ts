@@ -81,3 +81,52 @@ test('a hostile progress file is refused or cleaned', async ({ page }) => {
   expect(kept.levels[1]).toMatchObject({ stars: 3, startedAt: null })
   expect(await page.evaluate(() => (window as unknown as { __ran?: number }).__ran)).toBeUndefined()
 })
+
+test('Back from another page puts the homepage where it was left, not cut short by the shorter page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await seed(page, null)
+  await page.goto('/')
+  const y = () => page.evaluate(() => Math.round(scrollY))
+  // From the footer, by its link. The page may still be arriving, so scroll until it is all there.
+  await expect.poll(async () => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    return y()
+  }).toBeGreaterThan(2000)
+  await page.waitForTimeout(200)
+  const bottom = await y()
+  await page.locator('footer a[href="#/privacy"]').first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/privacy/i)
+  await page.goBack()
+  await expect.poll(y).toBe(bottom)
+  // From the middle, by the address, and Forward then Back again.
+  await page.evaluate(() => scrollTo(0, 1200))
+  await expect.poll(y).toBe(1200)
+  await page.evaluate(() => (location.hash = '#/learn'))
+  await expect.poll(y).toBe(0)
+  await page.goBack()
+  await expect.poll(y).toBe(1200)
+  // A link home still starts at the top.
+  await page.evaluate(() => (location.hash = '#/logbook'))
+  await page.getByRole('link', { name: 'GitOwl home' }).first().click()
+  await expect.poll(y).toBe(0)
+})
+
+test('on desktop the progress message starts under Export and never widens the buttons', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await seed(page, null)
+  await page.goto('/#/logbook')
+  const card = page.locator('.lb-safe')
+  const text = card.locator('.lb-safe-copy p').first()
+  const before = (await text.boundingBox())!.width
+  // The longest message there is: the refused file.
+  await card.locator('input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('[]') })
+  const message = card.getByRole('status')
+  await expect(message).toContainText('nothing changed')
+  const exportBox = (await card.getByRole('button', { name: 'Export progress' }).boundingBox())!
+  const erase = (await card.getByRole('button', { name: 'Erase progress' }).boundingBox())!
+  const box = (await message.boundingBox())!
+  expect(Math.abs(box.x - exportBox.x)).toBeLessThanOrEqual(1)
+  expect(box.y).toBeGreaterThanOrEqual(exportBox.y + exportBox.height)
+  expect(box.x + box.width).toBeLessThanOrEqual(erase.x + erase.width + 1)
+  expect((await text.boundingBox())!.width).toBe(before)
+})

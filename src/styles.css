@@ -942,7 +942,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
     .lb-page .lb-safe { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
     .lb-page .lb-safe .lb-safe-copy { justify-items: center; }
     .lb-page .lb-safe-actions { justify-content: center; }
-    .lb-page .lb-safe-actions .lb-message { text-align: center; }
+    .lb-page .lb-safe-actions .lb-message:not(:empty) { text-align: center; }
     .faq-copy { justify-items: center; text-align: center; }
     .faq-copy .home-lead { margin-inline: auto; }
   }
@@ -1246,9 +1246,12 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .lb-safe-copy { display: grid; gap: var(--s-2); max-inline-size: var(--hero-copy); }
 .lb-h2 { letter-spacing: var(--track-title); font: var(--type-card); }
 .lb-safe-copy p { color: var(--text-soft); text-wrap: pretty; font: var(--type-body); }
-.lb-safe-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-3) var(--s-4); }
+.lb-safe-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; row-gap: var(--s-3); }
+/* Spaced by margins, not a column gap: a gap would count once more for the message and push it out from under Export. */
+.lb-safe-actions > :is(.sticker-btn, .lb-reset) ~ :is(.sticker-btn, .lb-reset) { margin-inline-start: var(--s-4); }
 .lb-safe-actions .sticker-btn { flex: none; }
-.lb-safe-actions .lb-message:not(:empty) { flex-basis: 100%; text-align: end; }
+/* The message starts under the first button and wraps within the buttons' width, so it never widens them and squeezes the text beside (owner 2026-12-28). */
+.lb-safe-actions .lb-message:not(:empty) { flex-basis: 100%; inline-size: 0; min-inline-size: 100%; text-align: start; }
 .lb-reset { padding-inline: var(--s-2); }
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
@@ -1308,6 +1311,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .lb-panel .sticker-btn { inline-size: 100%; }
   .lb-safe { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-7); padding: var(--s-4); }
   .lb-safe-actions { flex-direction: column; align-items: stretch; }
+  .lb-safe-actions > :is(.sticker-btn, .lb-reset) ~ :is(.sticker-btn, .lb-reset) { margin-inline-start: 0; }
   .lb-safe-actions .lb-reset { align-self: center; }
   /* Under stacked buttons the message sits in the middle, like the reset link above it. */
   .lb-safe-actions .lb-message:not(:empty) { flex-basis: auto; text-align: center; }
@@ -1434,6 +1438,13 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .lb-issue button { min-block-size: var(--target-min); margin-block: calc((var(--target-min) - var(--fs-ui) * var(--leading)) / -2); padding: 0; border: 0; background: none; color: var(--text); font: var(--type-ui); text-decoration: underline; text-underline-offset: var(--s-1); cursor: pointer; }
 .card .lb-message { text-align: center; font: var(--type-body); }
 .card .lb-message:empty { display: block; position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+/* Phones and tablets: Send stays on the sheet's bottom edge, the rest scrolls under it, so it is in reach above the keyboard (owner 2026-12-27). Same as Mia's Start button (.card-foot). */
+@media (max-width: 64rem) {
+  .lb-feedback .lb-confirm { position: sticky; inset-block-end: calc(var(--s-5) * -1); z-index: 1; margin-block-start: 0; margin-inline: calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
+}
+@media (max-width: 40rem) {
+  .lb-feedback .lb-confirm { inset-block-end: calc(max(var(--s-4), env(safe-area-inset-bottom)) * -1); margin-inline: calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); }
+}
 
 /* The level's bar is the site bar. */
 .level-bar { position: relative; margin: var(--s-5) var(--page-edge) 0; }
