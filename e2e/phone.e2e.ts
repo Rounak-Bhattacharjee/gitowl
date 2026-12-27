@@ -421,6 +421,29 @@ test('on a phone, while a name is typed, the pin steps aside and both buttons fi
   await expect(dialog.locator('.post-band')).toBeVisible()
 })
 
+test('on a phone, while feedback is typed, Send stays on the sheet\'s bottom edge above the keyboard', async ({ page }) => {
+  const passed = { started: true, passed: true, stars: 3 }
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) })
+  await page.goto('/#/logbook')
+  await page.getByRole('button', { name: 'Write feedback' }).tap()
+  const dialog = page.getByRole('dialog', { name: 'How did it go?' })
+  // As on an iPhone 13 with its keyboard up: 360 px of the screen still shows.
+  await page.evaluate(() => document.documentElement.style.setProperty('--app-h', '360px'))
+  await dialog.locator('textarea').tap()
+  await page.keyboard.type('I expected diff to show')
+  const send = dialog.getByRole('link', { name: /Send on GitHub/ })
+  const sheet = (await dialog.boundingBox())!
+  const box = (await send.boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(360)
+  expect(box.y + box.height).toBeLessThanOrEqual(sheet.y + sheet.height)
+  // What it covers scrolls under it, and the lines below it can still be reached.
+  await dialog.getByRole('button', { name: 'Copy it' }).scrollIntoViewIfNeeded()
+  const copy = (await dialog.getByRole('button', { name: 'Copy it' }).boundingBox())!
+  const after = (await send.boundingBox())!
+  expect(copy.y).toBeGreaterThanOrEqual(after.y + after.height - 1)
+  expect(copy.y + copy.height).toBeLessThanOrEqual(360)
+})
+
 test.describe('an iPhone keyboard over the terminal', () => {
   type View = EventTarget & { height: number; offsetTop: number }
   const move = (page: Page, to: { height?: number; offsetTop?: number }, tell = true) =>

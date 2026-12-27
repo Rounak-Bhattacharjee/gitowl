@@ -51,6 +51,9 @@ function levelFromHash(hash: string): number | undefined {
   return at >= 0 ? at : undefined
 }
 
+/** The homepage: no page address, or one of its own sections ("#path"). */
+const onHome = (hash: string) => !hash.startsWith('#/') || hash === '#/'
+
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => load())
   const [route, setRoute] = useState(() => location.hash)
@@ -147,7 +150,22 @@ export function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  // Where the homepage was scrolled to. Back from another page used to land short: the browser put the old position
+  // back while the shorter page was still drawn (owner's desktop, 2026-12-27). Saved only while the homepage is both
+  // the address and on screen: leaving, the address changes first; coming back, the page is drawn last, and Firefox
+  // scrolls in between.
+  const homeScroll = useRef(0)
+  const homeShown = useRef(onHome(location.hash))
   useEffect(() => {
+    const save = () => {
+      if (onHome(location.hash) && homeShown.current) homeScroll.current = scrollY
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [])
+  useEffect(() => {
+    // Back and Forward click no link, so nothing says where to land.
+    const traversed = landing.current === undefined
     const returning = lastRoute.current.replace('#/logbook/', '#/level/') === route && lastRoute.current !== route
     if (returning) {
       // On a phone the link lives in the menu, so focus goes to the menu button.
@@ -167,6 +185,15 @@ export function App() {
     }
     // Coming home from another page, focus goes to the heading instead of being lost.
     const home = route === '' || route === '#/'
+    // Back or Forward to the homepage: the place it was left, once the homepage is drawn again.
+    if (traversed && onHome(route) && !onHome(lastRoute.current)) {
+      const to = homeScroll.current
+      requestAnimationFrame(() => window.scrollTo(0, to))
+    }
+    homeShown.current = onHome(route)
+    // The browser keeps one setting per history entry: on the homepage's entries it leaves the scroll to the game, so
+    // WebKit cannot put its cut-short position back after the game's. Other pages keep the browser's own.
+    history.scrollRestoration = onHome(route) ? 'manual' : 'auto'
     if (home && lastRoute.current !== route && lastRoute.current.startsWith('#/') && lastRoute.current !== '#/') {
       const heading = document.querySelector<HTMLElement>('main h1')
       if (heading) {
