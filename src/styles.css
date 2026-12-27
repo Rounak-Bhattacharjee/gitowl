@@ -1279,6 +1279,8 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 }
 .lb-message { grid-column: 1 / -1; color: var(--text-soft); }
 .lb-message:empty { display: none; }
+/* When a result scrolls into view, it stops a little above the screen's edge, not on it. */
+:is(.lb-message, .post-status) { scroll-margin-block: var(--s-5); }
 /* the safe block keeps its message line even when empty, so Export or Import never changes its height */
 .lb-safe .lb-message { display: block; font: var(--type-body); }
 /* Empty, it takes no room but stays in the page so screen readers still hear it when text arrives. */

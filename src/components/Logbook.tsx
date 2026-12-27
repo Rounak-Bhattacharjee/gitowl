@@ -7,6 +7,7 @@ import { saveFile } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
+import { useResultLine } from '../hooks/useResultLine'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { SetPicker } from './SetPicker'
@@ -34,7 +35,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const [asking, setAsking] = useState(false)
   // A good file waiting for the player to say it may replace what is here.
   const [pending, setPending] = useState<Progress>()
-  const [message, setMessage] = useState('')
+  const [message, setMessage, messageLine] = useResultLine('')
   const done = shown.filter((level) => record(progress, level.id).passed).length
   const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
@@ -211,7 +212,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
           {/* Under the buttons and always one line tall, so a message never moves the page. */}
-          <p className="lb-message" role="status">{message}</p>
+          <p ref={messageLine} className="lb-message" role="status">{message}</p>
         </div>
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
@@ -246,7 +247,7 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
   // The answers live only on this page: closing the card keeps them, leaving the page drops them.
   const [open, setOpen] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
-  const [status, setStatus] = useState<'copied' | 'failed'>()
+  const [status, setStatus, statusLine] = useResultLine<'copied' | 'failed' | undefined>(undefined)
   const writeButton = useRef<HTMLButtonElement>(null)
   const added = useRef<HTMLDetailsElement>(null)
   const preview = useRef<HTMLPreElement>(null)
@@ -387,7 +388,7 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
           <button type="button" onClick={copy}>{t.copy}</button>{' '}
           {t.noAccountAfter}
         </p>
-        <p className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
+        <p ref={statusLine} className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
       </Dialog>
     )}
     </>

@@ -1090,3 +1090,50 @@ test.describe('cards and hints on desktop', () => {
     expect((await entries(page)).filter((entry) => !entry.endsWith(' 0s'))).toEqual([])
   })
 })
+
+// A button's result line can sit under the screen's bottom edge on a phone; it scrolls just into view (owner's iPhone, 2026-12-28).
+test.describe('on a phone, a button\'s short result line comes into view', () => {
+  const passed = { started: true, passed: true, stars: 3 }
+  const done = { version: 1, setupDone: true, shell: 'gitbash', levels: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, passed])) }
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }))
+    await seed(page, done)
+    await page.goto('/#/logbook')
+  })
+  // Scrolled only until the button shows, near the bottom of the screen.
+  const justShowing = (page: Page, name: string) => page.getByRole('button', { name }).evaluate((button) => scrollBy(0, button.getBoundingClientRect().bottom - innerHeight + 8))
+
+  test('Copy it in the feedback sheet', async ({ page }) => {
+    await page.getByRole('button', { name: 'Write feedback' }).tap()
+    const dialog = page.getByRole('dialog', { name: 'How did it go?' })
+    const copy = dialog.getByRole('button', { name: 'Copy it' })
+    await copy.evaluate((button) => button.scrollIntoView({ block: 'end' }))
+    await copy.tap()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Copied.' })).toHaveText('Copied.')
+    await expect.poll(() => dialog.locator('.lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+    await inView(page, 'dialog .lb-message')
+  })
+
+  test('Export progress', async ({ page }) => {
+    await justShowing(page, 'Export progress')
+    await page.getByRole('button', { name: 'Export progress' }).tap()
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Saved.')
+    await expect.poll(() => page.locator('main .lb-safe .lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  })
+
+  test('Import progress, wrong file', async ({ page }) => {
+    await justShowing(page, 'Import progress')
+    await page.locator('main .lb-safe input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('[]') })
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Not a GitOwl file. Nothing changed.')
+    await expect.poll(() => page.locator('main .lb-safe .lb-message').evaluate((line) => line.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  })
+
+  test('a line already on screen moves nothing', async ({ page }) => {
+    await page.locator('main .lb-safe').evaluate((card) => card.scrollIntoView({ block: 'center' }))
+    const before = await page.evaluate(() => Math.round(scrollY))
+    await page.getByRole('button', { name: 'Export progress' }).tap()
+    await expect(page.locator('main .lb-safe').getByRole('status')).toHaveText('Saved.')
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => Math.round(scrollY))).toBe(before)
+  })
+})
