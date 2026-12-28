@@ -1010,7 +1010,7 @@ describe('Pro 7: Mia’s comment', () => {
       const hint = (state: ShellState) => hintsOf(l.step(state))
 
       const a = hint(l.start('gitbash'))
-      expect(a[0].text).toContain('belongs on Mia’s branch, not on main')
+      expect(a[0].text).toMatch(/belongs on the (pull|merge) request’s branch, not on main/)
       expect(a[1].text).toContain(`${view} 8 --comments`)
       expect(a[1].text).toContain('git switch menu-prices')
       expect(a[2].commands).toEqual(['git switch menu-prices', ...FIX, 'git commit -am "Use two decimals"', 'git push'])
@@ -1031,7 +1031,7 @@ describe('Pro 7: Mia’s comment', () => {
       expect(push[2].commands).toEqual(['git push'])
 
       const wrong = hint(at(...FIX, 'git add menu.html', 'git commit -m "Use two decimals"'))
-      expect(wrong[0].text).toContain('not on Mia’s branch')
+      expect(wrong[0].text).toMatch(/not on the (pull|merge) request’s branch/)
       expect(wrong[1].text).toContain('git reset --hard origin/main')
       expect(wrong[2].commands?.slice(0, 3)).toEqual(['git reset --hard origin/main', 'git switch menu-prices', ...FIX.slice(0, 1)])
     }
@@ -1235,7 +1235,7 @@ describe('Pro 9: The right commit', () => {
       expect(release[2].commands).toEqual([`${tool} release create v1.0.0 --notes "Launch: the order page"`])
 
       const newest = hint(l, at('git tag -a v1.0.0 -m "Launch"'))
-      expect(newest[0].text).toContain('unfinished')
+      expect(newest[0].text).toContain('the launch commit')
       expect(newest[1].text).toContain('git tag -d v1.0.0')
       expect(newest[2].commands?.[0]).toBe('git tag -d v1.0.0')
 
@@ -1249,7 +1249,9 @@ describe('Pro 9: The right commit', () => {
 
       const noNotes = hint(l, at(TAG, 'git push origin v1.0.0', `${tool} release create v1.0.0 --notes ""`))
       expect(noNotes[0].text).toContain('no notes')
-      expect(noNotes[2].commands?.[0]).toBe(`${tool} release delete v1.0.0 --yes`)
+      const again = `${tool} release create v1.0.0 --notes "Launch: the order page"`
+      expect(noNotes[1].text).toContain(tool === 'gh' ? 'removes the release and keeps the tag' : 'it updates the release')
+      expect(noNotes[2].commands).toEqual(tool === 'gh' ? ['gh release delete v1.0.0 --yes', again] : [again])
 
       const stray = hint(l, at('git tag -a v1 -m "x" HEAD~1', 'git push --tags'))
       expect(stray[0].text).toContain('v1')

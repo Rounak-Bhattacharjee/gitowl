@@ -205,6 +205,16 @@ describe('gh release and glab release', () => {
     expect(run(made.state, 'glab release list').all).toMatch(/v1\.0\.0 {2}v1\.0\.0/)
   })
 
+  it('GitLab: creating a release that is there updates it, and the tag stays where it is', () => {
+    const lab = serverKey(LAB)!
+    const first = run(start(LAB), `git tag -a v1.0.0 -m "Launch" ${stable(start(LAB))}`, 'git push origin v1.0.0', 'glab release create v1.0.0 --name "Launch day" --notes ""').state
+    const tag = serverTagsOf(first.git, lab).get('v1.0.0')
+    const again = run(first, 'glab release create v1.0.0 --notes "The order page" --ref main')
+    expect(again.text).toContain('✓ Release updated\turl=https://gitlab.com/juniper-studio/juniper-bakery/-/releases/v1.0.0')
+    expect(releasesOf(again.state.git, lab)).toEqual([{ tag: 'v1.0.0', title: 'Launch day', notes: 'The order page' }])
+    expect(serverTagsOf(again.state.git, lab).get('v1.0.0')).toEqual(tag)
+  })
+
   it('the wrong tool for the host says so', () => {
     expect(run(start(LAB), 'gh release create v1 --notes "x"').all).toContain('GitHub')
     expect(run(start(), 'glab release create v1 --notes "x"').all).toContain('GitLab')

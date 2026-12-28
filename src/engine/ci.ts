@@ -6,7 +6,7 @@ import type { Command, CommandContext, CommandResult } from './commands'
 import { ancestors, checkAt, pullsOf, type CheckRule, type GitWorld, type PullRequest } from './git/model'
 import { errors, isPull, isTarget, KINDS, lines, locate, parse, resolve, type Spec, type Target } from './pr'
 import type { Line } from './types'
-import { table } from './table'
+import { isNarrow, table } from './table'
 
 /** One run of the test on one commit of a hosted branch. */
 export type Run = { rule: CheckRule; passed: boolean; received: string | undefined; id: number; job: number; branch: string }
@@ -63,7 +63,13 @@ export function prChecks(context: CommandContext): CommandResult {
   const head: Line[] = run.passed
     ? lines('All checks were successful', '0 cancelled, 0 failing, 1 successful, 0 skipped, and 0 pending checks')
     : lines('Some checks were not successful', '0 cancelled, 1 failing, 0 successful, 0 skipped, and 0 pending checks')
-  return { out: [...head, [''], ...table([[run.passed ? '✓' : 'X', run.rule.name, run.passed ? '9s' : '12s', url]], [1])] }
+  const mark = run.passed ? '✓' : 'X'
+  const elapsed = run.passed ? '9s' : '12s'
+  // The description is empty for a GitHub Actions check. On a phone the header and that column stay out (owner 2026-12-28).
+  const rows = isNarrow()
+    ? table([[mark, run.rule.name, elapsed, url]], [1])
+    : table([['', 'NAME', 'DESCRIPTION', 'ELAPSED', 'URL'], [mark, run.rule.name, '', elapsed, url]], [1])
+  return { out: [...head, [''], ...rows] }
 }
 
 /** gh run view <id> [--log-failed] */

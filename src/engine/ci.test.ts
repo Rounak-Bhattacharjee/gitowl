@@ -3,6 +3,7 @@ import { createFs, HOME } from './fs'
 import { runFor } from './ci'
 import { gitCommands } from './git'
 import { createWorld, pullsOf, serverKey, setCheck, teammatePush } from './git/model'
+import { setColumns } from './table'
 import { createShell, execute, lineText, type ShellState } from './shell'
 
 const HUB = 'https://github.com/juniper-studio/juniper-bakery.git'
@@ -39,7 +40,8 @@ describe('gh pr checks and gh run view', () => {
   it('shows a failing check, then the log with the line that is wrong', () => {
     const checks = run(hub(), 'gh pr checks')
     expect(checks.text[0]).toBe('Some checks were not successful')
-    expect(checks.text.at(-1)).toMatch(/^X {2}test {2}12s {2}https:\/\/github\.com\/juniper-studio\/juniper-bakery\/actions\/runs\/\d+\/job\/\d+$/)
+    expect(checks.text.at(-2)).toBe('   NAME  DESCRIPTION  ELAPSED  URL')
+    expect(checks.text.at(-1)).toMatch(/^X {2}test {15}12s {6}https:\/\/github\.com\/juniper-studio\/juniper-bakery\/actions\/runs\/\d+\/job\/\d+$/)
     const id = /runs\/(\d+)\//.exec(checks.text.at(-1)!)![1]
     const log = run(checks.state, `gh run view ${id} --log-failed`).text.join('\n')
     expect(log).toContain('prices.html:3')
@@ -51,8 +53,22 @@ describe('gh pr checks and gh run view', () => {
     const before = run(hub(), 'gh pr checks')
     const after = run(fix(before.state).state, 'gh pr checks')
     expect(after.text[0]).toBe('All checks were successful')
-    expect(after.text.at(-1)).toMatch(/^✓ {2}test {2}9s {2}https:/)
+    expect(after.text.at(-1)).toMatch(/^✓ {2}test {15}9s {7}https:/)
     expect(after.text.at(-1)).not.toBe(before.text.at(-1))
+  })
+
+  it('keeps the short form on a phone', () => {
+    const state = hub()
+    try {
+      setColumns(42)
+      const { text } = run(state, 'gh pr checks')
+      expect(text.join('\n')).not.toContain('DESCRIPTION')
+      expect(text.at(-1)).toMatch(/^X {2}test {2}12s {2}https:/)
+      setColumns(50)
+      expect(run(state, 'gh pr checks').text.at(-2)).toBe('   NAME  DESCRIPTION  ELAPSED  URL')
+    } finally {
+      setColumns(undefined)
+    }
   })
 
   it('does not re-run on a commit you have not pushed', () => {

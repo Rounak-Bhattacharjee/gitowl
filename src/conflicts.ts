@@ -59,11 +59,12 @@ export function chosen(conflict: Conflict, choice: Choice): string {
   return ended(conflict.ours) + conflict.theirs
 }
 
-/** Settles the conflict at this position (counting conflicts only) and returns the new file text. */
-export function accept(text: string, which: number, choice: Choice): string {
+/** The file with each picked conflict settled. A conflict without a pick keeps its marker lines. */
+export function settle(text: string, picks: readonly (Choice | undefined)[]): string {
   let seen = -1
   return join(parse(text).map((segment): Segment => {
-    if (segment.kind !== 'conflict' || ++seen !== which) return segment
-    return { kind: 'text', text: chosen(segment, choice) }
+    if (segment.kind !== 'conflict') return segment
+    const pick = picks[++seen]
+    return pick ? { kind: 'text', text: chosen(segment, pick) } : segment
   }))
 }

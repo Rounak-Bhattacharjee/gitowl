@@ -13,6 +13,10 @@ export const setColumns = (count: number | undefined) => {
   columns = count && count > 0 ? Math.floor(count) : DEFAULT_COLUMNS
 }
 
+/** A phone held upright fits about 30 to 45 characters across; a computer's terminal starts well above this. */
+const NARROW = 50
+export const isNarrow = () => columns < NARROW
+
 const cut = (text: string, width: number) => (text.length <= width ? text : `${text.slice(0, Math.max(width - 1, 0))}…`)
 
 /**
