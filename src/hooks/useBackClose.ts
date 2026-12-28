@@ -27,6 +27,16 @@ const releaseScroll = () => {
   kept = undefined
 }
 
+// After a reload just as a sheet opened, Chromium leaves the sheet's mark on the page's own entry, and closing the next
+// sheet stepped back to the homepage. Each mark therefore says where in the history it was made. Found somewhere else, it
+// goes, and the next sheet adds its own entry. Found in its place, the next sheet takes it over.
+type Entry = { index: number; key: string; url: string | null }
+type Navigation = { currentEntry: Entry | null; entries(): Entry[]; traverseTo(key: string): Record<'committed' | 'finished', Promise<unknown>> }
+// Newer browsers only; the others go by the length of the history.
+const navigation = typeof window === 'undefined' ? undefined : (window as { navigation?: Navigation }).navigation
+const place = () => navigation?.currentEntry?.index ?? history.length
+if (typeof window !== 'undefined' && history.state?.sheet && history.state.place !== place()) history.replaceState(null, '')
+
 // history.back() only lands later. Until then the entry on top still belongs to the sheet that is leaving.
 let stepping = false
 if (typeof window !== 'undefined') window.addEventListener('popstate', () => {
@@ -36,7 +46,14 @@ if (typeof window !== 'undefined') window.addEventListener('popstate', () => {
 })
 const stepBack = () => {
   stepping = true
-  history.back()
+  // After such a reload Chromium's back() can also skip the page's entry, so where the browser can, name the entry.
+  const under = navigation?.entries()[place() - 1]
+  if (navigation && under?.url === location.href) {
+    const step = navigation.traverseTo(under.key)
+    // Cut short by another move, such as a link: that move wins, as it does over back().
+    step.committed.catch(() => {})
+    step.finished.catch(() => {})
+  } else history.back()
 }
 
 /** The phone's Back button or swipe closes an open sheet before it leaves the page. Returns the way to close it. */
@@ -62,8 +79,9 @@ export function useBackClose(open: boolean, onClose: () => void): () => void {
       // A sheet that hands over to another one (hint to picture) takes over the entry instead of stacking a second.
       // Before the new entry, which takes the page entry's setting.
       keepScroll()
-      if (here && here !== id) history.replaceState({ sheet: id }, '')
-      else if (!here) history.pushState({ sheet: id }, '')
+      if (!here) history.pushState({ sheet: id }, '')
+      // The place is only known once the entry is there.
+      if (here !== id) history.replaceState({ sheet: id, place: place() }, '')
       window.addEventListener('popstate', onPop)
     }
     // Opened while the last sheet is still stepping back: taking its entry now would get this one closed too.

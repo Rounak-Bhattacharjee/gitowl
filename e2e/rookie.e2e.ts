@@ -103,6 +103,8 @@ test('Back from another page puts the homepage where it was left, not cut short 
   // From the middle, by the address, and Forward then Back again.
   await page.evaluate(() => scrollTo(0, 1200))
   await expect.poll(y).toBe(1200)
+  // The browser tells the page about a scroll on the next frame. No player leaves faster than that.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   await page.evaluate(() => (location.hash = '#/learn'))
   await expect.poll(y).toBe(0)
   await page.goBack()
