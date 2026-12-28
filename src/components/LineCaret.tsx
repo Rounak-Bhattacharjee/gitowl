@@ -1,24 +1,35 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
+/** One line on a computer; on a phone a box that grows, so a long command is all in view. */
+export type LineField = HTMLInputElement | HTMLTextAreaElement
+
 /**
  * The blinking cursor on a touch screen. iOS places its own while keepPageStill holds the line off the screen, so it was
  * missing or in the wrong place, and moving it from code made the page slide. This one only reads where the cursor is.
  */
-export function LineCaret({ field }: { field: RefObject<HTMLInputElement | null> }) {
+export function LineCaret({ field }: { field: RefObject<LineField | null> }) {
   const mark = useRef<HTMLSpanElement>(null)
+  const ghost = useRef<HTMLSpanElement>(null)
 
   const place = () => {
     const input = field.current
     const element = mark.current
-    if (!input || !element) return
-    const { selectionStart, selectionEnd, scrollLeft, clientWidth, offsetLeft, offsetTop, offsetHeight } = input
-    const style = getComputedStyle(input)
-    const pen = document.createElement('canvas').getContext('2d')
-    if (pen) pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    const x = (pen?.measureText(input.value.slice(0, selectionStart ?? 0)).width ?? 0) - scrollLeft
+    const copy = ghost.current
+    if (!input || !element || !copy) return
+    const { selectionStart, selectionEnd, scrollLeft, scrollTop, clientWidth, clientHeight, offsetLeft, offsetTop, offsetHeight } = input
+    // The same text in an unseen copy of the box, with a marker where the cursor is, so it wraps as the box does.
+    // The invisible character at the end gives an empty line its height.
+    const grows = input instanceof HTMLTextAreaElement
+    const at = selectionStart ?? 0
+    const spot = document.createElement('span')
+    copy.className = grows ? 'line-ghost is-wrapped' : 'line-ghost'
+    copy.style.inlineSize = `${clientWidth}px`
+    copy.replaceChildren(input.value.slice(0, at), spot, `${input.value.slice(at)}\u200b`)
+    const x = spot.offsetLeft - scrollLeft
+    const row = grows ? spot.offsetTop + (spot.offsetHeight - element.offsetHeight) / 2 - scrollTop : (offsetHeight - element.offsetHeight) / 2
     // Selected text has its own highlight and handles; scrolled out of the line, there is nothing to show.
-    element.hidden = selectionStart !== selectionEnd || x < -1 || x > clientWidth + 1
-    const next = `translate(${Math.round(offsetLeft + Math.min(x, clientWidth - element.offsetWidth))}px, ${Math.round(offsetTop + (offsetHeight - element.offsetHeight) / 2)}px)`
+    element.hidden = selectionStart !== selectionEnd || x < -1 || (!grows && x > clientWidth + 1) || row < -1 || row + element.offsetHeight > clientHeight + 1
+    const next = `translate(${Math.round(offsetLeft + Math.min(x, clientWidth - element.offsetWidth))}px, ${Math.round(offsetTop + row)}px)`
     if (next === element.dataset.at) return
     element.dataset.at = next
     element.style.transform = next
@@ -49,5 +60,10 @@ export function LineCaret({ field }: { field: RefObject<HTMLInputElement | null>
     // place only reads refs, so the first one stays good.
   }, [field])
 
-  return <span ref={mark} className="line-caret" aria-hidden="true" />
+  return (
+    <>
+      <span ref={ghost} className="line-ghost" aria-hidden="true" />
+      <span ref={mark} className="line-caret" aria-hidden="true" />
+    </>
+  )
 }

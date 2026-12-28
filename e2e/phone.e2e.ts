@@ -571,8 +571,8 @@ test.describe('an iPhone keyboard over the terminal', () => {
   test('nothing moves the cursor while the keyboard opens, or iOS slides the page after all', async ({ page }) => {
     await page.addInitScript(() => {
       const seen = Object.assign(window as unknown as { moves: number[] }, { moves: [] })
-      const move = HTMLInputElement.prototype.setSelectionRange
-      HTMLInputElement.prototype.setSelectionRange = function (...range) {
+      const move = HTMLTextAreaElement.prototype.setSelectionRange
+      HTMLTextAreaElement.prototype.setSelectionRange = function (...range) {
         // While the line is held off the screen iOS does not look; after that it does.
         if (this.matches('.term-input') && document.activeElement === this && !this.style.transform) seen.moves.push(range[0] ?? 0)
         return move.apply(this, range)
@@ -601,6 +601,44 @@ test.describe('an iPhone keyboard over the terminal', () => {
     expect(await input.evaluate((field: HTMLInputElement) => field.value.length - field.selectionStart!)).toBe(1)
   })
 
+  test('a long command is all in view, and its start can be tapped and changed', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 12)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+    await input.tap()
+    await move(page, { height: 388 })
+    // A short text of your own: the row of words is empty, as it is while the long command is typed.
+    await page.keyboard.type('zz')
+    const [oneLine, runAt] = [(await box('.term-input')).height, (await box('.term-run')).y]
+    await page.getByRole('button', { name: 'Clear the line' }).tap()
+    const command = 'echo "<p>Hours: 8 to 4</p>" >> index.html'
+    await page.keyboard.type(command, { delay: 5 })
+    await expect.poll(async () => (await box('.term-input')).height).toBeGreaterThan(oneLine)
+    // Nothing hidden sideways or below, and Run has not moved under the finger.
+    expect(await input.evaluate((field) => field.scrollWidth <= field.clientWidth && field.scrollHeight <= field.clientHeight + 1)).toBe(true)
+    expect(Math.abs((await box('.term-run')).y - runAt)).toBeLessThanOrEqual(1)
+    for (const selector of ['.prompt', '.term-run', '.line-del', '.words']) await inView(page, selector)
+    // A tap on its first word puts the cursor there.
+    const field = await box('.term-input')
+    await page.touchscreen.tap(field.x + 12, field.y + 22)
+    expect(await input.evaluate((line: HTMLTextAreaElement) => line.selectionStart!)).toBeLessThan(5)
+    await input.evaluate((line: HTMLTextAreaElement) => line.setSelectionRange(16, 17))
+    await page.keyboard.type('9')
+    await expect(input).toHaveValue(command.replace(command[16], '9'))
+    // Enter runs it, a new line from the keyboard does too, and the line is one row again.
+    await page.keyboard.press('Enter')
+    await expect(input).toHaveValue('')
+    expect((await box('.term-input')).height).toBe(oneLine)
+    await input.fill('pwd')
+    await input.evaluate((line: HTMLTextAreaElement) => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(line, 'pwd\n')
+      line.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertLineBreak' }))
+    })
+    await expect(input).toHaveValue('')
+    await expect(page.locator('.term-screen')).toContainText('/Users/you/projects/juniper-bakery')
+  })
+
   test('the game draws the cursor where the next letter goes', async ({ page }) => {
     await seed(page)
     await openLevel(page, 1)
@@ -614,11 +652,15 @@ test.describe('an iPhone keyboard over the terminal', () => {
       const line = field.getBoundingClientRect()
       const copy = Object.assign(document.createElement('span'), { textContent: field.value.slice(0, field.selectionStart!) })
       const { fontFamily, fontSize, fontWeight, fontVariantLigatures } = getComputedStyle(field)
-      Object.assign(copy.style, { position: 'fixed', whiteSpace: 'pre', fontFamily, fontSize, fontWeight, fontVariantLigatures })
+      // The same box, so a long command wraps in it as it does on the line.
+      Object.assign(copy.style, { position: 'fixed', left: '0', top: '0', width: `${field.clientWidth}px`, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily, fontSize, fontWeight, fontVariantLigatures, lineHeight: getComputedStyle(field).lineHeight })
+      const end = document.createElement('span')
+      copy.append(end, field.value.slice(field.selectionStart!))
       document.body.append(copy)
-      const x = line.left + copy.getBoundingClientRect().width - field.scrollLeft
+      const x = line.left + end.getBoundingClientRect().left
+      const y = line.top + parseFloat(getComputedStyle(field).paddingTop) + end.getBoundingClientRect().top - field.scrollTop
       copy.remove()
-      return { across: Math.abs(mark.left - Math.min(x, line.right - mark.width)), inLine: mark.top >= line.top && mark.bottom <= line.bottom }
+      return { across: Math.abs(mark.left - Math.min(x, line.right - mark.width)) + Math.max(0, Math.abs(mark.top - y) - 6), inLine: mark.top >= line.top && mark.bottom <= line.bottom }
     })
     const right = async (where: string) => {
       await expect(cursor, where).toBeVisible()
@@ -637,6 +679,11 @@ test.describe('an iPhone keyboard over the terminal', () => {
     await page.keyboard.press('End')
     await page.keyboard.type(' --oneline --graph --all --decorate --stat', { delay: 5 })
     await right('longer than the line')
+    await page.keyboard.press('Home')
+    await input.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(4, 4))
+    await right('back in the first row of a long command')
+    await input.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(field.value.length, field.value.length))
+    await right('at its end again')
     await move(page, { height: 388, offsetTop: 75 })
     await right('page moved')
     // Selected text shows its own highlight.

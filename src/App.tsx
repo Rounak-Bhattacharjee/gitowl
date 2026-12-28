@@ -460,7 +460,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
     // On a phone the on-screen keyboard hides Check it. Meeting the last goal puts the keyboard away so it shows.
     // Only the typing field on a touch screen: a hardware keyboard keeps its focus.
     const field = document.activeElement
-    if (phone && justFinished(stage, next) && field?.matches('input.term-input') && window.matchMedia?.('(pointer: coarse)').matches) (field as HTMLElement).blur()
+    if (phone && justFinished(stage, next) && field?.matches('.term-input') && window.matchMedia?.('(pointer: coarse)').matches) (field as HTMLElement).blur()
     const typed = next.session.history.at(-1)!
     if (lesson && next.session.history.length > stage.session.history.length && lesson.after(next.session.shell, typed)) {
       setHit(typed)
