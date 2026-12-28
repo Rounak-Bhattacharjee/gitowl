@@ -39,6 +39,8 @@ test('the whole game runs under the real headers with no outside request, violat
   await page.goto('/#/learn')
   await page.goto('/#/learn/faq')
   await page.goto('/#/logbook')
+  // Chrome's own save window cannot be used here, so the file goes the way the other browsers save it.
+  await page.evaluate(() => Reflect.deleteProperty(window, 'showSaveFilePicker'))
   // Export saves a file from a blob: address; Import reads one. Both must work under the policy.
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export progress' }).click()

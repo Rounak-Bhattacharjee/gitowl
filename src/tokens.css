@@ -36,6 +36,7 @@
 
   /* motion: transform and opacity only, once per action, nothing while typing */
   --d-press: 90ms; --d-quick: 160ms; --d-base: 260ms; --d-move: 460ms; --d-slow: 700ms;
+  --d-note: 6s;    /* a floating result stays this long: reading time, not motion, so reduced motion keeps it */
   --d-stuck: 10s;   /* before the loading screen gives up: not motion, so reduced motion keeps it */
   --d-flip: 800ms;       /* one turn of the loading sticker; it only runs when motion is allowed */
   --ease-turn: cubic-bezier(.5, 0, .9, .5);   /* the sticker picks up speed as it turns away */

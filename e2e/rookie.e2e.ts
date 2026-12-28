@@ -115,24 +115,95 @@ test('Back from another page puts the homepage where it was left, not cut short 
   await expect.poll(y).toBe(0)
 })
 
-test('on desktop the progress message starts under Export and never widens the buttons', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await seed(page, null)
+test('on desktop a progress result floats, leaves by itself when good and waits to be closed when not', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'showSaveFilePicker'))
   await page.goto('/#/logbook')
   const card = page.locator('.lb-safe')
-  const text = card.locator('.lb-safe-copy p').first()
-  const before = (await text.boundingBox())!.width
-  // On screen first, so the result line does not scroll the page while it is measured.
-  await card.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-  // The longest message there is: the refused file.
-  await card.locator('input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('[]') })
-  const message = card.getByRole('status')
-  await expect(message).toContainText('Nothing changed')
-  const exportBox = (await card.getByRole('button', { name: 'Export progress' }).boundingBox())!
-  const erase = (await card.getByRole('button', { name: 'Erase progress' }).boundingBox())!
-  const box = (await message.boundingBox())!
-  expect(Math.abs(box.x - exportBox.x)).toBeLessThanOrEqual(1)
-  expect(box.y).toBeGreaterThanOrEqual(exportBox.y + exportBox.height)
-  expect(box.x + box.width).toBeLessThanOrEqual(erase.x + erase.width + 1)
-  expect((await text.boundingBox())!.width).toBe(before)
+  const note = page.locator('.float-note')
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+  const exporting = card.getByRole('button', { name: 'Export progress' })
+  await exporting.focus()
+  const before = await height()
+  await page.keyboard.press('Enter')
+  await expect(note).toHaveText('Saved.')
+  await expect(card.getByRole('status')).toHaveText('Saved.')
+  await expect(exporting).toBeFocused()
+  // Nothing on the page moves, the box stays clear of the note, and there is nothing to close.
+  expect(await height()).toBe(before)
+  await expect(async () => {
+    expect((await card.boundingBox())!.y + (await card.boundingBox())!.height).toBeLessThanOrEqual((await note.boundingBox())!.y)
+  }).toPass()
+  await expect(note.getByRole('button')).toHaveCount(0)
+  await expect(note).toHaveCount(0, { timeout: 9000 })
+
+  await card.locator('input[type=file]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('nope') })
+  await expect(note).toContainText('Nothing changed')
+  await page.waitForTimeout(6500)
+  await page.getByRole('button', { name: 'Close message' }).click()
+  await expect(note).toHaveCount(0)
+})
+
+test('on desktop "Saved." waits until the file is saved, and a cancel says nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  // Stands in for the browser's save window, which stays open until the test answers it.
+  await page.addInitScript(() => {
+    const answers: { save: () => void; cancel: () => void } = { save: () => {}, cancel: () => {} }
+    Object.assign(window, {
+      answers,
+      showSaveFilePicker: () =>
+        new Promise((resolve, reject) => {
+          answers.save = () => resolve({ createWritable: async () => ({ write: async (blob: Blob) => Object.assign(window, { wrote: await blob.text() }), close: async () => {} }) })
+          answers.cancel = () => reject(new DOMException('', 'AbortError'))
+        }),
+    })
+  })
+  await page.goto('/#/logbook')
+  const answer = (how: 'save' | 'cancel') => page.evaluate((way) => (window as unknown as { answers: Record<string, () => void> }).answers[way](), how)
+  const note = page.locator('.float-note')
+  const exporting = page.getByRole('button', { name: 'Export progress' })
+  await exporting.click()
+  await page.waitForTimeout(1500)
+  await expect(note).toHaveCount(0)
+  await answer('cancel')
+  await page.waitForTimeout(300)
+  await expect(note).toHaveCount(0)
+  await exporting.click()
+  await answer('save')
+  await expect(note).toHaveText('Saved.')
+  expect(JSON.parse(await page.evaluate(() => (window as unknown as { wrote: string }).wrote))).toHaveProperty('version')
+})
+
+test('where the browser cannot tell, "Saved." waits for its save window to close', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'showSaveFilePicker'))
+  await page.goto('/#/logbook')
+  await page.getByRole('button', { name: 'Export progress' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForTimeout(1800)
+  await expect(page.locator('.float-note')).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.float-note')).toHaveText('Saved.')
+})
+
+test('on a phone the result stays under the buttons, with nothing floating', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 })
+  await page.goto('/#/logbook')
+  const card = page.locator('.lb-safe')
+  await card.getByRole('button', { name: 'Export progress' }).click()
+  await expect(card.locator('.lb-message')).toHaveText('Saved.')
+  await expect(card.locator('.lb-message')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.float-note')).toHaveCount(0)
+})
+
+test('with Rookie finished, Play opens Pro from the homepage and from the Logbook with a Rookie level behind it', async ({ page }) => {
+  const levels = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((id) => [id, { started: true, passed: true, stars: 3 }]))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await seed(page, { version: 1, setupDone: true, currentLevel: 8, levels })
+  await page.getByRole('button', { name: 'Play Pro level 1' }).click()
+  await expect(page).toHaveURL(/#\/level\/9$/)
+  await openLevel(page, 8)
+  await page.goto('/#/logbook')
+  await page.getByRole('button', { name: 'Play Pro level 1' }).click()
+  await expect(page).toHaveURL(/#\/level\/9$/)
 })

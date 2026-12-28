@@ -3,11 +3,12 @@ import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
 import { canSave, exportProgress, fresh, MAX_FILE, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
-import { saveFile } from '../saveFile'
+import { saveFile, saveFileAndWait } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
 import { useResultLine } from '../hooks/useResultLine'
+import { useResult } from './FloatingNote'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { SetPicker } from './SetPicker'
@@ -35,11 +36,11 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
   const [asking, setAsking] = useState(false)
   // A good file waiting for the player to say it may replace what is here.
   const [pending, setPending] = useState<Progress>()
-  const [message, setMessage, messageLine] = useResultLine('')
   // Import and Erase change how much of the page sits above the progress box, so it would jump away from the finger
   // (owner's iPhone, 2026-12-28). The page scrolls by that change, keeping the box where it was on screen. It waits a
   // frame, until the page has also changed address if a level was open behind the Logbook.
   const safeBox = useRef<HTMLElement>(null)
+  const { phone, say, line, float } = useResult(safeBox)
   const boxWasAt = useRef<number | undefined>(undefined)
   const holdBox = () => {
     boxWasAt.current = safeBox.current?.getBoundingClientRect().top
@@ -75,12 +76,15 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
     if (fromLevel) location.hash = '#/logbook'
   }
 
-  const download = () => {
+  const download = async () => {
+    const file = new Blob([exportProgress(progress)], { type: 'application/json' })
     try {
-      saveFile(new Blob([exportProgress(progress)], { type: 'application/json' }), text.file)
-      setMessage(text.exported)
+      // Desktop browsers can ask where to save first: "Saved." waits for that window, and a cancel says nothing.
+      if (phone) saveFile(file, text.file)
+      else if (!(await saveFileAndWait(file, text.file))) return
+      say(text.exported)
     } catch {
-      setMessage(text.exportFailed)
+      say(text.exportFailed, true)
     }
   }
 
@@ -88,7 +92,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
     if (!file) return
     const imported = file.size > MAX_FILE ? null : tryParse(await file.text().catch(() => ''))
     if (fileInput.current) fileInput.current.value = ''
-    if (!imported) setMessage(text.importBad)
+    if (!imported) say(text.importBad, true)
     // Nothing played here yet: there is nothing to ask about.
     else if (Object.values(progress.levels).some((level) => level.started || level.passed)) {
       // The box hands focus back to whatever had it when it opened: the file picker does not always leave it here.
@@ -101,7 +105,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
     // The theme and terminal on this browser stay as they are; the record comes from the file.
     holdBox()
     setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
-    setMessage(text.imported)
+    say(text.imported)
     leaveLevel()
   }
 
@@ -110,7 +114,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
     setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell, host: old.host }))
     setAsking(false)
     setOpen(new Set([inSet(levels, 'rookie')[0].id, inSet(levels, 'pro')[0].id]))
-    setMessage(text.resetDone)
+    say(text.resetDone)
     leaveLevel()
     queueMicrotask(() => heading.current?.focus({ preventScroll: true }))
   }
@@ -225,14 +229,14 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
           {!saving && <p className="lb-nosave" role="alert">{text.notSaving}</p>}
         </div>
         <div className="lb-safe-actions">
-          <button type="button" className="sticker-btn" onClick={download}>{text.export}</button>
+          <button type="button" className="sticker-btn" onClick={() => void download()}>{text.export}</button>
           <button type="button" className="sticker-btn" ref={importButton} onClick={() => fileInput.current?.click()}>{text.import}</button>
           <input ref={fileInput} hidden type="file" accept="application/json,.json" aria-label={text.importPrompt} onChange={(event) => void upload(event.target.files?.[0])} />
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
-          {/* Under the buttons and always one line tall, so a message never moves the page. */}
-          <p ref={messageLine} className="lb-message" role="status">{message}</p>
+          {line}
         </div>
+        {float}
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
           <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset} className="card is-ask">

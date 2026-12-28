@@ -56,6 +56,39 @@ test.describe('narrow phone', () => {
   })
 })
 
+test('a long past command starts right after the prompt and wraps from the left, as in a real terminal', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
+  await page.setViewportSize(PHONE.viewport)
+  await openLevel(page, 12)
+  const command = 'echo "<p>Hours: 8 to 4</p>" >> index.html'
+  await run(page, command)
+  const past = page.locator('.again').first()
+  const { first, second, edge, before } = await past.evaluate((element) => {
+    const rows = [...element.getClientRects()]
+    const prompt = document.createRange()
+    prompt.selectNodeContents(element.parentElement!)
+    prompt.setEndBefore(element)
+    const pre = element.closest('pre')!.getBoundingClientRect()
+    return { first: rows[0], second: rows[1], edge: pre.left, before: [...prompt.getClientRects()].at(-1)! }
+  })
+  // On the prompt's own row, straight after it; the next row starts at the edge.
+  expect(Math.abs(first.top + first.height / 2 - (before.top + before.height / 2))).toBeLessThan(6)
+  expect(Math.abs(first.left - before.right)).toBeLessThanOrEqual(1)
+  expect(Math.abs(second.left - edge)).toBeLessThanOrEqual(1)
+  // It still goes back on the line, by tap and by keyboard.
+  const input = page.getByRole('textbox', { name: 'Command' })
+  await input.fill('')
+  await past.click()
+  await expect(input).toHaveValue(command)
+  // A tap leaves the line in use, so the phone's keyboard stays up.
+  await expect(input).toBeFocused()
+  for (const use of [() => past.press('Enter'), () => past.press(' ')]) {
+    await input.fill('')
+    await use()
+    await expect(input).toHaveValue(command)
+  }
+})
+
 test('a past command is at least 24px to tap, and a hint keeps gift-cards whole', async ({ page }) => {
   await seed(page)
   await page.reload()
@@ -599,6 +632,61 @@ test.describe('an iPhone keyboard over the terminal', () => {
     await page.waitForTimeout(700)
     expect(await moves(), 'message word').toEqual([])
     expect(await input.evaluate((field: HTMLInputElement) => field.value.length - field.selectionStart!)).toBe(1)
+  })
+
+  test('a finger drags a long command sideways, on one line, and a tap still places the cursor', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 12)
+    const input = page.getByRole('textbox', { name: 'Command' })
+    const height = (await input.boundingBox())!.height
+    await input.tap()
+    await move(page, { height: 388 })
+    const command = 'echo "<p>Hours: 8 to 4</p>" >> index.html'
+    await page.keyboard.type(command, { delay: 5 })
+    const left = () => input.evaluate((field) => field.scrollLeft)
+    await expect.poll(left).toBeGreaterThan(50)
+    // Still one row, with the hidden start faded.
+    expect((await input.boundingBox())!.height).toBe(height)
+    await expect(input).toHaveAttribute('data-cut', 'start')
+    /** A finger from one place to another, in small steps. Says whether the lift was left to become a tap. */
+    const drag = (by: number, wait = 0) => input.evaluate(async (field, { by, wait }) => {
+      const box = field.getBoundingClientRect()
+      const at = (x: number) => ({ identifier: 1, clientX: x, clientY: box.top + 20 })
+      const send = (type: string, x: number) => {
+        const event = new Event(type, { bubbles: true, cancelable: true })
+        Object.assign(event, { touches: type === 'touchend' ? [] : [at(x)] })
+        return field.dispatchEvent(event)
+      }
+      const from = box.left + 40
+      send('touchstart', from)
+      await new Promise((done) => setTimeout(done, wait))
+      for (let step = 1; step <= 10; step++) send('touchmove', from + (by * step) / 10)
+      return send('touchend', from + by)
+    }, { by, wait })
+    const cursor = () => input.evaluate((field: HTMLInputElement) => field.selectionStart)
+    expect(await drag(600)).toBe(false)
+    expect(await left()).toBe(0)
+    await expect(input).toHaveAttribute('data-cut', 'end')
+    expect(await cursor()).toBe(command.length)
+    // The drawn cursor is out of view with its place in the text.
+    await expect(page.locator('.line-caret')).toBeHidden()
+    expect(await drag(-60)).toBe(false)
+    expect(await left()).toBeGreaterThan(40)
+    await expect(input).toHaveAttribute('data-cut', 'start end')
+    // A small slip is a tap; a finger that rests first is left to the phone.
+    const before = await left()
+    expect(await drag(4)).toBe(true)
+    expect(await drag(100, 400)).toBe(true)
+    expect(await left()).toBe(before)
+    // A tap near the start puts the cursor there, and the text changes there.
+    await drag(600)
+    const box = (await input.boundingBox())!
+    await page.touchscreen.tap(box.x + 12, box.y + box.height / 2)
+    expect(await cursor()).toBeLessThan(5)
+    // A short command has nothing to drag and no fade.
+    await input.fill('pwd')
+    await expect(input).toHaveAttribute('data-cut', '')
+    expect(await drag(100)).toBe(true)
   })
 
   test('the game draws the cursor where the next letter goes', async ({ page }) => {

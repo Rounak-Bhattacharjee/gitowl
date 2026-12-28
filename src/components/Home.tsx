@@ -1,6 +1,6 @@
 import type { ShellId } from '../engine/types'
-import { levelCards } from '../home'
-import { inSet, levelNumber, levels, type SetId } from '../levels'
+import { levelCards, levelToPlay } from '../home'
+import { inSet, levelNumber, levels, type SetId, type Level } from '../levels'
 import { nextLevel, record, type Progress, type Theme } from '../progress'
 import { strings } from '../strings'
 import { SiteFooter } from './SiteFooter'
@@ -53,16 +53,18 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
     progress,
     shown.map((level) => level.id),
   )
-  // When every level of the set is passed, Play and Start go back to its first.
-  const playLevel = next ?? shown[0].id
-  const playNumber = levelNumber(levels.find((level) => level.id === playLevel)!)
+  // Play and Start can lead on from a finished set to the other one; the level cards below keep showing the picked set.
+  const { level: toPlay, crosses, replay } = levelToPlay(progress, set)
+  const playLevel = toPlay.id
+  const playNumber = levelNumber(toPlay)
+  const otherSet = crosses ? toPlay.set : undefined
   const freshStart = !record(progress, playLevel).started
-  const startLabel = startsWithSetup ? text.startGame : next === undefined ? text.replay : text.start(playNumber, freshStart)
-  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const startLabel = startsWithSetup ? text.startGame : replay ? text.replay : text.start(playNumber, freshStart, otherSet)
+  const playing = inSet(levels, toPlay.set)
+  const passedIn = (list: readonly Level[]) => list.filter((level) => record(progress, level.id).passed).length
   const cards = levelCards(progress, next, set)
   // A player who has started anything sees where they left off; a first visit sees the sample.
-  const returning = next !== undefined && shown.some((level) => record(progress, level.id).started)
-  const resumeLevel = shown.find((level) => level.id === next)
+  const returning = !replay && playing.some((level) => record(progress, level.id).started)
   const start = (
     <button type="button" className="sticker-btn is-primary is-big" onClick={() => onStart(playLevel)}>
       {startLabel}
@@ -76,7 +78,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
         progress={progress}
         theme={theme}
         onTheme={onTheme}
-        action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playNumber), onClick: () => onStart(playLevel) }}
+        action={{ label: text.play, ariaLabel: startsWithSetup ? text.startGame : text.playLabel(playNumber, otherSet), onClick: () => onStart(playLevel) }}
       />
       <main id="main" tabIndex={-1}>
         <div className="home-wrap">
@@ -94,7 +96,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 </a>
               </div>
             </div>
-            {returning && resumeLevel ? <ResumeCard level={resumeLevel} progress={progress} done={done} /> : <IncidentCard level={EXAMPLE} shell={shell} onShell={onShell} />}
+            {returning ? <ResumeCard level={toPlay} progress={progress} done={passedIn(playing)} /> : <IncidentCard level={EXAMPLE} shell={shell} onShell={onShell} />}
           </section>
 
           <ul className="values" aria-label={text.values.label}>
@@ -138,7 +140,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 </div>
                 <div className="stat-cell is-done">
                   <dt>{text.path.done}</dt>
-                  <dd>{text.path.doneValue(done, shown.length)}</dd>
+                  <dd>{text.path.doneValue(passedIn(shown), shown.length)}</dd>
                 </div>
               </dl>
               <button type="button" className="sticker-btn is-primary stats-go" onClick={() => onStart(playLevel)}>

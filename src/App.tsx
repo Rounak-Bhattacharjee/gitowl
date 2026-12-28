@@ -32,10 +32,11 @@ import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
 import { pulled, slideAway, timing } from './sheetMotion'
 import type { HostId, ShellId } from './engine/types'
+import { levelToPlay } from './home'
 import { hintsOf, inSet, isLastInSet, levelNumber, levels, PUSH_LEVEL, type SetId } from './levels'
 import { isKnownAddress } from './routes'
 import { NotFound } from './components/NotFound'
-import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { attemptsBefore, failCheck, fromOtherTab, load, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
 import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, saveFile, setSession, showHint, showPath, stepFor, typedThisRun, viewFor, type Stage, type View } from './stage'
 import { hosts, strings } from './strings'
 
@@ -216,14 +217,15 @@ export function App() {
     else open(id)
   }
 
-  const setIds = inSet(levels, set).map((level) => level.id)
-  const playLevel = nextLevel(progress, setIds) ?? setIds[0]
-  const numberOf = (id: number) => levelNumber(levels.find((level) => level.id === id)!)
+  const toPlay = levelToPlay(progress, set)
   // On What the what! and the Logbook, Play and the Logbook link lead back to the level still running behind them.
   const behind = (logbook || learn || privacy) && liveLevel.current !== undefined ? levels[liveLevel.current].id : undefined
-  const barLevel = behind ?? playLevel
+  // A finished set leads on to the other one, even with a passed level of it still open behind this page.
+  const onward = toPlay.crosses && behind !== undefined && record(progress, behind).passed
+  const barLevel = behind === undefined || onward ? toPlay.level : levels.find((level) => level.id === behind)!
+  const barSet = barLevel === toPlay.level && toPlay.crosses ? barLevel.set : undefined
   const logbookHref = logbook ? route : behind ? `#/logbook/${behind}` : '#/logbook'
-  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(numberOf(barLevel)), onClick: () => openStart(barLevel) }
+  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(levelNumber(barLevel), barSet), onClick: () => openStart(barLevel.id) }
 
   if (missing) {
     const path = location.pathname === '/' || location.pathname === '/index.html' ? route.slice(1) : location.pathname
@@ -267,7 +269,7 @@ export function App() {
         xp={progress.xp}
         streak={progress.streak}
         theme={theme}
-        level={playLevel}
+        level={toPlay.level.id}
         onTheme={toggleTheme}
         onShell={onShell}
         onDone={() => setProgress((old) => ({ ...old, setupDone: true }))}
@@ -298,7 +300,7 @@ export function App() {
             )}
           </div>
           {logbook && <LogbookEnd set={set} progress={progress} />}
-          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel)} />}
+          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel.id)} />}
         </main>
       )}
       {away && <SiteFooter logbookHref={logbookHref} />}

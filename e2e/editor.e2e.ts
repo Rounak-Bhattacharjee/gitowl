@@ -42,8 +42,11 @@ async function play(page: Page, size: string, theme: 'light' | 'dark') {
   await clash(page, theme)
   await run(page, 'code index.html')
   await expect(sheet(page)).toBeVisible()
-  await expect(sheet(page)).toContainText('1 conflict. Choose what stays.')
+  await expect(sheet(page).getByRole('heading', { name: 'Choose what stays' })).toBeVisible()
+  await expect(sheet(page)).toContainText('1 conflict in index.html.')
   await expect(pick(page, 'Current')).toBeVisible()
+  // As wide as every other sheet: edge to edge on a phone.
+  if (size === 'phone') expect((await sheet(page).boundingBox())!.width).toBe(page.viewportSize()!.width)
   // Nothing is picked yet, so there is nothing to save.
   await expect(save(page)).toHaveAttribute('aria-disabled', 'true')
   await page.waitForTimeout(500)
@@ -60,7 +63,7 @@ async function play(page: Page, size: string, theme: 'light' | 'dark') {
 
   // A pick can change, and never closes the sheet.
   await pick(page, 'Current').check()
-  await expect(sheet(page)).toContainText('Ready to save, or change your pick.')
+  await expect(sheet(page)).toContainText('index.html is ready to save.')
   await pick(page, 'Incoming').check()
   await expect(pick(page, 'Current')).not.toBeChecked()
   await expect(sheet(page)).toBeVisible()
@@ -125,11 +128,11 @@ test('with two conflicts, Save waits for both picks', async ({ page }) => {
   await expect(sheet(page)).toContainText('Remove the marker lines')
   await save(page).click()
   await run(page, 'code index.html')
-  await expect(sheet(page)).toContainText('2 conflicts. Choose what stays in each.')
+  await expect(sheet(page)).toContainText('2 conflicts in index.html.')
   const first = sheet(page).getByRole('radiogroup', { name: 'Conflict 1 of 2' })
   const second = sheet(page).getByRole('radiogroup', { name: 'Conflict 2 of 2' })
   await first.getByRole('radio', { name: /^Accept Incoming/ }).check()
-  await expect(sheet(page)).toContainText('1 conflict. Choose what stays.')
+  await expect(sheet(page)).toContainText('1 conflict in index.html.')
   // Playwright waits for a waiting Save to wake up; a player just presses it.
   await save(page).click({ force: true })
   await expect(second.getByRole('radio', { name: /^Accept Current/ })).toBeFocused()

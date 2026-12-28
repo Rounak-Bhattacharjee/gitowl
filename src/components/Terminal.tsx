@@ -9,6 +9,7 @@ import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, typ
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
 import { keepPageStill } from '../hooks/useAppHeight'
+import { useLinePan } from '../hooks/useLinePan'
 import { LineCaret } from './LineCaret'
 import { Icon } from './Icon'
 
@@ -128,6 +129,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     caret.current = null
   })
 
+  useLinePan(input, phone, session.input)
+
   const type = (next: Session, at?: number) => {
     caret.current = at ?? next.input.length
     setChoices([])
@@ -178,9 +181,24 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     return (
       <>
         <Row line={line.slice(0, -1)} />
-        <button type="button" className="again" aria-label={strings.phone.again(command)} onPointerDown={keep} onClick={() => type(setInput(session, command))}>
+        {/* Not a <button>: that is a box of its own, so a long command left the prompt and centred its lines. */}
+        <span
+          role="button"
+          tabIndex={0}
+          className="again"
+          aria-label={strings.phone.again(command)}
+          onPointerDown={keep}
+          // It can hold the focus, so a press would take it from the line: the keyboard closed and the screen moved mid-tap.
+          onMouseDown={keep}
+          onClick={() => type(setInput(session, command))}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            type(setInput(session, command))
+          }}
+        >
           {command}
-        </button>
+        </span>
       </>
     )
   }
