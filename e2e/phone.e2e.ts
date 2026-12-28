@@ -56,6 +56,39 @@ test.describe('narrow phone', () => {
   })
 })
 
+test('a long past command starts right after the prompt and wraps from the left, as in a real terminal', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'zsh', levels: {} })
+  await page.setViewportSize(PHONE.viewport)
+  await openLevel(page, 12)
+  const command = 'echo "<p>Hours: 8 to 4</p>" >> index.html'
+  await run(page, command)
+  const past = page.locator('.again').first()
+  const { first, second, edge, before } = await past.evaluate((element) => {
+    const rows = [...element.getClientRects()]
+    const prompt = document.createRange()
+    prompt.selectNodeContents(element.parentElement!)
+    prompt.setEndBefore(element)
+    const pre = element.closest('pre')!.getBoundingClientRect()
+    return { first: rows[0], second: rows[1], edge: pre.left, before: [...prompt.getClientRects()].at(-1)! }
+  })
+  // On the prompt's own row, straight after it; the next row starts at the edge.
+  expect(Math.abs(first.top + first.height / 2 - (before.top + before.height / 2))).toBeLessThan(6)
+  expect(Math.abs(first.left - before.right)).toBeLessThanOrEqual(1)
+  expect(Math.abs(second.left - edge)).toBeLessThanOrEqual(1)
+  // It still goes back on the line, by tap and by keyboard.
+  const input = page.getByRole('textbox', { name: 'Command' })
+  await input.fill('')
+  await past.click()
+  await expect(input).toHaveValue(command)
+  // A tap leaves the line in use, so the phone's keyboard stays up.
+  await expect(input).toBeFocused()
+  for (const use of [() => past.press('Enter'), () => past.press(' ')]) {
+    await input.fill('')
+    await use()
+    await expect(input).toHaveValue(command)
+  }
+})
+
 test('a past command is at least 24px to tap, and a hint keeps gift-cards whole', async ({ page }) => {
   await seed(page)
   await page.reload()

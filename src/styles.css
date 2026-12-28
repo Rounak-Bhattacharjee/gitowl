@@ -1766,8 +1766,8 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .line-del .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
   .app .term-run { flex: none; min-block-size: var(--target-min); min-inline-size: calc(var(--target-min) + var(--s-5)); margin: 0; padding-inline: var(--s-4); border: var(--line) solid var(--term-soft); border-radius: var(--r-chip); background: transparent; color: var(--term-text); font: var(--type-ui); }
   .app .term-run.is-idle { border-color: transparent; color: var(--term-soft); }
-  /* a taller target than the line (24px at least): the margin gives the room back, so lines stay put */
-  .term-screen .again { display: inline; padding: var(--line-2) 0; margin-block: calc(var(--line-2) * -1); color: inherit; font: inherit; text-decoration: underline dotted var(--term-soft); text-underline-offset: var(--s-1); }
+  /* a taller target than the line (24px at least): padding on running text takes no room, so lines stay put */
+  .term-screen .again { padding-block: var(--s-1); cursor: pointer; color: inherit; font: inherit; text-decoration: underline dotted var(--term-soft); text-underline-offset: var(--s-1); }
 
   /* the words to tap */
   .words { flex: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--s-2); min-block-size: calc(var(--target-min) * 2 + var(--s-6)); max-block-size: 34%; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3); background: var(--term-bar); }
