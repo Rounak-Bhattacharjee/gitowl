@@ -2125,30 +2125,24 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 .level-note .point-fold + * { border-block-start: 0; padding-block-start: 0; }
 
 /* The editor sheet: `code <file>` opens it. A card on a computer, a bottom sheet on a phone (Dialog). Conflicts are choices, not boxes in a box. */
-.editor-sheet { inline-size: min(calc(var(--card-w) * 1.4), calc(100% - var(--s-6))); }
+@media (min-width: 64.01rem) { .editor-sheet { inline-size: min(calc(var(--card-w) * 1.4), calc(100% - var(--s-6))); } }
 /* The scroll padding keeps a focused choice clear of the foot. */
-.editor-sheet .card-body { gap: var(--s-4); scroll-padding-block-end: calc(var(--btn-h) + var(--target-min) + var(--s-6)); }
-.editor-head { display: grid; gap: var(--s-1); }
-.editor-head h2 { font-family: var(--font-mono); font-size: var(--fs-large); font-weight: var(--fw-bold); letter-spacing: 0; overflow-wrap: anywhere; }
-.editor-head p { font: var(--type-body); color: var(--text-soft); }
-.editor-body { display: grid; gap: var(--s-4); min-inline-size: 0; }
-/* One continuous file: the two sides are coloured bands in it, and each band is a radio you can pick. */
-.editor-file { min-inline-size: 0; border-radius: var(--r-chip); background: var(--surface-2); overflow: hidden; }
+.editor-sheet .card-body { scroll-padding-block-end: calc(var(--btn-h) + var(--target-min) + var(--s-6)); }
+/* The line that names the file sits close above its text, and the choices stand apart below. */
+.editor-body { min-inline-size: 0; margin-block-start: calc(var(--s-2) * -1); }
+/* The lines around a conflict are quiet grey blocks; the choices are the rows of "Which terminal?" (.shell-option). */
+.editor-file { display: grid; gap: var(--s-5); min-inline-size: 0; }
 .editor-file pre, .editor-pick code { margin: 0; font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
-.editor-file pre { padding: var(--s-3) var(--s-4); }
-.editor-count { padding: var(--s-2) var(--s-4) var(--s-1); font: var(--type-label); color: var(--text-soft); }
-.editor-pick { --side: var(--text); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); min-block-size: var(--target-min); padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3); border-inline-start: var(--s-1) solid transparent; cursor: pointer; }
-.editor-pick.is-current { background: var(--info-tint); --side: var(--info-text); }
-.editor-pick.is-incoming { background: var(--ok-tint); --side: var(--ok-text); }
-/* Ink marks the pick; pink stays on the one button. */
-.editor-pick:has(input:checked) { border-inline-start-color: var(--sticker-line); }
-.editor-pick:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
-.editor-pick input { inline-size: var(--icon); block-size: var(--icon); accent-color: var(--text); }
-.editor-pick input:focus-visible { outline: none; }
-.editor-pick b { font: var(--type-ui); color: var(--side); }
-.editor-pick small { font: var(--type-caption); color: var(--side); }
+.editor-file pre { padding: var(--s-3) var(--s-4); border-radius: var(--r-chip); background: var(--surface-2); }
+.editor-count { padding-block-end: var(--s-2); font: var(--type-label); color: var(--text-soft); }
+/* A real editor's colours for the two sides, on their names only. */
+.editor-pick.is-current b { color: var(--info-text); }
+.editor-pick.is-incoming b { color: var(--ok-text); }
 .editor-pick code { display: block; }
-@media (hover: hover) { .editor-pick:not(:has(input:checked)):hover b { text-decoration: underline; text-underline-offset: var(--s-1); } }
+/* The whole row shows the focus, so the circle needs no ring of its own. */
+.editor-pick input:focus-visible { outline: none; }
+/* The foot draws the line under the last choice, so there is only one. */
+.editor-file > :last-child .editor-pick:last-child { border-block-end: 0; }
 /* Save stays in view while a long file scrolls: the foot sticks to the bottom of the sheet and runs edge to edge. */
 .editor-foot { display: grid; justify-items: center; gap: var(--s-2); position: sticky; inset-block-end: calc(var(--s-5) * -1); margin: 0 calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
 .editor-foot .sticker-btn { inline-size: 100%; }

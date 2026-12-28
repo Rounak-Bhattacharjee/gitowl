@@ -124,12 +124,13 @@ export const strings = {
   // The sheet `code <file>` opens: git's conflict markers as choices, or the whole text to edit.
   editor: {
     label: (name: string) => `Editing ${name}`,
-    none: 'No conflict markers in this file. Edit it as you like, then save.',
-    some: (count: number) => (count === 1 ? '1 conflict. Choose what stays.' : `${count} conflicts. Choose what stays in each.`),
+    edit: 'Edit the file',
+    none: (name: string) => `No conflicts in ${name}.`,
+    some: (count: number, name: string) => `${count === 1 ? '1 conflict' : `${count} conflicts`} in ${name}.`,
     conflict: (at: number, of: number) => `Conflict ${at} of ${of}`,
     choose: 'Choose what stays',
-    ready: 'Ready to save, or change your pick.',
-    typing: 'Edit the text, then save.',
+    ready: (name: string) => `${name} is ready to save.`,
+    typing: (name: string) => `Change ${name}, then save.`,
     markers: 'Remove the marker lines and keep what you want.',
     yours: 'yours',
     theirs: 'theirs',

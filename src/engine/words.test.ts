@@ -30,6 +30,41 @@ describe('next words', () => {
     expect(next('git branch ')).toEqual(expect.arrayContaining(['-d', '-D']))
   })
 
+  it('offers add and commit once there is something to save, and code for a file in conflict', () => {
+    const level = levels.find((one) => one.id === 12)!
+    let session = createSession(level.start('gitbash'))
+    const next = (line: string) => nextWords(session.shell, line, level.chips('gitbash')).map((word) => word.text)
+    const run = (line: string) => (session = enter(setInput(session, line), gitCommands))
+    expect(next('git ')).not.toContain('commit')
+    run('echo "<p>Hours: 8 to 4</p>" >> index.html')
+    expect(next('git ').slice(0, 2)).toEqual(['add', 'commit'])
+    expect(next('git commit ')).toEqual(['-m', '-am'])
+    expect(next('')).not.toContain('code')
+    run('git commit -am "Add hours"')
+    expect(next('git ')).not.toContain('commit')
+    run('git pull --no-rebase')
+    expect(next('')[0]).toBe('code')
+    expect(next('code ')).toEqual(['index.html'])
+    expect(next('git ').slice(0, 2)).toEqual(['add', 'commit'])
+    run('git add index.html')
+    expect(next('')).not.toContain('code')
+    expect(next('git ')).toContain('commit')
+    run('git commit -m "Merge"')
+    expect(next('git ')).not.toContain('commit')
+  })
+
+  it('does not lead with add and commit where the stray change is to be undone', () => {
+    const level = levels.find((one) => one.id === 11)!
+    const words = nextWords(createSession(level.start('gitbash')).shell, 'git ', level.chips('gitbash')).map((word) => word.text)
+    expect(words).toEqual(['status', 'fetch', 'log', 'diff', 'restore', 'pull', 'add', 'commit'])
+  })
+
+  it('keeps the order of a level that plans add and commit itself', () => {
+    const level = levels.find((one) => one.id === 4)!
+    const words = nextWords(createSession(level.start('gitbash')).shell, 'git ', level.chips('gitbash')).map((word) => word.text)
+    expect(words).toEqual(['status', 'diff', 'add', 'restore', 'commit'])
+  })
+
   // Every full answer must be buildable by tapping, apart from free text the player types.
   for (const level of levels) {
     for (const shell of SHELLS) {

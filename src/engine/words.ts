@@ -1,6 +1,7 @@
 // Tap-to-build on phone and tablet: the words that can come next on the command line.
 import { list, joinPath } from './fs'
-import { repoNames } from './git/model'
+import { inspect } from './git/local'
+import { findRepo, repoNames } from './git/model'
 import { profiles } from './profiles'
 import type { ShellState } from './shell'
 
@@ -33,6 +34,17 @@ export function dropWord(line: string): string {
   return words.length ? `${words.join(' ')} ` : ''
 }
 
+/** What the project itself asks for, whatever the level planned: save the changes, and first settle a conflict. */
+function due(state: ShellState): string[] {
+  const found = findRepo(state.fs, state.cwd)
+  if (!found) return []
+  const { staged, unstaged, untracked, unmerged } = inspect({ git: state.git, fs: state.fs, ...found })
+  if (!found.repo.merging && !staged.length && !unstaged.length && !untracked.length) return []
+  const here = state.cwd === '/' ? '/' : `${state.cwd}/`
+  const clashes = unmerged.map((path) => joinPath(found.root, path)).filter((path) => path.startsWith(here))
+  return [...clashes.map((path) => `code ${path.slice(here.length)}`), 'git add', 'git commit']
+}
+
 export function nextWords(state: ShellState, line: string, chips: readonly string[]): Word[] {
   const { words, partial } = read(line)
   const profile = profiles[state.shell]
@@ -40,8 +52,11 @@ export function nextWords(state: ShellState, line: string, chips: readonly strin
   const found = new Map<string, Word>()
   const add = (...texts: string[]) => texts.forEach((text) => found.set(text, { text }))
 
-  // The level's own commands, one word at a time.
-  for (const chip of chips) {
+  // The level's own commands, one word at a time. What the project needs and the level did not plan comes first, in view,
+  // but last in a level about undoing a change, where saving it would be the wrong way to point.
+  const extra = due(state).filter((command) => !chips.some((chip) => chip.trim() === command || chip.startsWith(`${command} `)))
+  const undoing = chips.some((chip) => chip.startsWith('git restore'))
+  for (const chip of undoing ? [...chips, ...extra] : [...extra, ...chips]) {
     if (isUrl(chip)) continue
     const parts = split(chip)
     const next = parts[words.length]

@@ -11,7 +11,7 @@ const CHOICES: readonly { choice: Choice; label: string; note?: string }[] = [
   { choice: 'both', label: strings.editor.acceptBoth },
 ]
 
-/** One conflict, in its place in the file: each side is a band you can pick, and Accept Both closes the list. */
+/** One conflict, in its place in the file: the same rows as "Which terminal?", one for each side and one for both. */
 function Picks({ conflict, at, of, picked, onPick }: { conflict: Conflict; at: number; of: number; picked: Choice | undefined; onPick: (choice: Choice) => void }) {
   const words = strings.editor
   const group = useId()
@@ -19,16 +19,17 @@ function Picks({ conflict, at, of, picked, onPick }: { conflict: Conflict; at: n
   return (
     <div role="radiogroup" aria-label={of > 1 ? words.conflict(at + 1, of) : words.choose}>
       {of > 1 && <p className="editor-count" aria-hidden="true">{words.conflict(at + 1, of)}</p>}
-      {CHOICES.map(({ choice, label, note }) => (
-        <label key={choice} className={`editor-pick is-${choice}`}>
-          <input type="radio" name={group} value={choice} checked={picked === choice} onChange={() => onPick(choice)} />
-          <span>
-            <b>{label}</b>
-            {note && <small> {note}</small>}
-            {choice !== 'both' && <code>{sides[choice].trimEnd() || words.empty}</code>}
-          </span>
-        </label>
-      ))}
+      <div className="setup-list">
+        {CHOICES.map(({ choice, label, note }) => (
+          <label key={choice} className={`shell-option editor-pick is-${choice}`}>
+            <input type="radio" name={group} value={choice} checked={picked === choice} onChange={() => onPick(choice)} />
+            <span>
+              <b>{label}{note && ` (${note})`}</b>
+              {choice !== 'both' && <code>{sides[choice].trimEnd() || words.empty}</code>}
+            </span>
+          </label>
+        ))}
+      </div>
     </div>
   )
 }
@@ -51,9 +52,9 @@ export function EditorSheet({ name, content, onSave, onClose }: Props) {
   const left = picks.filter((pick) => pick === undefined).length
   const waiting = !byHand && left > 0
   const status = () => {
-    if (count === 0) return words.none
-    if (byHand) return conflictsIn(parse(text)) ? words.markers : words.typing
-    return left ? words.some(left) : words.ready
+    if (count === 0) return words.none(name)
+    if (byHand) return conflictsIn(parse(text)) ? words.markers : words.typing(name)
+    return left ? words.some(left, name) : words.ready(name)
   }
   const save = () => {
     // Nothing to save yet: go to the first conflict without a pick.
@@ -63,10 +64,8 @@ export function EditorSheet({ name, content, onSave, onClose }: Props) {
   let seen = -1
   return (
     <Dialog label={words.label(name)} closeLabel={text === content ? words.close : words.closeUnsaved} onClose={onClose} className="card editor-sheet">
-      <div className="editor-head">
-        <h2>{name}</h2>
-        <p role="status">{status()}</p>
-      </div>
+      <h2>{byHand ? words.edit : words.choose}</h2>
+      <p role="status">{status()}</p>
       <div ref={body} className="editor-body">
         {byHand ? (
           <textarea
