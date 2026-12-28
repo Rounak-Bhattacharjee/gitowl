@@ -19,27 +19,23 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/level-dark.webp">
-  <img src="docs/readme/level-light.webp" alt="Level 6, Wrong branch: the terminal shows git log with two newsletter commits on main, and the graph beside it shows where main points.">
+  <img src="docs/readme/level-light.webp" alt="GitOwl in a browser window, level 6, Wrong branch. The terminal shows git log with two newsletter commits on main, and the graph beside it shows the commit history.">
 </picture>
 
 Each level gives you a repository with a problem in it: commits on the wrong branch, a push that was rejected, a merge conflict. You fix it by typing git commands into a simulated terminal. A diagram beside the terminal shows what each command changed in your files, the staging area and the commit history.
 
-It is for designers, product managers and others who use AI coding tools and roughly know what git does, but have never used it from a terminal.
-
-## Why I made this
-
-For a long time, my git workflow was copy and paste. An AI assistant would commit something, git would answer with a wall of text I couldn't read, and I'd paste in whatever command Stack Overflow or the assistant suggested and hope it didn't make things worse.
-
-Tutorials didn't help. They were written for people who already live in a terminal, and their examples were tidy little repositories, nothing like the mess I was actually in.
-
-So I made the thing I wanted: git's real messages, room to make real mistakes, and a picture of what just happened, somewhere nothing you break is real. If you've ever pasted a git command and held your breath, GitOwl is for you.
+It is for designers, product managers and others who use AI coding tools and understand what git does, but freeze when it is time to use a terminal.
 
 ## How a level works
 
 1. Read the ticket. The game is set in a two-person web studio, and Mia, who runs it, explains what went wrong.
-2. Type commands in Git Bash, PowerShell or the Mac Terminal. Output and error messages follow real git.
+2. Type commands in Git Bash, PowerShell or the Mac Terminal. Output and errors are modelled on real git, `gh` and `glab`.
 3. Press **Check it**. The game checks the state of the repository, not the commands you typed, so any route that works passes. Three hints are there if you need them.
 4. Open **Do it for real** for the same steps on your own computer.
+
+Before level 1 there is a short, optional setup: choose your terminal and practise signing in to GitHub with made-up prompts.
+
+It works on a phone as well as a desktop, in light and dark. It works with a keyboard alone and respects reduced motion.
 
 ## Levels
 
@@ -58,7 +54,7 @@ Rookie and Pro are playable. Master, 10 levels, is in progress.
 | 7. Ship it | merge a feature into `main` |
 | 8. Launch day | push a branch to a remote |
 
-**Pro**, 9 levels: working with a team on GitHub or GitLab.
+**Pro**, 9 levels: working with a team on GitHub, with a GitLab version from level 6.
 
 | Level | You |
 | --- | --- |
@@ -76,11 +72,15 @@ Finishing a set earns its pin, a small badge you can share.
 
 ## Privacy
 
-There is no account and no backend. Everything runs in your browser, progress is saved on your device, and nothing you type is sent anywhere.
+There is no account, no backend and nothing to install. Everything runs in your browser.
+
+- Progress, theme and terminal choice are saved on your device, in your browser's local storage. The Logbook can export and import them as a file.
+- The site makes no outside requests and sets no cookies. Nothing you type is sent anywhere.
+- The sign-in, team repository, pull requests, checks and releases are simulations with made-up accounts. GitOwl never asks for a real password, token or key.
 
 ## Run it locally
 
-GitOwl is a static site built with React, TypeScript and Vite. The shell and git are simulated in TypeScript, so no real git runs. You need Node.js 22.12 or later.
+GitOwl is a static site built with React, TypeScript and Vite. The shell and git are simulated in TypeScript, so no real git runs. You need Node.js 20.19+ or 22.12+.
 
 ```sh
 npm install
@@ -92,9 +92,10 @@ npm test                 # unit tests
 npx playwright install   # once, for the browser tests
 npm run e2e              # browser tests
 npm run build            # type-check and build to dist/
+npm run preview          # serve the built site
 ```
 
-The simulated shell and git live in `src/engine/`, the levels in `src/levels/`, the interface in `src/components/` and the browser tests in `e2e/`. Colours, type and spacing come from `src/tokens.css`.
+The simulated shell and git live in `src/engine/`, the levels in `src/levels/`, the interface in `src/components/` and the browser tests in `e2e/`. Interface text is in `src/strings.ts`, and colours, type and spacing come from `src/tokens.css`.
 
 ## Licence and credits
 
@@ -104,4 +105,6 @@ Fonts: Bricolage Grotesque, Jersey 10 and JetBrains Mono, under the SIL Open Fon
 
 The "Do it for real" steps are real commands for your own machine. Read them first and try them in a practice folder.
 
-GitOwl is an independent project, not affiliated with Git, GitHub, GitLab, Microsoft or Apple. To report a security problem, see [SECURITY.md](SECURITY.md).
+GitOwl is an independent learning game. It is not affiliated with, endorsed by or sponsored by Git, GitHub, GitLab, Microsoft or Apple. Git, GitHub, GitLab, PowerShell, Windows and macOS belong to their owners and are named only to say what the game teaches.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
