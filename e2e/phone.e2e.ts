@@ -209,6 +209,29 @@ test('as the keyboard closes, the screen takes its full size at once instead of 
   await expect.poll(height).toBe('740px')
 })
 
+test('a sheet mark left on the level by a reload does not send the player home when the sheet closes', async ({ page }) => {
+  await seed(page, { version: 1, setupDone: true, shell: 'gitbash', levels: {} })
+  const note = page.locator('dialog.level-note')
+  const start = async () => {
+    await expect(note).toHaveAttribute('open', '')
+    await note.getByRole('button', { name: 'Start' }).tap()
+    await expect(note).toHaveCount(0)
+    // Closing steps back a moment later.
+    await expect.poll(() => page.evaluate(() => history.state)).toBeNull()
+  }
+  await page.goto('/#/level/12')
+  await start()
+  // What Chromium leaves behind when the page reloads just as a sheet opens: the level's own entry carries the mark.
+  await page.evaluate(() => history.replaceState({ sheet: 'left-behind' }, ''))
+  await page.reload()
+  await start()
+  await expect(page).toHaveURL(/#\/level\/12$/)
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible()
+  // Back still leaves the level.
+  await page.goBack()
+  await expect(page).not.toHaveURL(/level/)
+})
+
 test('with the keyboard up, the post card grows to its full height and does not snap at the end', async ({ page }) => {
   await page.addInitScript(() => {
     const view = Object.assign(new EventTarget(), { width: 375, height: 740, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
@@ -229,11 +252,16 @@ test('with the keyboard up, the post card grows to its full height and does not 
   await page.getByRole('button', { name: 'Share Rookie pin' }).tap()
   const dialog = page.getByRole('dialog', { name: 'Share your Rookie pin' })
   await dialog.locator('.arcade').tap()
-  // The keyboard is up: iOS reports a short visible area, and keeps reporting it until the keyboard has gone.
+  // The keyboard is up: iOS reports a short visible area, and keeps reporting it until the keyboard has gone,
+  // a moment after the name field lets go.
   await page.evaluate(() => {
     const view = (window as unknown as { fakeView: EventTarget & { height: number } }).fakeView
-    view.height = 360
-    view.dispatchEvent(new Event('resize'))
+    const report = (height: number) => {
+      view.height = height
+      view.dispatchEvent(new Event('resize'))
+    }
+    report(360)
+    document.addEventListener('focusout', () => setTimeout(report, 400, 740), { once: true })
   })
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--app-h'))).toBe('360px')
   await page.keyboard.type('Jo')

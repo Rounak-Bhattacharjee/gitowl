@@ -175,11 +175,24 @@ test.describe('on a phone, 375 px wide', () => {
     await page.reload()
     // Open the picture at the very moment Mia's note steps back through history, a gap too short to hit by timing.
     await page.evaluate(() => {
+      let tapped = false
+      const tap = () => {
+        if (!tapped) document.querySelector<HTMLButtonElement>('button.goal-picture')!.click()
+        tapped = true
+      }
       const back = history.back.bind(history)
       history.back = () => {
-        history.back = back
         back()
-        document.querySelector<HTMLButtonElement>('button.goal-picture')!.click()
+        tap()
+      }
+      // Newer browsers step back by naming the entry.
+      const { navigation } = window as unknown as { navigation?: { traverseTo: (key: string) => unknown } }
+      if (!navigation) return
+      const traverseTo = navigation.traverseTo.bind(navigation)
+      navigation.traverseTo = (key) => {
+        const step = traverseTo(key)
+        tap()
+        return step
       }
     })
     const landed = page.evaluate(() => new Promise((done) => addEventListener('popstate', () => setTimeout(done, 100), { once: true })))

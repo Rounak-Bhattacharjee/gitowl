@@ -6,6 +6,26 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
 
+// Once, in Firefox, saving went back to the homepage and nothing showed why (2026-12-28). A failure now brings the
+// page's history steps with it.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    const note = (step: string) => sessionStorage.setItem('steps', `${sessionStorage.getItem('steps') ?? ''}${step} ${location.hash} ${JSON.stringify(history.state)} ${history.length}\n`)
+    note('load')
+    for (const name of ['pushState', 'replaceState', 'back'] as const) {
+      const real = history[name].bind(history) as (...args: unknown[]) => void
+      history[name] = (...args: unknown[]) => {
+        real(...args)
+        note(name)
+      }
+    }
+    window.addEventListener('popstate', () => note('popstate'), true)
+  }),
+)
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== info.expectedStatus) await info.attach('history steps', { body: await page.evaluate(() => sessionStorage.getItem('steps') ?? '') })
+})
+
 /** Pro level 4, pushed into a clash on purpose: your hours line and Mia's land in the same place. */
 async function clash(page: Page, theme: 'light' | 'dark') {
   await seed(page, { version: 1, setupDone: true, shell: 'gitbash', theme, levels: {} })
