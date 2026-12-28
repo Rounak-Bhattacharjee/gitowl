@@ -18,11 +18,13 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/level-dark.webp">
-  <img src="docs/readme/level-light.webp" alt="GitOwl in a browser window, level 6, Wrong branch. The terminal shows git log with two newsletter commits on main, and the graph beside it shows the commit history.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark.webp">
+  <img src="docs/readme/home-light.webp" alt="The GitOwl homepage. The headline says Learn git by fixing it, beside a sample ticket with git commands in a terminal. Further down, the level map starts with levels 1 to 4.">
 </picture>
 
-Each level gives you a repository with a problem in it: commits on the wrong branch, a push that was rejected, a merge conflict. You fix it by typing git commands into a simulated terminal. A diagram beside the terminal shows what each command changed in your files, the staging area and the commit history.
+## What it is
+
+GitOwl teaches git through problems you solve: commits on the wrong branch, a push that was rejected, a merge conflict. You type the commands into a simulated terminal. A diagram beside the terminal shows what each command changed in your files, the staging area and the commit history.
 
 It is for designers, product managers and others who use AI coding tools and understand what git does, but freeze when it is time to use a terminal.
 
@@ -33,13 +35,45 @@ It is for designers, product managers and others who use AI coding tools and und
 3. Press **Check it**. The game checks the state of the repository, not the commands you typed, so any route that works passes. Three hints are there if you need them.
 4. Open **Do it for real** for the same steps on your own computer.
 
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/level-dark.webp">
+    <img src="docs/readme/level-light.webp" alt="Level 6, Wrong branch. The terminal shows git log with two newsletter commits on main, and the graph beside it shows the commit history.">
+  </picture>
+</p>
+
 Before level 1 there is a short, optional setup: choose your terminal and practise signing in to GitHub with made-up prompts.
 
-It works on a phone as well as a desktop, in light and dark. It works with a keyboard alone and respects reduced motion.
+It comes in light and dark, works with a keyboard alone and respects reduced motion.
+
+## On a phone
+
+The phone version is built for touch, with its own level screen.
+
+- Tap words to build a command. Open the keyboard only when you want to type, such as a commit message.
+- Mia's note and the repository picture open as sheets. Drag one down to close it.
+- The goal, the terminal and the buttons fit on one screen.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/phone-note-dark.webp">
+    <img src="docs/readme/phone-note-light.webp" alt="Level 6 on a phone. Mia's note is open as a sheet, with the problem, the goals and a Start button." width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/phone-words-dark.webp">
+    <img src="docs/readme/phone-words-light.webp" alt="The same level with the terminal. The command line reads git, and buttons below it offer log, status, branch, reset and switch." width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/phone-graph-dark.webp">
+    <img src="docs/readme/phone-graph-light.webp" alt="The repository picture open as a sheet over the level, showing the commit graph." width="30%">
+  </picture>
+</p>
 
 ## Levels
 
-Rookie and Pro are playable. Master, 10 levels, is in progress.
+Rookie and Pro are playable. Master, 10 levels, is planned.
 
 **Rookie**, 8 levels: your own work, up to your first push.
 
