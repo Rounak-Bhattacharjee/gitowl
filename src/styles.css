@@ -1608,7 +1608,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .chip:active { background: var(--term-line); }
   .level-row:active, .lb-toggle:active, .faq-q:active { background: var(--surface-2); }
   /* Controls with no raised edge to push in: a wash over their own colour. Text that has no padding gets a little more of it at each end. */
-  :root :is(.word, .point-toggle, .again, .line-del, .keys-switch, .term-run, .strip-button, .term-change, .host-whisper, .host-go, .bar-icon, .level-open, .mission-open, .setup-skip, .setup-chosen, .setup-seg label, .shell-option, .seg button, button.row, .text-link, .tip-picture, .cmd-copy, .home-foot a, .how-card, .learn-done, .lb-chip, .lb-issue button, .pick select, summary):active:not(:disabled) { background-image: linear-gradient(var(--press), var(--press)); }
+  :root :is(.word, .point-toggle, .again, .line-del, .keys-switch, .term-run, .strip-button, .term-change, .host-whisper, .host-go, .bar-icon, .level-open, .mission-open, .setup-skip, .setup-chosen, .setup-seg label, .shell-option, .editor-pick, .seg button, button.row, .text-link, .tip-picture, .cmd-copy, .home-foot a, .how-card, .learn-done, .lb-chip, .lb-issue button, .pick select, summary):active:not(:disabled) { background-image: linear-gradient(var(--press), var(--press)); }
   :root :is(.again, .term-change, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { box-shadow: var(--s-1) 0 0 var(--press), calc(var(--s-1) * -1) 0 0 var(--press); }
   :root :is(.again, .line-del, .keys-switch, .term-change, .host-whisper, .level-open, .mission-open, .setup-skip, .text-link, .tip-picture, .home-foot a, .lb-issue button):active { border-radius: var(--r-chip); }
   .term, .cmd, .phone-bar, .home-bar, .home-foot { --press: var(--press-on-dark); }
@@ -2126,28 +2126,37 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 
 /* The editor sheet: `code <file>` opens it. A card on a computer, a bottom sheet on a phone (Dialog). Conflicts are choices, not boxes in a box. */
 .editor-sheet { inline-size: min(calc(var(--card-w) * 1.4), calc(100% - var(--s-6))); }
-.editor-sheet .card-body { gap: var(--s-4); }
+/* The scroll padding keeps a focused choice clear of the foot. */
+.editor-sheet .card-body { gap: var(--s-4); scroll-padding-block-end: calc(var(--btn-h) + var(--target-min) + var(--s-6)); }
 .editor-head { display: grid; gap: var(--s-1); }
 .editor-head h2 { font-family: var(--font-mono); font-size: var(--fs-large); font-weight: var(--fw-bold); letter-spacing: 0; overflow-wrap: anywhere; }
 .editor-head p { font: var(--type-body); color: var(--text-soft); }
 .editor-body { display: grid; gap: var(--s-4); min-inline-size: 0; }
-.editor-doc { display: grid; min-inline-size: 0; }
-.editor-doc pre, .editor-side pre { margin: 0; font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
-.editor-plain { padding: var(--s-3) var(--s-4); border-radius: var(--r-chip); background: var(--surface-2); color: var(--text); }
-.editor-conflict { display: grid; gap: var(--s-3); padding-block: var(--s-4); border-block: var(--line-2) solid var(--sticker-line); }
-.editor-conflict h3 { font: var(--type-label); color: var(--text-soft); }
-.editor-side { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-chip); color: var(--text); }
-.editor-side.is-current { background: var(--info-tint); --side: var(--info-text); }
-.editor-side.is-incoming { background: var(--ok-tint); --side: var(--ok-text); }
-.editor-side-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); font: var(--type-label); color: var(--side); }
-.editor-side-head span { font: var(--type-code-sm); }
-.editor-choices, .editor-foot { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.editor-choices .sticker-btn, .editor-foot .sticker-btn { flex: 1 1 auto; white-space: normal; }
+/* One continuous file: the two sides are coloured bands in it, and each band is a radio you can pick. */
+.editor-file { min-inline-size: 0; border-radius: var(--r-chip); background: var(--surface-2); overflow: hidden; }
+.editor-file pre, .editor-pick code { margin: 0; font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-file pre { padding: var(--s-3) var(--s-4); }
+.editor-count { padding: var(--s-2) var(--s-4) var(--s-1); font: var(--type-label); color: var(--text-soft); }
+.editor-pick { --side: var(--text); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); min-block-size: var(--target-min); padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3); border-inline-start: var(--s-1) solid transparent; cursor: pointer; }
+.editor-pick.is-current { background: var(--info-tint); --side: var(--info-text); }
+.editor-pick.is-incoming { background: var(--ok-tint); --side: var(--ok-text); }
+/* Ink marks the pick; pink stays on the one button. */
+.editor-pick:has(input:checked) { border-inline-start-color: var(--sticker-line); }
+.editor-pick:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(var(--focus-width) * -1); }
+.editor-pick input { inline-size: var(--icon); block-size: var(--icon); accent-color: var(--text); }
+.editor-pick input:focus-visible { outline: none; }
+.editor-pick b { font: var(--type-ui); color: var(--side); }
+.editor-pick small { font: var(--type-caption); color: var(--side); }
+.editor-pick code { display: block; }
+@media (hover: hover) { .editor-pick:not(:has(input:checked)):hover b { text-decoration: underline; text-underline-offset: var(--s-1); } }
 /* Save stays in view while a long file scrolls: the foot sticks to the bottom of the sheet and runs edge to edge. */
-.editor-foot { position: sticky; inset-block-end: calc(var(--s-5) * -1); margin: 0 calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
+.editor-foot { display: grid; justify-items: center; gap: var(--s-2); position: sticky; inset-block-end: calc(var(--s-5) * -1); margin: 0 calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--surface); border-block-start: var(--line) solid var(--border); }
+.editor-foot .sticker-btn { inline-size: 100%; }
+.editor-foot .text-link { font: var(--type-ui); }
+/* The link's own 44px already holds the room under its words. */
+.editor-foot:has(.text-link) { padding-block-end: max(var(--s-3), env(safe-area-inset-bottom)); }
 .editor-text { box-sizing: border-box; inline-size: 100%; min-block-size: var(--term-min); padding: var(--s-3) var(--s-4); border: var(--line-2) solid var(--border-strong); border-radius: var(--r-chip); background: var(--surface); color: var(--text); font: var(--fw-medium) var(--fs-input)/var(--leading-term) var(--font-mono); resize: vertical; }
 @media (max-width: 40rem) {
-  .editor-choices .sticker-btn, .editor-foot .sticker-btn { flex-basis: 100%; }
   .editor-foot { inset-block-end: calc(var(--s-4) * -1); margin: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); }
 }
 

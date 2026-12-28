@@ -70,8 +70,8 @@ function make(host: HostId): Level {
     const repo = repoAt(state, ROOT)
     if (!repo || !main(state)) return lost(t.repoGone)
     const was = original(state)
-    if (!was || !hosted(state) || !ancestors(state.git, hosted(state)).has(was)) return lost(t.lostBranch)
-    if (hosted(state) !== was && !right(state, hosted(state))) return lost(t.extra)
+    if (!was || !hosted(state) || !ancestors(state.git, hosted(state)).has(was)) return lost(t.lostBranch(w))
+    if (hosted(state) !== was && !right(state, hosted(state))) return lost(t.extra(w))
     if (!onlyRequest(state) || !sameBranches(state) || !untouched(state)) return lost(t.second(w))
 
     const here = 'branch' in repo.head ? repo.head.branch : 'HEAD'
@@ -115,7 +115,7 @@ function make(host: HostId): Level {
     if (!pushed(state)) type('git push')
     const step = (say: string, how: string, focus: string[]): Step => ({ say, how, then: t.then, commands, focus })
 
-    if (clean.length) return step(loose ? t.loose : t.leftovers, loose ? t.looseHow : t.leftoversHow, ['zone:working', 'zone:staging'])
+    if (clean.length) return step(loose ? t.loose(w) : t.leftovers, loose ? t.looseHow : t.leftoversHow, ['zone:working', 'zone:staging'])
     if (behind) return step(spoiled ? t.spoiled : t.behind, t.behindHow, [`branch:${BRANCH}`])
     if (mainBad) return step(t.mainFix(w), t.mainFixHow, ['branch:main'])
     if (!onBranch && !committed(state)) return step(t.elsewhere(w, here), t.elsewhereHow(w), [`branch:${BRANCH}`])

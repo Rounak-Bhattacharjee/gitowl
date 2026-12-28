@@ -62,8 +62,20 @@ function create(kind: Kind, target: Target, parsed: ReturnType<typeof parse>): C
   if (!validName(tag)) return errors(tool === 'gh' ? `invalid tag name "${tag}"` : `invalid tag name: ${tag}`)
 
   const { world, key, name } = target
-  if (releasesOf(world, key).some((release) => release.tag === tag)) {
-    return errors(tool === 'gh' ? `a release with the same tag name already exists: ${tag}` : `release for tag "${tag}" already exists`)
+  const there = releasesOf(world, key).find((release) => release.tag === tag)
+  if (there) {
+    if (tool === 'gh') return errors(`a release with the same tag name already exists: ${tag}`)
+    // glab updates the release it finds. The tag stays where it is, whatever --ref says.
+    const updated: Release = { ...there, title: values.get('title') ?? there.title, notes: notes ?? there.notes }
+    return {
+      git: { ...world, releases: new Map(world.releases).set(key, releasesOf(world, key).map((release) => (release === there ? updated : release))) },
+      out: lines(
+        `• Validating tag ${tag}`,
+        `• Creating or updating release repo=${name} tag=${tag}`,
+        `✓ Release updated\turl=${releaseLink(target, kind, tag)}`,
+        '✓ Release succeeded after 0.62 seconds.',
+      ),
+    }
   }
   const tags = new Map(serverTagsOf(world, key))
   let next = world

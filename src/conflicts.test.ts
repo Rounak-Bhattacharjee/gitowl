@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accept, chosen, conflictsIn, join, parse } from './conflicts'
+import { chosen, conflictsIn, join, parse, settle } from './conflicts'
 
 // The first file is what git 2.56.0.windows.3 wrote for the Pro 5 clash.
 const FILE = '<h1>Banner</h1>\n<p>Open daily</p>\n<<<<<<< HEAD\n<p>Hours: 8 to 4</p>\n=======\n<p>Hours: 9 to 6</p>\n>>>>>>> c33b3c2d144fe2c9e09aea24256466fa51ec1813\n'
@@ -19,14 +19,16 @@ describe('conflicts in a file', () => {
     const text = `a\n<<<<<<< HEAD\nb\n=======\nB\n>>>>>>> feature\nc\n<<<<<<< HEAD\nd\n=======\nD\n>>>>>>> feature\n`
     expect(conflictsIn(parse(text))).toBe(2)
     expect(join(parse(text))).toBe(text)
-    expect(accept(text, 1, 'incoming')).toBe('a\n<<<<<<< HEAD\nb\n=======\nB\n>>>>>>> feature\nc\nD\n')
+    expect(settle(text, [undefined, 'incoming'])).toBe('a\n<<<<<<< HEAD\nb\n=======\nB\n>>>>>>> feature\nc\nD\n')
+    expect(settle(text, ['both', 'current'])).toBe('a\nb\nB\nc\nd\n')
+    expect(settle(text, [])).toBe(text)
   })
 
   it('accepts current, incoming or both', () => {
-    expect(accept(FILE, 0, 'current')).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 8 to 4</p>\n')
-    expect(accept(FILE, 0, 'incoming')).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 9 to 6</p>\n')
-    expect(accept(FILE, 0, 'both')).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 8 to 4</p>\n<p>Hours: 9 to 6</p>\n')
-    expect(conflictsIn(parse(accept(FILE, 0, 'both')))).toBe(0)
+    expect(settle(FILE, ['current'])).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 8 to 4</p>\n')
+    expect(settle(FILE, ['incoming'])).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 9 to 6</p>\n')
+    expect(settle(FILE, ['both'])).toBe('<h1>Banner</h1>\n<p>Open daily</p>\n<p>Hours: 8 to 4</p>\n<p>Hours: 9 to 6</p>\n')
+    expect(conflictsIn(parse(settle(FILE, ['both'])))).toBe(0)
   })
 
   it('both puts a missing line ending between the sides', () => {
@@ -49,6 +51,6 @@ describe('conflicts in a file', () => {
   it('copes with Windows line endings', () => {
     const text = '<<<<<<< HEAD\r\na\r\n=======\r\nb\r\n>>>>>>> x\r\n'
     expect(conflictsIn(parse(text))).toBe(1)
-    expect(accept(text, 0, 'incoming')).toBe('b\r\n')
+    expect(settle(text, ['incoming'])).toBe('b\r\n')
   })
 })

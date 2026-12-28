@@ -221,7 +221,7 @@ function describeHosted(before: GitWorld, after: GitWorld, told: ReadonlySet<str
       new Map(before.releases?.get(key)?.map((release) => [release.tag, release])),
       new Map(after.releases?.get(key)?.map((release) => [release.tag, release])),
     )
-    for (const [tag] of releases.set) out.push(text.release(tag, host))
+    for (const [tag] of releases.set) out.push(releases.isNew(tag) ? text.release(tag, host) : text.releaseUpdated(tag, host))
     for (const tag of releases.gone) out.push(text.releaseDeleted(tag, host))
     const request = host === 'gitlab.com' ? text.mergeRequest : text.pullRequest
     for (const pull of after.pulls?.get(key) ?? []) {

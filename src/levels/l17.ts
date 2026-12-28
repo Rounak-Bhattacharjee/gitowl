@@ -69,7 +69,9 @@ function make(host: HostId): Level {
     if (stray.length) first(t.stray(stray.join(', ')), t.strayHow(w))
     if (madeRelease && !(good(state, onHost) && madeRelease.notes.trim())) {
       const wrongTag = !good(state, onHost)
-      commands.push(wrongTag ? w.releaseDrop : w.releaseDropKeepTag)
+      if (wrongTag) commands.push(w.releaseDrop)
+      // glab updates a release that is there; gh refuses, so there it has to go first.
+      else if (w.id === 'github') commands.push(w.releaseDropKeepTag)
       first(wrongTag ? t.trap : t.noNotes, wrongTag ? t.trapHow(w) : t.noNotesHow(w))
       if (wrongTag) onHost = undefined
       madeRelease = undefined
