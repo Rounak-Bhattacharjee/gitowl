@@ -106,6 +106,8 @@ test('the theme follows the system until a choice is saved, then keeps the choic
 })
 
 test('broken saved data starts fresh instead of crashing', async ({ page }) => {
+  // Sixty page loads: more than the usual time in Firefox.
+  test.slow()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   for (const bad of ['{not json', '[]', 'null', '{"version":2,"xp":5}', '{"version":1,"levels":{"1":"x","9":{"passed":true}},"theme":"blue","xp":"many"}']) {
@@ -146,7 +148,7 @@ test.describe('on a phone, 375 px wide', () => {
 
   test('no page scrolls sideways', async ({ page }) => {
     await seed(page)
-    const hashes = ['', '#/learn', '#/logbook', '#/privacy', '#/setup/terminal', '#/setup/github', ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `#/level/${id}`)]
+    const hashes = ['', '#/learn', '#/logbook', '#/privacy', '#/setup/terminal', '#/setup/github', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((id) => `#/level/${id}`)]
     for (const hash of hashes) {
       await page.goto('/' + hash)
       await page.reload()
@@ -165,6 +167,75 @@ test.describe('on a phone, 375 px wide', () => {
     await expect(page.getByRole('button', { name: 'See your stars' })).toBeVisible()
     await next.click()
     await expect(page).toHaveURL(/#\/level\/2/)
+  })
+
+  test('a sheet opened while the one before is still leaving stays open', async ({ page }) => {
+    await seed(page)
+    await page.goto('/#/level/1')
+    await page.reload()
+    // Open the picture at the very moment Mia's note steps back through history, a gap too short to hit by timing.
+    await page.evaluate(() => {
+      let tapped = false
+      const tap = () => {
+        if (!tapped) document.querySelector<HTMLButtonElement>('button.goal-picture')!.click()
+        tapped = true
+      }
+      const back = history.back.bind(history)
+      history.back = () => {
+        back()
+        tap()
+      }
+      // Newer browsers step back by naming the entry.
+      const { navigation } = window as unknown as { navigation?: { traverseTo: (key: string) => unknown } }
+      if (!navigation) return
+      const traverseTo = navigation.traverseTo.bind(navigation)
+      navigation.traverseTo = (key) => {
+        const step = traverseTo(key)
+        tap()
+        return step
+      }
+    })
+    const landed = page.evaluate(() => new Promise((done) => addEventListener('popstate', () => setTimeout(done, 100), { once: true })))
+    await page.getByRole('dialog').getByRole('button', { name: 'Start' }).click()
+    await landed
+    const close = page.getByRole('button', { name: 'Close the picture' })
+    await expect(close).toBeVisible()
+    // The back button still closes the sheet and stays on the level.
+    await page.goBack()
+    await expect(close).toBeHidden()
+    await expect(page).toHaveURL(/#\/level\/1/)
+  })
+
+  test('one tap opens the picture while the command line has focus', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 1)
+    await run(page, 'pwd')
+    await page.locator('button.goal-picture').tap()
+    await expect(page.getByRole('button', { name: 'Close the picture' })).toBeVisible()
+  })
+
+  test('branch labels that wrap in the graph are not cut off', async ({ page }) => {
+    await seed(page)
+    await openLevel(page, 16)
+    await page.locator('button.goal-picture').click()
+    await page.getByRole('tab', { name: 'Graph' }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.graph li')].filter((row) => [...row.querySelectorAll('.graph-refs')].some((refs) => refs.getBoundingClientRect().bottom > row.getBoundingClientRect().bottom + 1)).length,
+        ),
+      )
+      .toBe(0)
+    // Each dot stays level with its row.
+    const off = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.graph li')].map((row) => row.getBoundingClientRect())
+      return [...document.querySelectorAll('.graph circle')].map((dot) => {
+        const box = dot.getBoundingClientRect()
+        const middle = box.top + box.height / 2
+        return Math.min(...rows.map((row) => Math.abs(middle - (row.top + row.height / 2))))
+      })
+    })
+    expect(Math.max(...off)).toBeLessThan(2)
   })
 
   test('Check it shows once the last goal is met, and the picture sheet hands focus back', async ({ page }) => {

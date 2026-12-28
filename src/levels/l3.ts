@@ -11,12 +11,14 @@ const PARENTS = [HOME, `${HOME}/projects`]
 
 export const l3: Level = {
   id: 3,
+  set: 'rookie',
   chapter: 1,
   title: text.title,
   report: text.report,
   takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
+  words: text.words,
   pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'git',

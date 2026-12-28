@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { isNarrow, useBackClose } from '../hooks/useBackClose'
 import { useSwipeDown } from '../hooks/useSwipeDown'
+import { leave } from '../sheetMotion'
 import { Icon } from './Icon'
 
 type Props = { label: string; closeLabel: string; onClose: () => void; children: ReactNode; className?: string }
@@ -11,9 +12,20 @@ export function Dialog({ label, closeLabel, onClose, children, className = 'card
   const opener = useRef<Element | null>(null)
   const close = useBackClose(true, onClose)
   const swipe = useSwipeDown(close)
+  // However it closes, by a button, Back or a drag: a sheet slides away, the Level clear ticket and desktop cards fade.
+  useLayoutEffect(() => {
+    const card = dialog.current
+    return () => {
+      if (card) leave(card, isNarrow() && !card.classList.contains('stage-clear'))
+    }
+  }, [])
   useEffect(() => {
     if (dialog.current && !dialog.current.open) {
       opener.current = document.activeElement
+      // Named up front, so the dialog focuses it as it opens. Left to showModal, the first control took the focus for a
+      // moment first; on the share sheet that was the name field, which folded the pin and unfolded it again.
+      const named = dialog.current.querySelector<HTMLElement>('[data-autofocus]')
+      if (named) named.autofocus = true
       dialog.current.showModal()
       // showModal focuses the first control; a card can name its main action instead.
       dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus()

@@ -2,16 +2,16 @@
 import { gitCommands } from './engine/git'
 import { createSession, enter, setInput } from './engine/session'
 import type { Line, ShellId } from './engine/types'
-import { levels, type Level } from './levels'
-import { record, type Progress } from './progress'
+import { inSet, levelNumber, levels, type Level, type SetId } from './levels'
+import { nextLevel, record, type Progress } from './progress'
 import { strings } from './strings'
-
-export const TOTAL_LEVELS = 8
 
 export type CardStatus = 'done' | 'next' | 'progress' | 'fresh' | 'locked'
 
 export type LevelCard = {
   id: number
+  /** Where the level stands in its own set, counting from 1: what the card shows. */
+  number: number
   title: string
   chapter: string
   tags: string
@@ -23,15 +23,30 @@ export type LevelCard = {
   playable: boolean
 }
 
+/**
+ * The level Play opens: the next one to pass in this set. A finished set leads on to the other one (owner 2026-12-28),
+ * and `crosses` says so. With both finished there is nothing next: Play goes back to this set's first level.
+ */
+export function levelToPlay(progress: Progress, set: SetId): { level: Level; crosses: boolean; replay: boolean } {
+  const nextIn = (each: SetId) => {
+    const id = nextLevel(progress, inSet(levels, each).map((level) => level.id))
+    return levels.find((level) => level.id === id)
+  }
+  const here = nextIn(set)
+  const there = here ? undefined : nextIn(set === 'rookie' ? 'pro' : 'rookie')
+  return { level: here ?? there ?? inSet(levels, set)[0], crosses: !!there, replay: !here && !there }
+}
+
 export const shortTitle = (title: string) => title.replace(/^Level \d+: /, '')
 
-export function levelCards(progress: Progress, next: number | undefined): LevelCard[] {
+export function levelCards(progress: Progress, next: number | undefined, set: SetId): LevelCard[] {
   const text = strings.home.path
-  return levels.map((level) => {
+  return inSet(levels, set).map((level) => {
     const saved = record(progress, level.id)
     const status: CardStatus = saved.passed ? 'done' : level.id === next ? 'next' : saved.started ? 'progress' : 'fresh'
     return {
       id: level.id,
+      number: levelNumber(level),
       title: shortTitle(level.title),
       chapter: strings.header.chapters[level.chapter],
       tags: text.tags[level.id - 1],

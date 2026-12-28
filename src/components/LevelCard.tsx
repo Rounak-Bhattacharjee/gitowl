@@ -14,20 +14,20 @@ export function LevelCard({ card, onOpen }: { card: Card; onOpen: (id: number) =
       : card.status === 'progress' || (card.status === 'next' && card.started)
         ? text.goals(card.goalsMet, card.goalsTotal)
         : ''
-  const label = text.label(card.id, card.title, status.toLowerCase(), extra)
+  const label = text.label(card.number, card.title, status.toLowerCase(), extra)
   const locked = !card.playable
   return (
     <button
       type="button"
       className={`lv is-${card.status}`}
-      data-level={card.id}
+      data-level={card.number}
       aria-label={label}
       aria-current={card.status === 'next' ? 'step' : undefined}
       aria-disabled={locked || undefined}
       onClick={locked ? undefined : () => onOpen(card.id)}
     >
       <span className="lv-art" aria-hidden="true">
-        <span className="lv-num">{text.card(card.id)}</span>
+        <span className="lv-num">{text.card(card.number)}</span>
         {card.status !== 'fresh' && (
           <span className="lv-tag">
             {card.status === 'done' && <Icon name="tick" />}

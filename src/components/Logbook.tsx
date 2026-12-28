@@ -1,40 +1,65 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
-import { levels } from '../levels'
-import { exportProgress, fresh, minutesTaken, nextLevel, passedCount, record, tryParse, xpFor, type Progress } from '../progress'
+import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
+import { canSave, exportProgress, fresh, MAX_FILE, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
+import { saveFile, saveFileAndWait } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
 import { strings } from '../strings'
+import { useResultLine } from '../hooks/useResultLine'
+import { useResult } from './FloatingNote'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { SetPicker } from './SetPicker'
+import { PinShelf } from './PinShelf'
 import { PixelIcon } from './PixelIcon'
 import { Stars } from './Stars'
 
 const text = strings.logbook
 
-type Props = { progress: Progress; setProgress: (change: (old: Progress) => Progress) => void; fromLevel?: number }
-
-/** Not a design value: how long the exported file's link stays alive for the browser to save it. */
-const FREE_FILE_AFTER_MS = 10_000
+type Props = { set: SetId; onSet: (set: SetId) => void; progress: Progress; setProgress: (change: (old: Progress) => Progress) => void; fromLevel?: number }
 
 /** Two failed checks, or two hints, is when a level earns its tip. */
 const needsTip = (failed: number, hints: number) => failed >= 2 || hints >= 2
 
-export function Logbook({ progress, setProgress, fromLevel }: Props) {
+export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const resetButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const next = nextLevel(progress, levels.map((level) => level.id))
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(next === undefined ? [] : [next]))
+  const importButton = useRef<HTMLButtonElement>(null)
+  const shown = inSet(levels, set)
+  const [saving] = useState(() => canSave())
+  // Each set opens on the level to play next.
+  const nextIn = (list: readonly Level[]) => nextLevel(progress, list.map((level) => level.id))
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([nextIn(inSet(levels, 'rookie')), nextIn(inSet(levels, 'pro'))].filter((id) => id !== undefined)))
   const [asking, setAsking] = useState(false)
-  const [message, setMessage] = useState('')
-  const done = passedCount(progress)
-  const empty = !levels.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
+  // A good file waiting for the player to say it may replace what is here.
+  const [pending, setPending] = useState<Progress>()
+  // Import and Erase change how much of the page sits above the progress box, so it would jump away from the finger
+  // (owner's iPhone, 2026-12-28). The page scrolls by that change, keeping the box where it was on screen. It waits a
+  // frame, until the page has also changed address if a level was open behind the Logbook.
+  const safeBox = useRef<HTMLElement>(null)
+  const { phone, say, line, float } = useResult(safeBox)
+  const boxWasAt = useRef<number | undefined>(undefined)
+  const holdBox = () => {
+    boxWasAt.current = safeBox.current?.getBoundingClientRect().top
+  }
+  useLayoutEffect(() => {
+    const from = boxWasAt.current
+    if (from === undefined) return
+    boxWasAt.current = undefined
+    requestAnimationFrame(() => {
+      const box = safeBox.current
+      if (box) window.scrollBy(0, box.getBoundingClientRect().top - from)
+    })
+  }, [progress])
+  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
     { label: text.xp, value: strings.home.count(progress.xp), tone: 'is-xp' },
     { label: text.streak, value: strings.home.count(progress.streak), tone: 'is-streak' },
-    { label: strings.home.path.done, value: text.doneValue(done, levels.length), tone: 'is-done' },
+    { label: strings.home.path.done, value: text.doneValue(done, shown.length), tone: 'is-done' },
   ]
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -51,42 +76,45 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
     if (fromLevel) location.hash = '#/logbook'
   }
 
-  const download = () => {
+  const download = async () => {
+    const file = new Blob([exportProgress(progress)], { type: 'application/json' })
     try {
-      const url = URL.createObjectURL(new Blob([exportProgress(progress)], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = text.file
-      // In the page and freed a little later: Firefox and Safari can drop a download whose link is freed at once.
-      document.body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), FREE_FILE_AFTER_MS)
-      setMessage(text.exported)
+      // Desktop browsers can ask where to save first: "Saved." waits for that window, and a cancel says nothing.
+      if (phone) saveFile(file, text.file)
+      else if (!(await saveFileAndWait(file, text.file))) return
+      say(text.exported)
     } catch {
-      setMessage(text.importBad)
+      say(text.exportFailed, true)
     }
   }
 
   const upload = async (file: File | undefined) => {
     if (!file) return
-    const imported = file.size > 100_000 ? null : tryParse(await file.text().catch(() => ''))
-    if (!imported) {
-      setMessage(text.importBad)
-    } else {
-      // The theme and terminal on this browser stay as they are; the record comes from the file.
-      setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
-      setMessage(text.imported)
-      leaveLevel()
-    }
+    const imported = file.size > MAX_FILE ? null : tryParse(await file.text().catch(() => ''))
     if (fileInput.current) fileInput.current.value = ''
+    if (!imported) say(text.importBad, true)
+    // Nothing played here yet: there is nothing to ask about.
+    else if (Object.values(progress.levels).some((level) => level.started || level.passed)) {
+      // The box hands focus back to whatever had it when it opened: the file picker does not always leave it here.
+      importButton.current?.focus()
+      setPending(imported)
+    } else replace(imported)
+  }
+
+  const replace = (imported: Progress) => {
+    // The theme and terminal on this browser stay as they are; the record comes from the file.
+    holdBox()
+    setProgress((old) => ({ ...imported, theme: old.theme, shell: old.shell }))
+    say(text.imported)
+    leaveLevel()
   }
 
   const reset = () => {
-    setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell }))
+    holdBox()
+    setProgress((old) => ({ ...fresh(), theme: old.theme, shell: old.shell, host: old.host }))
     setAsking(false)
-    setOpen(new Set([1]))
-    setMessage(text.resetDone)
+    setOpen(new Set([inSet(levels, 'rookie')[0].id, inSet(levels, 'pro')[0].id]))
+    say(text.resetDone)
     leaveLevel()
     queueMicrotask(() => heading.current?.focus({ preventScroll: true }))
   }
@@ -101,7 +129,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
       <section className="lb-head" aria-labelledby="lb-title">
         <div className="path-head">
           <h1 id="lb-title" className="home-h2" ref={heading} tabIndex={-1}>{text.title}</h1>
-          <span className="set-tag">{text.set}</span>
+          <SetPicker set={set} onSet={onSet} records={progress.levels} />
         </div>
         <p className="home-lead">{text.lead}</p>
       </section>
@@ -120,7 +148,8 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
         <h2 id="lb-levels" className="sr-only">{text.levelsHeading}</h2>
         {empty && <p className="lb-empty">{text.empty}</p>}
         <ol aria-label={text.levelsLabel}>
-          {levels.map((level) => {
+          {shown.map((level) => {
+            const number = levelNumber(level)
             const saved = record(progress, level.id)
             const started = saved.started || saved.passed
             const state = saved.passed ? 'done' : started ? 'unfinished' : 'fresh'
@@ -128,12 +157,12 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
             const isOpen = open.has(level.id)
             const panel = `lb-panel-${level.id}`
             return (
-              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-level={level.id}>
+              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-level={number}>
                 <h3>
                   <button type="button" className="lb-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => toggle(level.id)}
-                    aria-label={text.cardLabel(level.id, shortTitle(level.title), status, saved.passed ? strings.home.ticket.starsLabel(saved.stars) : '')}>
+                    aria-label={text.cardLabel(number, shortTitle(level.title), status, saved.passed ? strings.home.ticket.starsLabel(saved.stars) : '')}>
                     <span className="lb-art" aria-hidden="true">
-                      <span className="lb-num">{level.id}</span>
+                      <span className="lb-num">{number}</span>
                       <PixelIcon level={level.id} />
                     </span>
                     <span className="lb-main">
@@ -182,7 +211,7 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
                     </div>
                   )}
                   <a className={state === 'done' ? 'sticker-btn' : 'sticker-btn is-primary'} href={`#/level/${level.id}`}>
-                    {text.openLevel(level.id, state)}
+                    {text.openLevel(number, state)}
                   </a>
                 </div>
               </li>
@@ -191,20 +220,23 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
         </ol>
       </section>
 
-      <section className="lb-safe" aria-labelledby="lb-safe">
+      <PinShelf progress={progress} />
+
+      <section ref={safeBox} className="lb-safe" aria-labelledby="lb-safe">
         <div className="lb-safe-copy">
           <h2 id="lb-safe" className="lb-h2">{text.safeHeading}</h2>
           <p>{text.safeBody}</p>
+          {!saving && <p className="lb-nosave" role="alert">{text.notSaving}</p>}
         </div>
         <div className="lb-safe-actions">
-          <button type="button" className="sticker-btn" onClick={download}>{text.export}</button>
-          <button type="button" className="sticker-btn" onClick={() => fileInput.current?.click()}>{text.import}</button>
+          <button type="button" className="sticker-btn" onClick={() => void download()}>{text.export}</button>
+          <button type="button" className="sticker-btn" ref={importButton} onClick={() => fileInput.current?.click()}>{text.import}</button>
           <input ref={fileInput} hidden type="file" accept="application/json,.json" aria-label={text.importPrompt} onChange={(event) => void upload(event.target.files?.[0])} />
           {/* Erasing is rarer and harder to undo, so it is a quieter link, not a third equal button. */}
           <button type="button" className="text-link lb-reset" ref={resetButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.reset}</button>
-          {/* Under the buttons and always one line tall, so a message never moves the page. */}
-          <p className="lb-message" role="status">{message}</p>
+          {line}
         </div>
+        {float}
         {asking && (
           // A modal, not an inline panel: erasing is rare and final, so it gets the whole screen's attention.
           <Dialog label={text.resetTitle} closeLabel={text.resetNo} onClose={cancelReset} className="card is-ask">
@@ -216,28 +248,39 @@ export function Logbook({ progress, setProgress, fromLevel }: Props) {
             </div>
           </Dialog>
         )}
+        {pending && (
+          <Dialog label={text.importTitle} closeLabel={text.resetNo} onClose={() => setPending(undefined)} className="card is-ask">
+            <h2>{text.importTitle}</h2>
+            <p>{text.importAsk}</p>
+            <div className="card-actions lb-confirm">
+              <button type="button" className="sticker-btn is-primary" data-autofocus onClick={() => setPending(undefined)}>{text.resetNo}</button>
+              <button type="button" className="sticker-btn" onClick={() => { replace(pending); setPending(undefined) }}>{text.importYes}</button>
+            </div>
+          </Dialog>
+        )}
       </section>
     </>
   )
 }
 
 /** The dark band before the footer: one button. The questions live in a card, so the page stays calm. */
-export function LogbookEnd({ progress }: { progress: Progress }) {
+export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }) {
   const t = text.testers
+  const shown = inSet(levels, set)
   // The answers live only on this page: closing the card keeps them, leaving the page drops them.
   const [open, setOpen] = useState(false)
   const [answers, setAnswers] = useState<Answers>({})
-  const [status, setStatus] = useState<'copied' | 'failed'>()
+  const [status, setStatus, statusLine] = useResultLine<'copied' | 'failed' | undefined>(undefined)
   const writeButton = useRef<HTMLButtonElement>(null)
   const added = useRef<HTMLDetailsElement>(null)
   const preview = useRef<HTMLPreElement>(null)
   const shell = t.shells[progress.shell ?? detectShell(navigator.userAgent)]
   const device = deviceText(navigator.userAgent, shell, window.innerWidth, window.innerHeight)
-  const report = buildReport(progress, { ...answers, device })
   // The card speaks about where this player is. The push question only makes sense once all levels are done.
-  const done = levels.filter((level) => record(progress, level.id).passed).length
-  const finished = done === levels.length
-  const stalled = finished ? undefined : stalledAt(progress)
+  const done = shown.filter((level) => record(progress, level.id).passed).length
+  const finished = done === shown.length
+  const stalled = finished ? undefined : stalledAt(progress, shown)
+  const report = buildReport(progress, { ...answers, device }, stalled ?? null)
   const title = t.title(stalled?.id)
   const answer = (change: Answers) => {
     setAnswers((old) => ({ ...old, ...change }))
@@ -273,14 +316,14 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
   const head: ReactNode[] = [
     t.reportTitle,
     <>{t.said.note}: {answers.note?.trim() || <span className="is-ghost">{t.yourWords}</span>}</>,
-    ...(stalled ? [`${t.said.stuck}: ${stalled.id}. ${shortTitle(stalled.title)}`] : []),
+    ...(stalled ? [`${t.said.stuck}: ${levelTag(stalled)}. ${shortTitle(stalled.title)}`] : []),
     `${t.said.device}: ${device}`,
     '',
   ]
-  const rows = levels.map((level) => {
+  const rows = shown.map((level) => {
     const saved = record(progress, level.id)
     const state = saved.passed ? 'done' : !saved.started ? 'todo' : saved.failedChecks ? 'stuck' : 'open'
-    return <><span className={`is-${state}`}>{t.runStates[state].padEnd(7)}</span>{level.id} {shortTitle(level.title)}</>
+    return <><span className={`is-${state}`}>{t.runStates[state].padEnd(7)}</span>{levelNumber(level)} {shortTitle(level.title)}</>
   })
   // No clipboard: unfold the text and select it, so one keyboard shortcut copies it.
   useEffect(() => {
@@ -302,7 +345,7 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           <figure className="real-term" aria-labelledby="lb-run-bar">
             <figcaption className="real-term-bar">
               <span id="lb-run-bar">{t.run}</span>
-              <span className="real-term-shell">{t.progress(done)}</span>
+              <span className="real-term-shell">{t.progress(done, shown.length)}</span>
             </figcaption>
             <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'} tabIndex={0} aria-label={t.reportTitle}>
               {[...head, ...rows].map((line, index) => (
@@ -340,11 +383,11 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           <ul>
             {stalled && (
               <li>
-                <b>{t.said.stuck} {stalled.id}: {shortTitle(stalled.title)}</b>
+                <b>{t.said.stuck} {levelNumber(stalled)}: {shortTitle(stalled.title)}</b>
                 <span>{text.counts(record(progress, stalled.id).failedChecks, record(progress, stalled.id).hintsUsed)}</span>
               </li>
             )}
-            <li><b>{t.progress(done)}</b></li>
+            <li><b>{t.progress(done, shown.length)}</b></li>
             <li><b>{device}</b></li>
           </ul>
         <details ref={added} className="lb-added">
@@ -356,7 +399,9 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
           </pre>
         </details>
         </section>
-        <div className="card-actions lb-confirm">
+        {/* A tap here keeps the focus in the text box: otherwise the keyboard closes as the finger goes down, the sheet
+            grows under it and the first tap is lost (owner's iPhone, 2026-12-28). Same as the pin's name screen. */}
+        <div className="card-actions lb-confirm" onMouseDown={(event) => event.preventDefault()}>
           <a className="sticker-btn is-primary" href={feedbackUrl(REPO_URL, report)} target="_blank" rel="noopener noreferrer">
             {t.send}<span className="sr-only">{t.issueNote}</span>
             <Icon name="external" />
@@ -365,10 +410,10 @@ export function LogbookEnd({ progress }: { progress: Progress }) {
         <p className="lb-next">{t.next}</p>
         <p className="lb-issue">
           {t.noAccount}{' '}
-          <button type="button" onClick={copy}>{t.copy}</button>{' '}
+          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={copy}>{t.copy}</button>{' '}
           {t.noAccountAfter}
         </p>
-        <p className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
+        <p ref={statusLine} className="lb-message" role="status">{status === 'copied' ? t.copied : status === 'failed' ? t.failed : ''}</p>
       </Dialog>
     )}
     </>

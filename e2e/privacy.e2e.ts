@@ -37,7 +37,8 @@ test('Clear my data removes the saved item, the theme and the level behind the p
 
   await page.getByRole('button', { name: 'Clear my data' }).click()
   await page.getByRole('dialog', { name: 'Clear all saved data?' }).locator('.sticker-btn', { hasText: 'Clear my data' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Cleared.' })).toBeVisible()
+  await expect(page.locator('.float-note')).toHaveText('Cleared.')
+  await expect(page.getByRole('status').filter({ hasText: 'Cleared.' })).toHaveCount(1)
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull()
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
 
@@ -59,6 +60,28 @@ test('the confirm can be cancelled by its button and reloading leaves the data a
   await page.reload()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await saved(page)).toMatchObject({ xp: 75 })
+})
+
+test('Import asks before it replaces progress, and keeping it changes nothing', async ({ page }) => {
+  await seed(page, PASSED)
+  await page.reload()
+  await page.goto('/#/logbook')
+  const file = { name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, xp: 0, levels: {} })) }
+  const input = page.locator('input[type=file]')
+  const confirm = page.getByRole('dialog', { name: 'Replace your progress?' })
+
+  await input.setInputFiles(file)
+  await expect(confirm.locator('.sticker-btn', { hasText: 'Keep my progress' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(confirm).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Import progress', exact: true })).toBeFocused()
+  expect(await saved(page)).toMatchObject({ xp: 75 })
+
+  // The same file can be picked again, and this time it goes in.
+  await input.setInputFiles(file)
+  await confirm.getByRole('button', { name: 'Replace progress' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Imported.' })).toBeVisible()
+  expect(await saved(page)).toMatchObject({ xp: 0 })
 })
 
 test.describe('on a phone, 375 px wide', () => {

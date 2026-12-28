@@ -1,22 +1,28 @@
 // The "git" command: picks the subcommand, finds the repository, and suggests fixes for typos.
 import { strings } from '../../strings'
 import type { Command, CommandResult } from '../commands'
+import { code } from '../code'
 import { gh, glab } from '../gh'
+import { ghRun, glabCi, prChecks } from '../ci'
+import { requests } from '../pr'
+import { releases } from '../release'
 import { branchCommands } from './branches'
+import { configCommand } from './config'
 import { error, print, type RepoCommand } from './context'
 import { init, localCommands } from './local'
 import { findRepo } from './model'
-import { remoteCommands } from './remote'
+import { clone, remoteCommands } from './remote'
+import { tagCommands } from './tags'
 
-const REPO_COMMANDS: Record<string, RepoCommand> = { ...localCommands, ...branchCommands, ...remoteCommands }
+const REPO_COMMANDS: Record<string, RepoCommand> = { ...localCommands, ...branchCommands, ...remoteCommands, ...tagCommands }
 
-export const GIT_SUBCOMMANDS = ['init', ...Object.keys(REPO_COMMANDS)].sort()
+export const GIT_SUBCOMMANDS = ['clone', 'config', 'init', ...Object.keys(REPO_COMMANDS)].sort()
 
 /** Real git commands gitowl does not simulate. They are also candidates for did-you-mean, as in real git. */
 const NOT_SIMULATED = [
-  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'clone', 'config', 'describe', 'fetch',
-  'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'pull', 'range-diff', 'rebase', 'reflog',
-  'revert', 'rm', 'shortlog', 'show', 'sparse-checkout', 'stash', 'submodule', 'tag', 'worktree',
+  'am', 'archive', 'bisect', 'blame', 'bundle', 'cherry-pick', 'clean', 'describe',
+  'format-patch', 'gc', 'grep', 'help', 'maintenance', 'mv', 'notes', 'range-diff', 'rebase', 'reflog',
+  'revert', 'rm', 'shortlog', 'sparse-checkout', 'stash', 'submodule', 'worktree',
 ]
 
 /** Git's weighted Damerau-Levenshtein distance: swap 0, substitution 2, insertion 1, deletion 3. */
@@ -61,6 +67,8 @@ export const git: Command = (context): CommandResult => {
 
   const gitContext = { ...context, sub, args }
   if (sub === 'init') return init(gitContext)
+  if (sub === 'clone') return clone(gitContext)
+  if (sub === 'config') return configCommand(gitContext, findRepo(context.fs, context.cwd))
   const command = Object.hasOwn(REPO_COMMANDS, sub) ? REPO_COMMANDS[sub] : undefined
   if (!command) {
     if (NOT_SIMULATED.includes(sub)) return error(strings.simulator.gitNotSimulated(sub))
@@ -74,5 +82,32 @@ export const git: Command = (context): CommandResult => {
   return command({ ...gitContext, ...found })
 }
 
-/** Pass this to `execute` and `enter` as the extra commands. Includes gh and glab, for signing in before a push. */
-export const gitCommands: ReadonlyMap<string, Command> = new Map([['git', git], ['gh', gh], ['glab', glab]])
+/** Pass this to `execute` and `enter` as the extra commands. Includes gh and glab, for signing in before a push, and code, which opens a file in the editor sheet. */
+const pullRequests = requests('gh', git)
+const mergeRequests = requests('glab', git)
+
+const ghReleases = releases('gh')
+const glabReleases = releases('glab')
+
+export const gitCommands: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ['git', git],
+  [
+    'gh',
+    (context) => {
+      const [group, action] = context.args
+      if (group === 'pr') return action === 'checks' ? prChecks(context) : pullRequests(context)
+      if (group === 'run') return ghRun(context)
+      return group === 'release' ? ghReleases(context) : gh(context)
+    },
+  ],
+  [
+    'glab',
+    (context) => {
+      const [group] = context.args
+      if (group === 'mr') return mergeRequests(context)
+      if (group === 'ci') return glabCi(context)
+      return group === 'release' ? glabReleases(context) : glab(context)
+    },
+  ],
+  ['code', code],
+])

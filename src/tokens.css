@@ -36,6 +36,10 @@
 
   /* motion: transform and opacity only, once per action, nothing while typing */
   --d-press: 90ms; --d-quick: 160ms; --d-base: 260ms; --d-move: 460ms; --d-slow: 700ms;
+  --d-note: 6s;    /* a floating result stays this long: reading time, not motion, so reduced motion keeps it */
+  --d-stuck: 10s;   /* before the loading screen gives up: not motion, so reduced motion keeps it */
+  --d-flip: 800ms;       /* one turn of the loading sticker; it only runs when motion is allowed */
+  --ease-turn: cubic-bezier(.5, 0, .9, .5);   /* the sticker picks up speed as it turns away */
   --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-move: cubic-bezier(.5, 0, .2, 1);
 
   /* extra signal colours */
@@ -62,18 +66,30 @@
   --prog-h: 8px; --prog-w: 420px; --meter-w: 56px; --meter-h: 10px; --caret-room: 8ch; --stage-grid: 14px;
   --term-min: 12rem; --shadow-card: 0 24px 60px #00000066;
 
+  /* pressed, phone and tablet (Step 8a): a light wash over whatever the control sits on. The second is for the bars and terminals that stay dark in both themes. */
+  --press: var(--tip-hover); --press-on-dark: var(--point-chip);
+
   /* homepage (2026-12-05). Spacing steps on 8px; type steps 13 / 15 / 17 / 18 / 22 / 40 / 96. */
   --s-7: 48px; --s-8: 64px; --s-9: 96px;
   --fs-display: 96px; --fs-display-phone: 56px; --fs-h2: 40px; --fs-h2-phone: 32px; --fs-h3: 18px; --fs-stat-big: 32px;
   --leading-display: .86; --leading-loose: 1.6;
   --page-max: 1200px; --hero-copy: 34rem; --ticket-w: 440px; --art-h: 96px; --pixel-icon: 48px; --tag-h: 24px;
   --notch: 8px;           /* the stepped pixel corner on the header bar */
+  --tooth: var(--notch);  /* the battlement where the page meets the dark band or footer: square teeth, one on, one off */
   --sticker: 4px;         /* hard offset shadow under sticker cards */
   --tilt: -1.5deg;        /* the one tilted ticket */
   --logo-tilt: -5deg; --logo-pop: 1.08; --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
   /* the header bar and sticker outlines */
   --bar-bg: #1F1B16; --bar-text: #F2ECE3; --bar-soft: #C2BDB5; --bar-line: #413C36; --bar-hover: #312D27;
   --sticker-line: #1F1B16; --sticker-shadow: #1F1B16;
+  /* the learning point: warm ink, the same in both themes because it sits on the dark terminal (owner 2026-12-17) */
+  --point-tint: color-mix(in srgb, var(--term-text) 6%, transparent);
+  --point-chip: color-mix(in srgb, var(--term-text) 10%, transparent);
+  --point-warm: color-mix(in srgb, var(--t-path) 20%, transparent);
+  --point-ring: color-mix(in srgb, var(--t-path) 40%, transparent);
+  --point-no: color-mix(in srgb, var(--t-red) 25%, transparent);
+  --point-ok: color-mix(in srgb, var(--t-green) 25%, transparent);
+  --point-spark: 14px; --point-burst: 14px; --point-shake: 5px;
   /* level art tiles: tint behind, ink for the pixel icon */
   --art-1: #FFF4D6; --art-1-ink: #E0A500;
   --art-2: #E8EEFC; --art-2-ink: #2D5BD3;
@@ -94,7 +110,7 @@
   --pixel-icon-m: 36px;  /* 12-cell pictures at 3x in the card boxes: whole pixels */
   --px-shine: #FFFFFF;   /* the white shine cells in pixel pictures, both themes */
   --sticker-shadow-quiet: var(--sticker-shadow);  /* the small controls inside a card (close cross, menu buttons); dark dims it so it does not merge with the card's own cream shadow */
-  --end-bg: var(--bar-bg);  /* the closing band and footer; dark makes it deeper than the page */
+  --end-bg: var(--bar-bg);  /* the closing band and footer; dark lifts it one step off the page */
   --end-term-shadow: #FFFFFF;  /* the closing terminal's sticker shadow on the dark band (owner 2026-12-05) */
   --fs-end: 72px;        /* the closing headline */
   --end-btn-h: 80px; --end-btn-h-phone: 64px;        /* the full-width closing button */
@@ -116,6 +132,17 @@
   --type-caption: var(--fw-regular) var(--fs-small)/var(--leading) var(--font-body);         /* meta and supporting lines */
   --type-code: var(--fw-regular) var(--fs-term)/var(--leading-term) var(--font-mono);        /* terminal */
   --type-code-sm: var(--fw-medium) var(--fs-label)/var(--leading) var(--font-mono);          /* inline commands, terminal bars */
+
+  /* Set pins and the share image (owner 2026-12-18): the same in both themes, since the image leaves the app. */
+  --pin-ink: #1F1B16; --pin-paper: #FFFEFD; --pin-shine: #FFFFFF;
+  --pin-1: #F2B705; --pin-1-lite: #FFE38A; --pin-1-fill: #FFC933;   /* Rookie, gold */
+  --pin-2: #2D5BD3; --pin-2-lite: #BCD3FF; --pin-2-fill: #8FB0FF;   /* Pro, blue */
+  --post-bg: #1F1B16; --post-shadow: #000000; --post-paper: #FFFEFD; --post-text: #201B15; --post-soft: #605B56; --post-dot: #C2BDB7;
+  --post-band: #F2B705; --post-on-band: #3D2C00;
+  --post-term: #17161C; --post-term-text: #ECEAF1; --post-term-line: #A39A8B; --post-term-shadow: #3F3932; --post-ok: #5BD48E; --post-berry: #D63A87; --post-blue: #8FB0FF;
+  --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --pin-view: 600px; --pin-depth: 2px; --rays: 320px;
+  /* the loading sticker: its pictures are 6 and 5 screen pixels per cell */
+  --boot-tile: 136px; --boot-pic: 72px; --boot-mark: 104px; --boot-tile-phone: 112px; --boot-pic-phone: 60px; --boot-mark-phone: 84px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -135,7 +162,7 @@
   --bar-bg: #38332D; --bar-line: #4F4941; --bar-hover: #453F38;  /* header and closing band lift off the page */
   --sticker-line: #A39A8B; --sticker-shadow: #3F3932;  /* the outline leads (5.5:1 on the page); the offset shadow is a warm tone-on-tone that supports it, so it never reads as a bright plinth */
   --shadow-card: 0 24px 60px #000000B3; --veil: #070605CC;
-  --end-bg: #070605; --sticker-shadow-quiet: #332E28;
+  --end-bg: var(--surface); --sticker-shadow-quiet: #332E28;  /* closing band and footer: one step above the page, so the battlement edge reads (owner 2026-12-27) */
   --tip-hover: #FFFFFF14;  /* hover wash on hint buttons: light on dark, the black one vanished */
   --art-1: #33290F; --art-1-ink: #FFD84D;
   --art-2: #1F2748; --art-2-ink: #BCCDFF;

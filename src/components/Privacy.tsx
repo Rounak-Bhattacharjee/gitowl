@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clearSaved, fresh, STORAGE_KEY, type Progress } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
+import { useResult } from './FloatingNote'
 import { REPO_URL } from './Header'
 import { Icon } from './Icon'
 
@@ -52,7 +53,8 @@ export function Privacy({ setProgress, onCleared }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const clearButton = useRef<HTMLButtonElement>(null)
   const [asking, setAsking] = useState(false)
-  const [message, setMessage] = useState('')
+  const clearBox = useRef<HTMLElement>(null)
+  const { say, line, float } = useResult(clearBox)
   const [openId, setOpenId] = useState<string | undefined>('pv-device')
   const row = (id: string, tone: number) => ({ id, tone, open: openId === id, onToggle: () => setOpenId(openId === id ? undefined : id) })
 
@@ -68,7 +70,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
     onCleared()
     setProgress(() => fresh())
     setAsking(false)
-    setMessage(text.clear.done)
+    say(text.clear.done)
     queueMicrotask(() => heading.current?.focus({ preventScroll: true }))
   }
 
@@ -94,6 +96,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
         </Block>
         <Block {...row("pv-leaves", 2)} heading={text.leaves.heading}>
           <p><Marked>{text.leaves.body}</Marked></p>
+          <p><Marked>{text.leaves.pins}</Marked></p>
         </Block>
         <Block {...row("pv-feedback", 3)} heading={text.feedback.heading}>
           <p><Marked>{text.feedback.body}</Marked></p>
@@ -103,16 +106,16 @@ export function Privacy({ setProgress, onCleared }: Props) {
         </Block>
       </ul>
 
-      <section className="lb-safe" aria-labelledby="pv-clear">
+      <section className="lb-safe" aria-labelledby="pv-clear" ref={clearBox}>
         <div className="lb-safe-copy">
           <h2 id="pv-clear" className="lb-h2">{text.clear.heading}</h2>
           <p><Marked>{text.clear.body}</Marked></p>
         </div>
         <div className="lb-safe-actions">
           <button type="button" className="sticker-btn" ref={clearButton} onClick={() => setAsking(true)} aria-haspopup="dialog">{text.clear.button}</button>
-          {/* Always one line tall, so a message never moves the page. */}
-          <p className="lb-message" role="status">{message}</p>
+          {line}
         </div>
+        {float}
         {asking && (
           <Dialog label={text.clear.title} closeLabel={text.clear.close} onClose={cancel} className="card is-ask">
             <h2>{text.clear.title}</h2>
@@ -143,6 +146,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
           <p><Marked>{text.licence.body}</Marked></p>
           <p className="pv-links">
             <Outside href="/THIRD-PARTY-NOTICES.txt" label={text.licence.notices} note={text.newTab} />
+            <Outside href={`${REPO_URL}/tree/main/public/licenses`} label={text.licence.fonts} note={text.newTab} />
             <Outside href={`${REPO_URL}/blob/main/LICENSE`} label={text.licence.source} note={text.newTab} />
           </p>
         </Block>

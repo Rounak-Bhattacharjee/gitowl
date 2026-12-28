@@ -62,7 +62,7 @@ describe('level clear', () => {
 })
 
 describe('level note', () => {
-  const note = (passedStars?: number) => renderToStaticMarkup(<LevelNote level={levels[0]} title="Where am I?" attempt={2} passedStars={passedStars} onClose={noop} />)
+  const note = (passedStars?: number) => renderToStaticMarkup(<LevelNote number={1} level={levels[0]} title="Where am I?" attempt={2} passedStars={passedStars} onClose={noop} />)
 
   it('says a passed level is passed and offers to play it again', () => {
     expect(note(3)).toContain('Passed')
@@ -116,8 +116,8 @@ describe('level header and level list', () => {
   const header = (theme: 'light' | 'dark') => renderToStaticMarkup(<Header id={3} xp={175} streak={2} theme={theme} onTheme={noop} />)
 
   it('uses the dark logo in both themes, because the bar is dark in both', () => {
-    expect(header('light')).toContain('src="/logo-dark.svg"')
-    expect(header('dark')).toContain('src="/logo-dark.svg"')
+    expect(header('light')).toContain('src="/logo-dark.webp"')
+    expect(header('dark')).toContain('src="/logo-dark.webp"')
   })
 
   it('shows each level’s status in the level list', () => {
@@ -155,7 +155,7 @@ describe('the hint sheet and the goal sheet', () => {
 
   it('ticks the goals that are met in the note', () => {
     const level = levels[1]
-    const html = renderToStaticMarkup(<LevelNote level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
+    const html = renderToStaticMarkup(<LevelNote number={1} level={level} title="Tidy up" met={level.goals.map((_, at) => at === 0)} onClose={noop} />)
     expect(html.match(/class="is-met"/g)).toHaveLength(1)
   })
 })

@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActionBar } from './components/ActionBar'
+import { setComplete } from './badges'
 import { ClearCard } from './components/ClearCard'
 import { Dialog } from './components/Dialog'
+import { EditorSheet } from './components/EditorSheet'
 import { Header } from './components/Header'
+import { HostSwitch } from './components/HostSwitch'
 import { Home } from './components/Home'
+import { LearningPoint } from './components/LearningPoint'
 import { HintPanel } from './components/HintPanel'
 import { LevelList, LevelSteps } from './components/LevelList'
 import { Icon } from './components/Icon'
@@ -13,21 +17,28 @@ import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
 import { Mission } from './components/Mission'
 import { Privacy, PRIVACY_ROUTE } from './components/Privacy'
+import { PostCreator } from './components/PostCreator'
+import { SetFinish } from './components/SetFinish'
 import { PhoneBar } from './components/PhoneBar'
 import { PhoneLevelFoot, PhoneLevelHead } from './components/PhoneLevel'
 import { FAQ_ROUTE, SiteHeader } from './components/SiteHeader'
 import { Starter } from './components/Starter'
+import { ShellPicker } from './components/ShellPicker'
 import { Terminal } from './components/Terminal'
 import { Visual } from './components/Visual'
 import { detectShell } from './engine/profiles'
 import { useAppHeight } from './hooks/useAppHeight'
 import { isNarrow, useBackClose, useNarrow } from './hooks/useBackClose'
 import { useSwipeDown } from './hooks/useSwipeDown'
-import type { ShellId } from './engine/types'
-import { hintsOf, levels } from './levels'
-import { attemptsBefore, failCheck, fromOtherTab, load, nextLevel, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
-import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, setSession, showHint, showPath, stepFor, viewFor, type Stage, type View } from './stage'
-import { strings } from './strings'
+import { pulled, slideAway, timing } from './sheetMotion'
+import type { HostId, ShellId } from './engine/types'
+import { levelToPlay } from './home'
+import { hintsOf, inSet, isLastInSet, levelNumber, levels, PUSH_LEVEL, type SetId } from './levels'
+import { isKnownAddress } from './routes'
+import { NotFound } from './components/NotFound'
+import { attemptsBefore, failCheck, fromOtherTab, load, opensNote, passLevel, record, resolveTheme, save, setAttempts, setGoals, setHints, startLevel, xpEarned, type Progress, type Theme } from './progress'
+import { check, createStage, dismiss, hintFocus, hintsSpent, justFinished, pillRows, repoSummary, repoView, reset, run, saveFile, setSession, showHint, showPath, stepFor, typedThisRun, viewFor, type Stage, type View } from './stage'
+import { hosts, strings } from './strings'
 
 type Pane = 'terminal' | 'picture'
 
@@ -41,10 +52,15 @@ function levelFromHash(hash: string): number | undefined {
   return at >= 0 ? at : undefined
 }
 
+/** The homepage: no page address, or one of its own sections ("#path"). */
+const onHome = (hash: string) => !hash.startsWith('#/') || hash === '#/'
+
 export function App() {
   const [progress, setProgress] = useState<Progress>(() => load())
   const [route, setRoute] = useState(() => location.hash)
   const lastRoute = useRef(route)
+  // The set the homepage and Logbook show: the last one played, until the player picks another.
+  const [set, setSet] = useState<SetId>(() => levels.find((level) => level.id === progress.currentLevel)?.set ?? 'rookie')
   useAppHeight()
   const [systemDark, setSystemDark] = useState(() => !!window.matchMedia?.('(prefers-color-scheme: dark)').matches)
   useEffect(() => {
@@ -63,7 +79,8 @@ export function App() {
   const levelRoute = logbookHash?.[1] ? `#/level/${logbookHash[1]}` : route
   const playIndex = levelFromHash(levelRoute)
   const liveLevel = useRef(playIndex === undefined || logbook || privacy ? undefined : playIndex)
-  const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:8|logbook))?$/.exec(route)?.slice(1) ?? []
+  const missing = !isKnownAddress(location.pathname, route)
+  const [setupStep, suffix = ''] = /^#\/setup\/(terminal|github)(\/(?:\d+|logbook))?$/.exec(route)?.slice(1) ?? []
 
   useEffect(() => save(progress), [progress])
   // Another tab saved or cleared: follow it, so this tab's older copy never writes cleared data back.
@@ -76,7 +93,7 @@ export function App() {
     return () => window.removeEventListener('storage', follow)
   }, [])
   // Each screen names its browser tab; the homepage is just the product.
-  const page = logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
+  const page = missing ? strings.states.missing.page : logbook ? strings.logbook.title : learn ? strings.learn.title : privacy ? strings.privacy.title : setupStep ? (setupStep === 'github' ? strings.starter.githubStep : strings.starter.terminal) : playIndex !== undefined ? levels[playIndex].title : undefined
   useEffect(() => {
     document.title = page ? strings.home.tabTitle(page) : 'GitOwl'
   }, [page])
@@ -134,7 +151,22 @@ export function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  // Where the homepage was scrolled to. Back from another page used to land short: the browser put the old position
+  // back while the shorter page was still drawn (owner's desktop, 2026-12-27). Saved only while the homepage is both
+  // the address and on screen: leaving, the address changes first; coming back, the page is drawn last, and Firefox
+  // scrolls in between.
+  const homeScroll = useRef(0)
+  const homeShown = useRef(onHome(location.hash))
   useEffect(() => {
+    const save = () => {
+      if (onHome(location.hash) && homeShown.current) homeScroll.current = scrollY
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [])
+  useEffect(() => {
+    // Back and Forward click no link, so nothing says where to land.
+    const traversed = landing.current === undefined
     const returning = lastRoute.current.replace('#/logbook/', '#/level/') === route && lastRoute.current !== route
     if (returning) {
       // On a phone the link lives in the menu, so focus goes to the menu button.
@@ -152,6 +184,24 @@ export function App() {
       } else window.scrollTo(0, 0)
       landing.current = undefined
     }
+    // Coming home from another page, focus goes to the heading instead of being lost.
+    const home = route === '' || route === '#/'
+    // Back or Forward to the homepage: the place it was left, once the homepage is drawn again.
+    if (traversed && onHome(route) && !onHome(lastRoute.current)) {
+      const to = homeScroll.current
+      requestAnimationFrame(() => window.scrollTo(0, to))
+    }
+    homeShown.current = onHome(route)
+    // The browser keeps one setting per history entry: on the homepage's entries it leaves the scroll to the game, so
+    // WebKit cannot put its cut-short position back after the game's. Other pages keep the browser's own.
+    history.scrollRestoration = onHome(route) ? 'manual' : 'auto'
+    if (home && lastRoute.current !== route && lastRoute.current.startsWith('#/') && lastRoute.current !== '#/') {
+      const heading = document.querySelector<HTMLElement>('main h1')
+      if (heading) {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+    }
     lastRoute.current = route
   }, [route, logbook, learn, privacy, playIndex, setupStep])
 
@@ -162,23 +212,33 @@ export function App() {
   const onShell = (pick: ShellId) => setProgress((old) => ({ ...old, shell: pick }))
   const firstVisit = !progress.setupDone && !Object.values(progress.levels).some((level) => level.started || level.passed)
   const openStart = (id: number) => {
-    if (firstVisit) location.hash = '#/setup/terminal'
+    // Setup practice leads into Rookie; Pro starts at its own level.
+    if (firstVisit && levels.find((level) => level.id === id)?.set === 'rookie') location.hash = '#/setup/terminal'
     else open(id)
   }
 
-  const playLevel = nextLevel(progress, levels.map((level) => level.id)) ?? 1
+  const toPlay = levelToPlay(progress, set)
   // On What the what! and the Logbook, Play and the Logbook link lead back to the level still running behind them.
   const behind = (logbook || learn || privacy) && liveLevel.current !== undefined ? levels[liveLevel.current].id : undefined
-  const barLevel = behind ?? playLevel
+  // A finished set leads on to the other one, even with a passed level of it still open behind this page.
+  const onward = toPlay.crosses && behind !== undefined && record(progress, behind).passed
+  const barLevel = behind === undefined || onward ? toPlay.level : levels.find((level) => level.id === behind)!
+  const barSet = barLevel === toPlay.level && toPlay.crosses ? barLevel.set : undefined
   const logbookHref = logbook ? route : behind ? `#/logbook/${behind}` : '#/logbook'
-  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(barLevel), onClick: () => openStart(barLevel) }
+  const barAction = { label: strings.home.play, ariaLabel: firstVisit ? strings.home.startGame : strings.home.playLabel(levelNumber(barLevel), barSet), onClick: () => openStart(barLevel.id) }
 
+  if (missing) {
+    const path = location.pathname === '/' || location.pathname === '/index.html' ? route.slice(1) : location.pathname
+    return <NotFound path={path} progress={progress} theme={theme} onTheme={toggleTheme} />
+  }
   if (!logbook && !learn && !privacy && !setupStep && playIndex === undefined) {
     return (
       <Home
         progress={progress}
         theme={theme}
         shell={shell}
+        set={set}
+        onSet={setSet}
         onTheme={toggleTheme}
         onShell={onShell}
         onStart={openStart}
@@ -190,7 +250,7 @@ export function App() {
   // The Logbook and What the what! keep the level you came from alive behind them, so its work is still there.
   const away = logbook || learn || privacy
   const shown = learn || privacy ? liveLevel.current : logbook && liveLevel.current !== playIndex ? undefined : playIndex
-  const fromLevel = suffix === '/8'
+  const fromLevel = suffix === `/${PUSH_LEVEL.id}`
   const fromLogbook = suffix === '/logbook'
 
   // Setup is laid out like a level: full height, its own header and action bar, no footer.
@@ -203,13 +263,13 @@ export function App() {
         settings={fromLogbook && setupStep === 'terminal'}
         terminalHref={fromLogbook ? undefined : `#/setup/terminal${suffix}`}
         githubHref={`#/setup/github${suffix}`}
-        exitHref={fromLogbook ? '#/logbook' : fromLevel ? '#/level/8' : '#/level/1'}
-        exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel : strings.starter.start}
+        exitHref={fromLogbook ? '#/logbook' : fromLevel ? `#/level/${PUSH_LEVEL.id}` : '#/level/1'}
+        exitLabel={fromLogbook ? strings.starter.backToLogbook : fromLevel ? strings.starter.returnToLevel(levelNumber(PUSH_LEVEL)) : strings.starter.start}
         fromLevel={fromLevel}
         xp={progress.xp}
         streak={progress.streak}
         theme={theme}
-        level={playLevel}
+        level={toPlay.level.id}
         onTheme={toggleTheme}
         onShell={onShell}
         onDone={() => setProgress((old) => ({ ...old, setupDone: true }))}
@@ -220,8 +280,8 @@ export function App() {
   return (
     <>
       {shown !== undefined && (
-        <div hidden={away}>
-          <Play key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
+        <div className={away ? 'level-away' : undefined} inert={away}>
+          <Play onPlaying={setSet} onShell={onShell} key={shown} active={!away} index={shown} shell={shell} theme={theme} progress={progress} setProgress={setProgress} onTheme={toggleTheme} onPick={(at) => open(levels[at].id)} />
         </div>
       )}
       {away && (
@@ -236,11 +296,11 @@ export function App() {
             ) : privacy ? (
               <Privacy setProgress={setProgress} onCleared={() => { liveLevel.current = undefined }} />
             ) : (
-              <Logbook progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
+              <Logbook set={set} onSet={setSet} progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
             )}
           </div>
-          {logbook && <LogbookEnd progress={progress} />}
-          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel)} />}
+          {logbook && <LogbookEnd set={set} progress={progress} />}
+          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel.id)} />}
         </main>
       )}
       {away && <SiteFooter logbookHref={logbookHref} />}
@@ -257,22 +317,33 @@ type PlayProps = {
   setProgress: (change: (old: Progress) => Progress) => void
   onTheme: () => void
   onPick: (index: number) => void
+  onPlaying: (set: SetId) => void
+  onShell: (shell: ShellId) => void
 }
 
-function Play({ active, index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
-  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone))
+function Play({ onPlaying, onShell, active, index, shell, theme, progress, setProgress, onTheme, onPick }: PlayProps) {
+  const [stage, setStage] = useState<Stage>(() => createStage(levels[index], shell, progress.setupDone, progress.host ?? 'github'))
   // The terminal and files are not saved, so coming back is a new attempt, and the note says which.
   const [before, setBefore] = useState(() => attemptsBefore(record(progress, levels[index].id)))
   // A level passed before this visit says so on its note. Passing it just now does not change the note.
   const [passedStars] = useState(() => (record(progress, levels[index].id).passed ? record(progress, levels[index].id).stars : undefined))
   // Mia's note is a card on desktop and the top of the level card on phone and tablet.
   // On a computer it opens only the first time a level is opened; a phone or tablet always starts with it.
-  const [card, setCard] = useState<'note' | 'clear' | 'levels' | 'reset' | undefined>(() => (opensNote(record(progress, levels[index].id), isNarrow()) ? 'note' : undefined))
+  const [card, setCard] = useState<'note' | 'clear' | 'finish' | 'post' | 'levels' | 'reset' | 'shell' | undefined>(() => (opensNote(record(progress, levels[index].id), isNarrow()) ? 'note' : undefined))
   // The note opened from the Goal button mid-level only needs closing; at a level's start it says Start.
   const [reading, setReading] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
+  // The host the player tapped to switch to, until they confirm or stay.
+  const [askHost, setAskHost] = useState<HostId>()
+  // The command that ran into the shell's own behaviour. The learning point is open until closed, then recalled.
+  const [hit, setHit] = useState<string>()
+  const [lessonOpen, setLessonOpen] = useState(false)
+  // The file `code <file>` opened in the editor sheet.
+  const [editing, setEditing] = useState<string>()
   // The clear card has been opened for this pass: the bar then offers the next level straight away.
   const [clearSeen, setClearSeen] = useState(false)
+  // Set once a pass in this visit finishes the whole set: Level clear then leads to its pin.
+  const [finished, setFinished] = useState(false)
   // XP the last pass paid, for Level clear.
   const [earned, setEarned] = useState(0)
   const [full, setFull] = useState(false)
@@ -292,7 +363,9 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const openGoal = level.goals.find((goal, at) => !goal.keep && !stage.goals[at])?.text
   const view = repoView(stage.session.shell)
   const selected = picked ?? (view.kind === 'repo' ? 'repo' : 'folder')
-  const isLast = index === levels.length - 1
+  const isLast = isLastInSet(levels, level)
+  // The set being played is the one the homepage and Logbook come back to.
+  useEffect(() => onPlaying(level.set), [onPlaying, level.set])
   const hintShowing = hintOpen && stage.hintsShown > 0
   const lit = hintShowing ? hintFocus(stage) : []
   // While a hint is open the picture follows it: from the folder to the staging area, say, once the player has stepped in.
@@ -309,12 +382,10 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   useEffect(() => {
     setProgress((old) => startLevel(old, level.id, tasks.length))
     // Once per level: Play is keyed by level.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(
     () => setProgress((old) => setGoals(old, level.id, metGoals, tasks.length)),
     // metKey stands for metGoals, a new array each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [setProgress, level.id, metKey, tasks.length],
   )
   useEffect(() => setProgress((old) => setHints(old, level.id, spent)), [setProgress, level.id, spent])
@@ -329,9 +400,17 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     if (worked) setProgress((old) => setAttempts(old, level.id, before + 1))
   }, [setProgress, level.id, worked, before])
 
-  const pick = (next: number) => onPick(next)
-
   const closeCard = () => {
+    setCard(undefined)
+    refocus()
+  }
+
+  // Puts away every sheet and card, and hands focus back to the terminal.
+  const closeAll = () => {
+    setHintOpen(false)
+    setLessonOpen(false)
+    setEditing(undefined)
+    setPicked(undefined)
     setCard(undefined)
     refocus()
   }
@@ -339,15 +418,40 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const restart = () => {
     setBefore((old) => Math.max(old, attemptsBefore(record(progress, level.id))))
     setStage(reset)
-    setHintOpen(false)
-    setPicked(undefined)
-    setCard(undefined)
-    refocus()
+    closeAll()
   }
+
+  // Another shell is another computer, so the level starts again.
+  const switchShell = (pick: ShellId) => {
+    setStage((old) => ({ ...createStage(level, pick, old.setupDone, old.host), hintsShown: old.hintsShown }))
+    onShell(pick)
+    setHit(undefined)
+    closeAll()
+  }
+
+  // Another host is another team repository, so the level starts again. Nothing to lose before the first command: no question.
+  const switchHost = (pick: HostId) => {
+    setAskHost(undefined)
+    setStage((old) => ({ ...createStage(level, old.session.shell.shell, old.setupDone, pick), hintsShown: old.hintsShown }))
+    setProgress((old) => ({ ...old, host: pick }))
+    setHit(undefined)
+    closeAll()
+  }
+  const wantHost = (pick: HostId) => (typedThisRun(stage) ? setAskHost(pick) : switchHost(pick))
+  const hostSwitch = level.forHost && <HostSwitch host={stage.host} onSwitch={wantHost} />
+  // The last command was the other host's tool: say so, with one tap to the host it belongs to.
+  const wrongHost: HostId | undefined = !level.forHost
+    ? undefined
+    : stage.host === 'github' && /^\s*glab\s+(mr|ci|release)\b/.test(stage.session.history.at(-1) ?? '')
+      ? 'gitlab'
+      : stage.host === 'gitlab' && /^\s*gh\s+(pr|run|release)\b/.test(stage.session.history.at(-1) ?? '')
+        ? 'github'
+        : undefined
 
   // From Level clear the run starts clean, so a retry really can earn 3 stars. Reset in the terminal keeps the hints.
   const playAgain = () => {
     restart()
+    setHit(undefined)
     setStage((old) => ({ ...old, hintsShown: 0 }))
   }
 
@@ -359,7 +463,27 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     // Only the typing field on a touch screen: a hardware keyboard keeps its focus.
     const field = document.activeElement
     if (phone && justFinished(stage, next) && field?.matches('input.term-input') && window.matchMedia?.('(pointer: coarse)').matches) (field as HTMLElement).blur()
+    const typed = next.session.history.at(-1)!
+    if (lesson && next.session.history.length > stage.session.history.length && lesson.after(next.session.shell, typed)) {
+      setHit(typed)
+      setLessonOpen(true)
+      setHintOpen(false)
+    }
     setStage(next)
+    if (next.session.opening) {
+      setEditing(next.session.opening)
+      setHintOpen(false)
+      setLessonOpen(false)
+    }
+  }
+
+  const closeEditor = () => {
+    setEditing(undefined)
+    refocus()
+  }
+  const saveEditor = (content: string) => {
+    if (editing !== undefined) setStage((old) => saveFile(old, editing, content))
+    closeEditor()
   }
 
   /** Opens the hint box, with the next hint when asked, and turns the picture to what the hint points at. */
@@ -369,6 +493,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     if (first) setPicked(viewFor(first, view.kind === 'repo'))
     setStage(next)
     setHintOpen(true)
+    setLessonOpen(false)
     setPane('terminal')
   }
 
@@ -380,12 +505,35 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
   const pictureClose = useRef<HTMLButtonElement>(null)
   const pictureOpen = useRef<HTMLButtonElement>(null)
   const wasPicture = useRef(false)
+  const leavingPicture = useRef<Animation>(undefined)
   useEffect(() => {
     // The terminal stops being inert first: an inert button cannot take focus back.
     document.querySelector('.panes .term')?.toggleAttribute('inert', picture && !!window.matchMedia?.(PICTURE_SHEET).matches)
     if (picture) pictureClose.current?.focus({ preventScroll: true })
     else if (wasPicture.current) pictureOpen.current?.focus({ preventScroll: true })
     wasPicture.current = picture
+  }, [picture])
+  // The picture stays on the page, so it is held in view until it has slid away.
+  useLayoutEffect(() => {
+    const work = document.querySelector<HTMLElement>('.work')
+    const sheet = work?.querySelector<HTMLElement>('.picture')
+    if (!picture || !work || !sheet) return
+    // Opened again while it was still sliding away.
+    leavingPicture.current?.cancel()
+    leavingPicture.current = undefined
+    delete work.dataset.leaving
+    return () => {
+      const from = pulled(sheet)
+      sheet.style.translate = ''
+      if (!window.matchMedia?.(PICTURE_SHEET).matches || !timing('--d-quick').duration) return
+      work.dataset.leaving = ''
+      const going = slideAway(sheet, from)
+      leavingPicture.current = going
+      going.onfinish = () => {
+        delete work.dataset.leaving
+        going.cancel()
+      }
+    }
   }, [picture])
   const peek = view.kind === 'repo' ? strings.peek.repo(view.working.filter((file) => file.kind !== 'clean').length, view.staged.length, view.head) : strings.peek.folder
 
@@ -405,14 +553,26 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
     refocus()
   }
 
+  const closeLesson = () => {
+    setLessonOpen(false)
+    refocus()
+  }
+  const lesson = level.shellNotes?.[stage.session.shell.shell]?.lesson
+  const point = lesson && { lesson, shell: stage.session.shell.shell, typed: hit, used: stage.session.history.some(lesson.used) }
+  const livePoint = lessonOpen && hit !== undefined && point
+  const changeShell = () => {
+    setLessonOpen(false)
+    setCard('shell')
+  }
+
   const openClear = () => {
     setClearSeen(true)
     setCard('clear')
   }
   // Last level: the way forward is the Logbook.
-  const nextLevel = () => {
+  const goNext = () => {
     if (isLast) location.hash = `#/logbook/${level.id}`
-    else pick(index + 1)
+    else onPick(index + 1)
   }
 
   const keepGoing = () => {
@@ -422,7 +582,10 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
 
   const checkIt = () => {
     const next = check(stage)
-    if (next.checked === 'clear') setEarned(xpEarned(progress, level.id, spent))
+    if (next.checked === 'clear') {
+      setEarned(xpEarned(progress, level.id, spent))
+      if (!setComplete(progress, level.set) && setComplete(passLevel(progress, level.id, spent), level.set)) setFinished(true)
+    }
     setProgress((old) => (next.checked === 'clear' ? passLevel(old, level.id, spent) : failCheck(old, level.id)))
     setStage(next)
   }
@@ -434,6 +597,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       if (event.key !== 'Escape' || card || event.defaultPrevented) return
       if (stage.checked) keepGoing()
       else if (picture) closePicture()
+      else if (livePoint) closeLesson()
       else if (hintShowing) closeHint()
       else if (full) setFull(false)
     }
@@ -448,26 +612,27 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       <button type="button" className="tool hit" aria-label={fullLabel} title={fullLabel} onClick={() => setFull(!full)}>
         <Icon name={full ? 'shrink' : 'grow'} />
       </button>
-      <button type="button" className="tool hit" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (stage.session.history.length ? setCard('reset') : restart())}>
+      <button type="button" className="tool hit" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (typedThisRun(stage) ? setCard('reset') : restart())}>
         <Icon name="reset" />
       </button>
     </div>
   )
 
   const hintPanel = (sheet: boolean) => (
-    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={hintsOf(stepFor(stage))} shown={stage.hintsShown} showSetup={level.id === 8 && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage).length ? () => setPane('picture') : undefined} />
+    <HintPanel sheet={sheet} done={stage.goals.every(Boolean)} hints={hintsOf(stepFor(stage))} shown={stage.hintsShown} showSetup={level.id === PUSH_LEVEL.id && !progress.setupDone && !stage.session.shell.git.signedIn.has('github.com')} onNext={() => openHint(true)} onClose={closeHint} onPicture={phone && hintFocus(stage).length ? () => setPane('picture') : undefined} />
   )
 
   // Phone and tablet: the terminal's title strip holds what looks at it and what clears it.
+  // Pressing these must not blur the command line first: the rows hidden while typing would come back and move the button from under the finger.
   const phoneTools = (
-    <div className="term-tools">
+    <div className="term-tools" onPointerDown={(event) => event.preventDefault()}>
       <button ref={pictureOpen} type="button" className="strip-button goal-picture" aria-label={`${strings.peek.label}: ${peek}. ${strings.peek.open}`} title={strings.peek.label} onClick={() => setPane('picture')}>
         <Icon name="graph" />
       </button>
       <button type="button" className="strip-button" aria-label={fullLabel} title={fullLabel} aria-pressed={full} onClick={() => setFull(!full)}>
         <Icon name={full ? 'shrink' : 'grow'} />
       </button>
-      <button type="button" className="strip-button" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (stage.session.history.length ? setCard('reset') : restart())}>
+      <button type="button" className="strip-button" aria-label={strings.terminal.reset} title={strings.terminal.reset} onClick={() => (typedThisRun(stage) ? setCard('reset') : restart())}>
         <Icon name="reset" />
       </button>
     </div>
@@ -482,10 +647,11 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           onTheme={onTheme}
           logbookHref={`#/logbook/${level.id}`}
           backHref="#/"
+          extra={hostSwitch}
           title={
             <h1 className="phone-title">
-              <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(level.id)}`} onClick={(event) => openLevels(event.currentTarget)}>
-                <span>{strings.phone.level(level.id)}</span>
+              <button type="button" className="level-open" aria-haspopup="dialog" aria-label={`${title}. ${strings.levelList.open(levelNumber(level), inSet(levels, level.set).length)}`} onClick={(event) => openLevels(event.currentTarget)}>
+                <span>{strings.phone.level(levelNumber(level))}</span>
                 <Icon name="down" />
               </button>
             </h1>
@@ -506,13 +672,25 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           <Terminal
             session={stage.session}
             said={stage.said}
-            chips={level.chips(shell)}
-            where={showPath(shell, stage.session.shell.cwd)}
+            chips={level.chips(stage.session.shell.shell)}
+            where={showPath(stage.session.shell.shell, stage.session.shell.cwd)}
             tools={phone ? phoneTools : tools}
-            hint={!phone && hintShowing ? hintPanel(false) : undefined}
+            hint={phone ? undefined : livePoint ? <LearningPoint {...livePoint} onClose={closeLesson} onSwitch={changeShell} /> : hintShowing ? hintPanel(false) : undefined}
             focusKey={focusKey}
             onSession={(session) => setStage((current) => setSession(current, session))}
             onEnter={enter}
+            onChangeShell={() => setCard('shell')}
+            extra={phone ? undefined : hostSwitch}
+            notice={
+              wrongHost && (
+                <div className="host-tip" role="status">
+                  <span>{strings.terminal.hostWrong(hosts[stage.host].name, hosts[wrongHost].tool, hosts[wrongHost].name)}</span>
+                  <button type="button" className="host-go" onClick={() => (stage.goals.some(Boolean) ? setAskHost(wrongHost) : switchHost(wrongHost))}>
+                    {strings.terminal.hostYes(hosts[wrongHost].name)}
+                  </button>
+                </div>
+              )
+            }
             phone={phone}
           />
           {phone && (
@@ -528,7 +706,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
               onKeepGoing={keepGoing}
               onReset={restart}
               onContinue={openClear}
-              onNext={nextLevel}
+              onNext={goNext}
               after={afterCard}
               last={isLast}
             />
@@ -545,6 +723,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
               </button>
             </div>
             <Visual
+              key={stage.start}
               view={view}
               summary={repoSummary(view)}
               selected={selected}
@@ -559,7 +738,7 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
       </main>
       {!phone && (
         <ActionBar
-          steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={pick} onOpen={openLevels} />}
+          steps={<LevelSteps levels={levels} current={index} records={progress.levels} onPick={onPick} onOpen={openLevels} />}
           pills={pills}
           hintsShown={spent}
           hintOpen={hintShowing}
@@ -571,17 +750,31 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           onShowHint={() => openHint(true)}
           onReset={restart}
           onContinue={openClear}
-          onNext={nextLevel}
+          onNext={goNext}
           after={afterCard}
           last={isLast}
         />
       )}
-      {card === 'note' && <LevelNote key={level.id} level={level} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} onClose={closeCard} />}
-      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : pick(at))} onClose={closeLevels} />}
+      {card === 'note' && <LevelNote key={level.id} number={levelNumber(level)} level={level} point={hit === undefined ? undefined : point} title={title} attempt={before ? before + 1 : undefined} met={stage.goals} passedStars={passedStars} reading={phone && reading} beginnerTip={level.set === 'pro' && levelNumber(level) === 1 && !setComplete(progress, 'rookie')} onClose={closeCard} />}
+      {card === 'levels' && <LevelList levels={levels} current={index} records={progress.levels} onPick={(at) => (at === index ? closeLevels() : onPick(at))} onClose={closeLevels} />}
       {phone && hintShowing && !picture && !card && (
         <Dialog label={strings.hints.label} closeLabel={strings.hints.close} onClose={closeHint} className="card hint-card">
           {hintPanel(true)}
         </Dialog>
+      )}
+      {phone && livePoint && !picture && !card && (
+        <Dialog label={strings.lesson.heading} closeLabel={strings.lesson.close} onClose={closeLesson} className="card hint-card">
+          <LearningPoint sheet {...livePoint} onClose={closeLesson} onSwitch={changeShell} />
+        </Dialog>
+      )}
+      {editing !== undefined && stage.session.shell.fs.get(editing)?.kind === 'file' && (
+        <EditorSheet
+          key={editing}
+          name={editing.slice(editing.lastIndexOf('/') + 1)}
+          content={(stage.session.shell.fs.get(editing) as { content: string }).content}
+          onSave={saveEditor}
+          onClose={closeEditor}
+        />
       )}
       {card === 'reset' && (
         <Dialog label={strings.phone.resetTitle} closeLabel={strings.phone.resetNo} onClose={closeCard} className="card is-ask">
@@ -593,21 +786,43 @@ function Play({ active, index, shell, theme, progress, setProgress, onTheme, onP
           </div>
         </Dialog>
       )}
+      {askHost && (
+        <Dialog label={strings.terminal.hostAsk(hosts[askHost].name)} closeLabel={strings.terminal.hostNo} onClose={() => { setAskHost(undefined); refocus() }} className="card is-ask">
+          <h2>{strings.terminal.hostAsk(hosts[askHost].name)}</h2>
+          <p>{strings.terminal.hostRestart}</p>
+          <div className="card-actions lb-confirm">
+            <button type="button" className="sticker-btn is-primary" data-autofocus onClick={() => { setAskHost(undefined); refocus() }}>{strings.terminal.hostNo}</button>
+            <button type="button" className="sticker-btn" onClick={() => switchHost(askHost)}>{strings.terminal.hostYes(hosts[askHost].name)}</button>
+          </div>
+        </Dialog>
+      )}
+      {card === 'shell' && <ShellPicker current={stage.session.shell.shell} started={stage.session.history.length > 0} onPick={switchShell} onClose={closeCard} />}
       {card === 'clear' && (
         <ClearCard
-          id={level.id}
+          id={levelNumber(level)}
           title={title}
           takeaway={level.takeaway}
           debrief={level.debrief}
-          steps={level.realWorld(shell)}
+          point={point}
+          steps={level.realWorld(stage.session.shell.shell)}
           hints={spent}
           earned={earned}
           onClose={() => setCard(undefined)}
           onReplay={playAgain}
-          onNext={isLast ? undefined : () => pick(index + 1)}
+          onNext={isLast ? undefined : () => onPick(index + 1)}
+          onFinish={finished ? () => setCard('finish') : undefined}
           onLogbook={isLast ? () => { setCard(undefined); location.hash = `#/logbook/${level.id}` } : undefined}
         />
       )}
+      {card === 'finish' && (
+        <SetFinish
+          set={level.set}
+          onNextSet={level.set === 'rookie' ? () => { setCard(undefined); onPick(levels.indexOf(inSet(levels, 'pro')[0])) } : undefined}
+          onShare={() => setCard('post')}
+          onClose={closeCard}
+        />
+      )}
+      {card === 'post' && <PostCreator set={level.set} onClose={closeCard} />}
     </div>
   )
 }

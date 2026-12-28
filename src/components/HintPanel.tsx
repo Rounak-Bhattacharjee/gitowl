@@ -1,10 +1,10 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
-import type { Hint } from '../levels'
+import { PUSH_LEVEL, type Hint } from '../levels'
 import { strings } from '../strings'
 import { Icon } from './Icon'
 
 /** The commands, file names and flags in a hint, set apart so they do not drown in the sentence. */
-const CODE = /(git (?:init|status|add|commit|log|diff|branch|switch|checkout|merge|reset|restore|remote|push)\b|cd \.\.|\b(?:pwd|ls|cd|mkdir|touch|echo|cat|mv|rm|New-Item)\b|[\w-]+(?:\/[\w.-]+)+|\b[\w-]+\.(?:md|txt|html|css|js)\b|--?[a-z][\w-]*)/g
+const CODE = /(git (?:init|status|add|commit|log|diff|branch|switch|checkout|merge|reset|restore|remote|push)\b|cd \.\.|\b(?:pwd|ls|cd|mkdir|touch|echo|cat|mv|rm|New-Item)\b|[\w-]+(?:\/[\w.-]+)+|\b[\w-]+\.(?:md|txt|html|css|js)\b|(?<![\w-])--?[a-z][\w-]*)/g
 function withCode(text: string): ReactNode {
   return text.split(CODE).map((part, at) => (at % 2 ? <code key={at}>{part}</code> : <Fragment key={at}>{part}</Fragment>))
 }
@@ -46,7 +46,7 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
           <p>{withCode(hint.text)}</p>
           {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
           {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
-          {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
+          {showSetup && <a className="text-link" href={`#/setup/github/${PUSH_LEVEL.id}`}>{strings.logbook.practice}</a>}
         </div>
         <div className="hint-nav">
           {shown > 1 && !done && (
@@ -80,7 +80,7 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
       <div className="tip-body" aria-live="polite">
         <p>{hint.text}</p>
         {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
-        {showSetup && <a className="text-link" href="#/setup/github/8">{strings.logbook.practice}</a>}
+        {showSetup && <a className="text-link" href={`#/setup/github/${PUSH_LEVEL.id}`}>{strings.logbook.practice}</a>}
         {/* Hints 1 and 2 explain in words; only the full answer shows the commands. */}
         {at === hints.length && !done && !!hint.commands?.length && <pre>{hint.commands.join('\n')}</pre>}
       </div>

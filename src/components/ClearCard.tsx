@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { starsFor } from '../progress'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { FoldedPoint, type Point } from './LearningPoint'
 import { Stars } from './Stars'
 
 type Props = {
@@ -11,6 +12,8 @@ type Props = {
   takeaway: string
   /** Why it worked, in full: inside Do it for real, so the first view stays one line. */
   debrief: string
+  /** What the player's own shell does differently here, after a mistake or a clean run. */
+  point?: Point
   steps: readonly string[]
   hints: number
   /** XP this run actually paid: a replay pays only what a better result adds, so it can be 0. */
@@ -18,12 +21,14 @@ type Props = {
   onClose: () => void
   onReplay: () => void
   onNext?: () => void
+  /** This pass finished the set: the way forward is its pin. */
+  onFinish?: () => void
   /** Last level only: opens the Logbook, where the run can be copied as a report. */
   onLogbook?: () => void
 }
 
 /** One burst of pixel squares: a ring around the middle of the screen. */
-const BITS = Array.from({ length: 28 }, (_, index) => {
+export const BITS = Array.from({ length: 28 }, (_, index) => {
   const angle = (index / 28) * Math.PI * 2
   const far = 220 + (index % 5) * 50
   return {
@@ -52,7 +57,15 @@ function useCountUp(total: number) {
 }
 
 /** Level clear: a ticket over the level. The win, the reward, one real-world line, then what next. */
-export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, onClose, onReplay, onNext, onLogbook }: Props) {
+/** Scrolls an opened fold's row to the top of the card, smoothly unless motion is reduced. */
+function showSteps(event: SyntheticEvent<HTMLDetailsElement>) {
+  const fold = event.currentTarget
+  if (!fold.open) return
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  fold.querySelector('summary')?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
+}
+
+export function ClearCard({ id, title, takeaway, debrief, point, steps, hints, earned, onClose, onReplay, onNext, onFinish, onLogbook }: Props) {
   const text = strings.result
   const stars = starsFor(hints)
   const xp = useCountUp(earned)
@@ -73,9 +86,11 @@ export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, 
         </div>
         <div className="clear-real">
           <span className="clear-tear" aria-hidden="true" />
+          {point && <FoldedPoint {...point} />}
           <h3>{text.realSummary}</h3>
           <p>{takeaway}</p>
-          <details>
+          {/* Opened, the steps can reach under the pinned buttons: bring the row that was tapped up into view. */}
+          <details onToggle={showSteps}>
             <summary>
               {text.realSteps(steps.length)}
               <Icon name="down" />
@@ -90,18 +105,23 @@ export function ClearCard({ id, title, takeaway, debrief, steps, hints, earned, 
           </details>
         </div>
         <div className="clear-actions">
-          {!onNext && <p className="clear-last">{text.last}</p>}
-          {onNext && (
+          {!onNext && !onFinish && <p className="clear-last">{text.last}</p>}
+          {onFinish && (
+            <button type="button" className="button primary wide" data-autofocus onClick={onFinish}>
+              {strings.badge.see}
+            </button>
+          )}
+          {!onFinish && onNext && (
             <button type="button" className="button primary wide" data-autofocus onClick={onNext}>
               {text.next}
             </button>
           )}
-          {onLogbook && (
+          {!onFinish && onLogbook && (
             <button type="button" className="button primary wide" data-autofocus onClick={onLogbook}>
               {strings.logbook.title}
             </button>
           )}
-          <button type="button" className="text-link" data-autofocus={onNext || onLogbook ? undefined : true} onClick={onReplay}>
+          <button type="button" className="text-link" data-autofocus={onFinish || onNext || onLogbook ? undefined : true} onClick={onReplay}>
             {stars < 3 ? text.retry : text.replay}
           </button>
         </div>

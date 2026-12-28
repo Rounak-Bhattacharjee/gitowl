@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { createFs, HOME } from './engine/fs'
+import { gitCommands } from './engine/git'
+import { createWorld, teammatePush } from './engine/git/model'
 import { setInput } from './engine/session'
+import { createShell, execute, type ShellState } from './engine/shell'
 import type { ShellId } from './engine/types'
 import { levels } from './levels'
-import { check, createStage, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, viewFor, type Stage, type TreeNode } from './stage'
+import { check, createStage, describeChanges, hintsSpent, dismiss, hintFocus, pillRows, repoSummary, repoView, reset, run, setSession, showHint, splitGoals, justFinished, typedThisRun, viewFor, type Stage, type TreeNode } from './stage'
 
 const SHELLS: ShellId[] = ['gitbash', 'powershell', 'zsh']
 const level = (id: number) => levels.find((each) => each.id === id)!
@@ -58,6 +62,17 @@ describe('stage, played the way the screen plays it', () => {
   it('a new command clears the last Check it result', () => {
     const stage = check(createStage(level(1), 'gitbash'))
     expect(type(stage, 'pwd').checked).toBeUndefined()
+  })
+
+  it('asks before Reset only when this run has something typed', () => {
+    const start = createStage(level(1), 'gitbash')
+    expect(typedThisRun(start)).toBe(false)
+    const typed = type(start, 'ls')
+    expect(typedThisRun(typed)).toBe(true)
+    const again = reset(typed)
+    expect(again.session.history).toEqual(['ls'])
+    expect(typedThisRun(again)).toBe(false)
+    expect(typedThisRun(type(again, 'pwd'))).toBe(true)
   })
 
   it('starts and resets level 8 with the saved practice sign-in', () => {
@@ -293,5 +308,131 @@ describe('the move that meets the last goal', () => {
     expect(justFinished(walking, done)).toBe(true)
     // Another command after it is not "just finished" again.
     expect(justFinished(done, type(done, 'pwd'))).toBe(false)
+  })
+})
+
+describe('the picture with a teammate and ignored files', () => {
+  const URL = 'https://github.com/you/signup.git'
+  const run = (state: ShellState, ...lines: string[]) => lines.reduce((next, line) => execute(next, line, gitCommands).state, state)
+  const view = (state: ShellState) => {
+    const seen = repoView(state)
+    if (seen.kind !== 'repo') throw new Error('not a repository')
+    return seen
+  }
+  const pushed = () => {
+    const start = createShell('gitbash', createFs({ 'signup/index.html': '<h1>Hi</h1>\n' }), `${HOME}/signup`, createWorld([URL]))
+    const state = run(start, 'git init', 'git add .', 'git commit -m "Initial page"', `git remote add origin ${URL}`, 'git push -u origin main')
+    return { ...state, git: teammatePush(state.git, URL, 'main', 'Add opening hours', { 'hours.md': '9 to 5\n' }) }
+  }
+
+  it('labels your branch and origin, then shows a fetched commit as not yours yet until pulled', () => {
+    const before = pushed()
+    expect(view(before).log[0].refs).toEqual([{ name: 'main', kind: 'head' }, { name: 'origin/main', kind: 'remote' }])
+    const fetched = run(before, 'git fetch')
+    expect(view(fetched).incoming).toMatchObject([{ subject: 'Add opening hours', who: 'Mia', refs: [{ name: 'origin/main', kind: 'remote' }] }])
+    expect(view(fetched).commits.map((commit) => !!commit.incoming)).toEqual([false, true])
+    expect(describeChanges(before, fetched)).toEqual(['origin/main is now at “Add opening hours”'])
+    const pulled = view(run(fetched, 'git pull'))
+    expect(pulled.incoming).toEqual([])
+    expect(pulled.log[0]).toMatchObject({ who: 'Mia', refs: [{ name: 'main' }, { name: 'origin/main' }] })
+  })
+
+  it('lists an ignored file apart from changes and tags it in the folder', () => {
+    const state = run(pushed(), 'echo "KEY=1" > .env', 'echo ".env" > .gitignore')
+    expect(view(state).ignored).toEqual(['.env'])
+    expect(view(state).working.map((file) => file.path)).not.toContain('.env')
+    const project = view(state).tree.children.find((node) => node.name === 'signup')!
+    expect(project.children.map((node) => [node.name, node.state])).toContainEqual(['.env', 'ignored'])
+    expect(project.children.map((node) => node.name)).not.toContain('.git')
+  })
+})
+
+describe('the pictures say what happened', () => {
+  const said = (id: number, ...lines: string[]) => type(createStage(level(id), 'gitbash'), ...lines)
+  const GH = 'https://github.com/juniper-studio/juniper-bakery.git'
+
+  it('shows a conflicted file as a conflict, never as saved', () => {
+    const view = repoView(said(13, 'git pull --no-rebase').session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    expect(view.working.find((file) => file.path === 'index.html')?.kind).toBe('conflict')
+    const flat = (node: TreeNode): TreeNode[] => [node, ...node.children.flatMap(flat)]
+    expect(flat(view.tree).find((node) => node.name === 'index.html')?.state).toBe('conflict')
+    expect(repoSummary(view)).toContain('uncommitted changes')
+  })
+
+  it('mentions the staging area only when its box changes', () => {
+    const line = 'The staging area changed.'
+    expect(said(7, 'git switch main').changed).not.toContain(line)
+    expect(said(7, 'git switch main', 'git merge pricing').changed).not.toContain(line)
+    expect(said(6, 'git branch signup', 'git reset --hard HEAD~2').changed).not.toContain(line)
+    expect(said(5, 'git add pricing.html').changed).toContain(line)
+    expect(said(5, 'git add pricing.html', 'git restore --staged pricing.html').changed).toContain(line)
+  })
+
+  it('names what changed outside your files', () => {
+    expect(said(5, 'git tag v1').changed).toEqual(['New tag: v1'])
+    expect(said(5, 'git config user.name Ada').changed).toEqual(['Setting saved: user.name = Ada'])
+    expect(said(5, `git remote add extra ${GH}`).changed).toEqual(['New remote: extra'])
+    expect(said(8, 'gh auth login').changed).toEqual(['You are signed in to github.com.'])
+    const pushed = ['gh auth login', `git remote add origin ${GH}`, 'git push origin newsletter']
+    expect(said(8, ...pushed, 'git push -u origin newsletter').changed).toEqual(['newsletter now tracks origin/newsletter'])
+  })
+
+  it('names what changed on the team repository', () => {
+    const open = ['git push -u origin gift-cards', 'gh pr create --fill']
+    const created = said(14, ...open)
+    expect(created.ran).toBe('gh pr')
+    expect(created.changed[0]).toMatch(/^New pull request #\d+: /)
+    const merged = said(14, ...open, 'gh pr merge --merge').changed.join(' ')
+    expect(merged).toContain('main on github.com is now at')
+    expect(merged).toMatch(/Pull request #\d+ is now merged/)
+    expect(said(14, ...open, 'git push origin --delete gift-cards').changed).toContain('Branch deleted on github.com: gift-cards')
+    const release = said(17, 'git tag -a v1.0.0 -m "Launch" HEAD~1', 'git push origin v1.0.0')
+    expect(release.changed).toEqual(['New tag on github.com: v1.0.0'])
+    expect(type(release, 'gh release create v1.0.0 --notes "Launch"').changed).toEqual(['New release on github.com: v1.0.0'])
+  })
+})
+
+describe('pictures audit, second round', () => {
+  const at = (id: number, ...lines: string[]) => type(createStage(level(id), 'gitbash'), ...lines)
+  const repo = (stage: Stage) => {
+    const view = repoView(stage.session.shell)
+    if (view.kind !== 'repo') throw new Error('expected a repo')
+    return view
+  }
+
+  it('counts the commits the Repo list leaves out', () => {
+    const view = repo(at(13))
+    expect(view.log).toHaveLength(6)
+    expect(view.log.length + view.older).toBeGreaterThan(6)
+    expect(repo(at(4)).older).toBe(0)
+  })
+
+  it('lights no branch that is not there', () => {
+    expect(hintFocus(showHint(at(17)))).toEqual(['branch:main'])
+    expect(hintFocus(showHint(at(17, 'git branch -m trunk')))).toEqual([])
+  })
+
+  it('gives every fresh start its own number', () => {
+    const first = at(1)
+    expect(reset(first).start).not.toBe(first.start)
+    expect(type(first, 'pwd').start).toBe(first.start)
+  })
+
+  it('says when a conflict mark is cleared', () => {
+    const stuck = at(13, 'git pull --no-rebase')
+    expect(type(stuck, 'git restore --staged index.html').changed).toEqual(['index.html is no longer marked as a conflict'])
+  })
+
+  it('brings tags along on fetch', () => {
+    const trap = at(17, 'gh release create v1.0.0 --notes "Launch"')
+    expect(repo(trap).tags).toEqual([])
+    const fetched = type(trap, 'git fetch')
+    expect(repo(fetched).tags.map((tag) => tag.name)).toEqual(['tag: v1.0.0'])
+    expect(fetched.said).toContain('[new tag]')
+    expect(fetched.changed).toContain('New tag: v1.0.0')
+    // The hints still lead out of the trap with the wrong tag now on your copy too.
+    const solved = type(fetched, ...(fetched.level.step(fetched.session.shell).commands ?? []))
+    expect(solved.goals.every(Boolean)).toBe(true)
   })
 })

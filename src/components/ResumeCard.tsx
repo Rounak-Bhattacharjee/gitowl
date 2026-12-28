@@ -1,5 +1,5 @@
 import { shortTitle } from '../home'
-import type { Level } from '../levels'
+import { levelNumber, type Level } from '../levels'
 import { record, type Progress } from '../progress'
 import { strings } from '../strings'
 import { Icon } from './Icon'
@@ -14,10 +14,12 @@ export function ResumeCard({ level, progress, done }: { level: Level; progress: 
   const isMet = (index: number) => (saved.metGoals.length || !saved.goalsMet ? saved.metGoals.includes(index) : index < saved.goalsMet)
   // One goal at a time, as in the level: the next one still open.
   const next = tasks.find((task) => !isMet(task.index))
+  // Its short label, so the box stays on one line. The full sentence is in the level.
+  const short = next && (level.pills.find((pill) => pill.goals.includes(next.index))?.label ?? next.text)
   return (
     <figure className="ticket resume" aria-label={text.label}>
       <div className="ticket-band">
-        <span>{text.band(level.id)}</span>
+        <span>{text.band(levelNumber(level))}</span>
         <span>{strings.header.chapters[level.chapter]}</span>
       </div>
       <div className="ticket-body">
@@ -26,7 +28,7 @@ export function ResumeCard({ level, progress, done }: { level: Level; progress: 
         <ol className="resume-goals">
           <li className={next ? undefined : 'is-met'}>
             <span className="resume-mark" aria-hidden="true">{!next && <Icon name="tick" />}</span>
-            {next ? next.text : strings.phone.allMet}
+            {next ? short : strings.phone.allMet}
           </li>
         </ol>
         <p className="resume-foot">

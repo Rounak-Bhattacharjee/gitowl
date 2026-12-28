@@ -9,12 +9,14 @@ const text = strings.levels.l1
 
 export const l1: Level = {
   id: 1,
+  set: 'rookie',
   chapter: 0,
   title: text.title,
   report: text.report,
   takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
+  words: text.words,
   pills: onePerGoal(text.pills),
   debrief: text.debrief,
   concept: 'terminal',

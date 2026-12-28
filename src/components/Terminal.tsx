@@ -1,12 +1,16 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
+import { setColumns } from '../engine/table'
 import { lineText } from '../engine/shell'
 import { explain } from '../engine/suggest'
 import { addWord, dropWord, MESSAGE, nextWords } from '../engine/words'
 import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, type Session } from '../engine/session'
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
+import { keepPageStill } from '../hooks/useAppHeight'
+import { useLinePan } from '../hooks/useLinePan'
+import { LineCaret } from './LineCaret'
 import { Icon } from './Icon'
 
 export function Row({ line }: { line: Line }) {
@@ -37,13 +41,19 @@ type Props = {
   focusKey?: number
   onSession: (session: Session) => void
   onEnter: () => void
+  /** In a level: a "Change" link beside the shell's name in the title strip. */
+  onChangeShell?: () => void
+  /** Beside the shell's name: the host switch, in the levels that depend on one. */
+  extra?: ReactNode
+  /** A line under the title strip with something to do about it: the other host's tool was typed. */
+  notice?: ReactNode
   /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
   phone?: boolean
   /** Setup: each chip is a whole command. */
   whole?: boolean
 }
 
-export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, phone, whole }: Props) {
+export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, extra, notice, phone, whole }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -85,6 +95,28 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       : element.scrollHeight
   }, [session.scrollback, choices, hint])
 
+  // Like a real terminal, tell the commands how many characters fit across a row, so gh can size its tables.
+  useEffect(() => {
+    const element = screen.current
+    const pre = element?.querySelector('pre')
+    if (!element || !pre || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const style = getComputedStyle(pre)
+      const probe = document.createElement('span')
+      probe.textContent = '0'.repeat(50)
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'
+      pre.append(probe)
+      const char = probe.getBoundingClientRect().width / 50
+      probe.remove()
+      const room = pre.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd)
+      if (char > 0 && room > 0) setColumns(Math.floor(room / char))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(element)
+    return () => watch.disconnect()
+  }, [])
+
   // Ready to type, like a real terminal window. Not on touch screens, where focus would pop up the keyboard over the story.
   useEffect(() => {
     if (focusKey !== undefined && window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
@@ -96,6 +128,8 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     input.current.setSelectionRange(caret.current, caret.current)
     caret.current = null
   })
+
+  useLinePan(input, phone, session.input)
 
   const type = (next: Session, at?: number) => {
     caret.current = at ?? next.input.length
@@ -130,8 +164,10 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     if (!word.type) return
     forMessage.current = true
     input.current?.focus()
-    // The field may already hold focus, so the caret is placed here too.
-    requestAnimationFrame(() => input.current?.setSelectionRange(next.caret, next.caret))
+    // The field may already hold focus, so the caret is placed here too. Only if it is elsewhere: see keepPageStill.
+    requestAnimationFrame(() => {
+      if (input.current?.selectionStart !== next.caret) input.current?.setSelectionRange(next.caret, next.caret)
+    })
   }
 
   // Pressing these keeps the keyboard as it is.
@@ -145,9 +181,24 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     return (
       <>
         <Row line={line.slice(0, -1)} />
-        <button type="button" className="again" aria-label={strings.phone.again(command)} onPointerDown={keep} onClick={() => type(setInput(session, command))}>
+        {/* Not a <button>: that is a box of its own, so a long command left the prompt and centred its lines. */}
+        <span
+          role="button"
+          tabIndex={0}
+          className="again"
+          aria-label={strings.phone.again(command)}
+          onPointerDown={keep}
+          // It can hold the focus, so a press would take it from the line: the keyboard closed and the screen moved mid-tap.
+          onMouseDown={keep}
+          onClick={() => type(setInput(session, command))}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            type(setInput(session, command))
+          }}
+        >
           {command}
-        </button>
+        </span>
       </>
     )
   }
@@ -240,9 +291,16 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       </h2>
       <div className="term-bar">
         <b>{profiles[session.shell.shell].label}</b>
+        {onChangeShell && (
+          <button type="button" className="term-change" aria-label={text.changeShell} onPointerDown={phone ? (event) => event.preventDefault() : undefined} onClick={onChangeShell}>
+            {strings.starter.change}
+          </button>
+        )}
+        {extra}
         <span className="term-path">{where}</span>
         {tools}
       </div>
+      {notice}
       <div
         ref={screen}
         className="term-screen"
@@ -268,7 +326,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           <b>{gloss.name}</b> {gloss.does}
         </p>
       )}
-      <div className="prompt" onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
+      <div className={typing ? 'prompt has-caret' : 'prompt'} onClick={(event) => event.target === event.currentTarget && input.current?.focus()}>
         <b aria-hidden="true">
           {phone ? symbol : <Row line={waiting} />}
         </b>
@@ -279,7 +337,11 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           value={session.input}
           onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
           onKeyDown={onKeyDown}
-          onFocus={() => setTyping(!!window.matchMedia?.('(pointer: coarse)').matches)}
+          onFocus={(event) => {
+            const touch = !!window.matchMedia?.('(pointer: coarse)').matches
+            if (touch) keepPageStill(event.currentTarget)
+            setTyping(touch)
+          }}
           onBlur={() => setTyping(false)}
           autoCapitalize="off"
           autoComplete="off"
@@ -289,6 +351,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
           // A long prompt leaves no room for it on a phone, where the words say what to do.
           placeholder={phone ? undefined : text.placeholder}
         />
+        {typing && <LineCaret field={input} />}
         {phone && session.input && (
           <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing || whole ? '' : dropWord(session.input)))}>
             <Icon name="x" />

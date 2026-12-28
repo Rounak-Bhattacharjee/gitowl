@@ -44,6 +44,7 @@ function sideBranch(state: ShellState): Step {
 
 export const l5: Level = {
   id: 5,
+  set: 'rookie',
   chapter: 2,
   title: text.title,
   report: text.report,

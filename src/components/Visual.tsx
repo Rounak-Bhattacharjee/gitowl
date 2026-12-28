@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { FileChip, RepoView, TreeNode, View } from '../stage'
+import type { FileChip, LogEntry, RepoView, TreeNode, View } from '../stage'
 import { strings } from '../strings'
 import { Graph } from './Graph'
 import { Icon } from './Icon'
@@ -95,7 +95,7 @@ function Folder({ view, focus, fresh }: { view: RepoView; focus: readonly string
       </ul>
       {view.kind === 'repo' && (
         <p className="legend">
-          {(['changed', 'staged', 'saved'] as const).map((state) => (
+          {(['conflict', 'changed', 'staged', 'saved'] as const).filter((state) => state !== 'conflict' || view.working.some((file) => file.kind === 'conflict')).map((state) => (
             <span key={state}>
               <span className={`tag tag-${state}`}>{text.states[state]}</span>
               {text.legend[state]}
@@ -107,15 +107,22 @@ function Folder({ view, focus, fresh }: { view: RepoView; focus: readonly string
   )
 }
 
-function Files({ files, fresh, empty }: { files: readonly FileChip[]; fresh: (path: string) => boolean; empty: ReactNode }) {
-  if (!files.length) return <p className="empty">{empty}</p>
+function Files({ files, ignored = NOTHING, fresh, empty }: { files: readonly FileChip[]; ignored?: readonly string[]; fresh: (path: string) => boolean; empty: ReactNode }) {
+  if (!files.length && !ignored.length) return <p className="empty">{empty}</p>
   return (
     <ul className="files">
       {files.map((file) => (
-        <li key={file.path} className={fresh(file.path) ? 'file is-fresh' : 'file'}>
+        <li key={file.path} className={['file', fresh(file.path) && 'is-fresh', file.kind === 'conflict' && 'is-conflict'].filter(Boolean).join(' ')}>
           <Icon name="file" className={fileTone(file.path)} />
           <span className="file-name">{file.path}</span>
           <span className="file-kind">{strings.repo.kinds[file.kind]}</span>
+        </li>
+      ))}
+      {ignored.map((path) => (
+        <li key={path} className="file is-ignored">
+          <Icon name="file" />
+          <span className="file-name">{path}</span>
+          <span className="file-kind">{text.states.ignored}</span>
         </li>
       ))}
     </ul>
@@ -146,13 +153,35 @@ const Arrow = ({ command, next }: { command: string; next: boolean }) => (
   </p>
 )
 
+const REF_CLASS = { head: 'ref is-head', branch: 'ref', remote: 'ref is-remote', tag: 'ref is-tag' }
+
+function Commit({ commit, incoming }: { commit: LogEntry; incoming?: boolean }) {
+  return (
+    <li className={incoming ? 'commit is-incoming' : 'commit'}>
+      <i aria-hidden="true" />
+      <span className="commit-subject">{commit.subject}</span>
+      <code className="commit-id">{commit.id}</code>
+      {(commit.who || commit.refs.length > 0) && (
+        <span className="ref-line">
+          {commit.who}
+          {commit.refs.map((ref) => (
+            <span key={ref.name} className={REF_CLASS[ref.kind]}>
+              {ref.name}
+            </span>
+          ))}
+        </span>
+      )}
+    </li>
+  )
+}
+
 function Zones({ view, focus, fresh }: { view: Repo; focus: readonly string[]; fresh: ReadonlySet<string> }) {
   const changed = view.working.filter((file) => file.kind !== 'clean')
   const staged = view.staged.length
   return (
     <>
       <Zone id="working" title={text.working} aside={text.changedCount(changed.length)} focus={focus}>
-        <Files files={changed} fresh={(path) => fresh.has(`${view.root}/${path}`)} empty={text.nothingChanged} />
+        <Files files={changed} ignored={view.ignored} fresh={(path) => fresh.has(`${view.root}/${path}`)} empty={text.nothingChanged} />
       </Zone>
       <Arrow command="git add" next={!staged && changed.length > 0} />
       <Zone id="staging" title={text.staging} aside={text.readyCount(staged)} focus={focus}>
@@ -160,6 +189,19 @@ function Zones({ view, focus, fresh }: { view: Repo; focus: readonly string[]; f
       </Zone>
       <Arrow command="git commit" next={staged > 0} />
       <Zone id="commits" title={text.commits} aside={text.onBranch(view.head)} focus={focus}>
+        {view.incoming.length > 0 && (
+          <>
+            <div className="incoming">
+              <h4>{text.incoming(view.remotes.find((remote) => view.incoming[0].refs.some((ref) => ref.name === remote.name))?.name ?? 'origin')}</h4>
+              <ol className="commits">
+                {view.incoming.map((commit) => (
+                  <Commit key={commit.id} commit={commit} incoming />
+                ))}
+              </ol>
+            </div>
+            <Arrow command="git pull" next={false} />
+          </>
+        )}
         <ol className="commits">
           {(staged > 0 || !view.log.length) && (
             <li className="commit is-slot">
@@ -169,13 +211,10 @@ function Zones({ view, focus, fresh }: { view: Repo; focus: readonly string[]; f
             </li>
           )}
           {view.log.map((commit) => (
-            <li key={commit.id} className="commit">
-              <i aria-hidden="true" />
-              <span className="commit-subject">{commit.subject}</span>
-              <code className="commit-id">{commit.id}</code>
-            </li>
+            <Commit key={commit.id} commit={commit} />
           ))}
         </ol>
+        {view.older > 0 && <p className="older">{text.older(view.older)}</p>}
       </Zone>
     </>
   )
@@ -200,7 +239,7 @@ export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fre
   // Inside a repository, paths read from its folder, and every change ends as a sentence.
   const said = changed
     .map((line) => (view.kind === 'repo' ? line.replaceAll(`${view.path}/`, '').replaceAll(`${view.path}\\`, '') : line))
-    .map((line) => (/[.”]$/.test(line) ? line : `${line}.`))
+    .map((line) => (/\.”?$/.test(line) ? line : `${line}.`))
     .join(' ')
   const tabs = (['repo', 'folder', 'graph'] as const).map((id) => ({ id, text: text.tabs[id], icon: id }))
   return (
@@ -216,7 +255,7 @@ export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fre
         {selected === 'folder' ? (
           <Folder view={view} focus={focus} fresh={freshSet} />
         ) : view.kind !== 'repo' ? (
-          <p className="empty is-alone">{selected === 'repo' ? <WithCommand parts={text.notRepo} /> : text.noGraph}</p>
+          <p className="empty is-alone">{selected === 'repo' ? text.notRepo : text.notRepoGraph}</p>
         ) : selected === 'repo' ? (
           <Zones view={view} focus={focus} fresh={freshSet} />
         ) : view.commits.length ? (

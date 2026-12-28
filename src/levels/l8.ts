@@ -62,12 +62,14 @@ function launch(state: ShellState): Step {
 
 export const l8: Level = {
   id: 8,
+  set: 'rookie',
   chapter: 2,
   title: text.title,
   report: text.report,
   takeaway: text.takeaway,
   welcome: text.welcome,
   note: text.note,
+  words: text.words,
   learn: text.learn,
   pills: onePerGoal(text.pills),
   debrief: text.debrief,
