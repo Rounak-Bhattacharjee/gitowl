@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { complete } from '../engine/complete'
 import { profiles } from '../engine/profiles'
 import { setColumns } from '../engine/table'
@@ -9,26 +9,9 @@ import { cancel, clearScreen, historyDown, historyUp, promptLines, setInput, typ
 import type { Line } from '../engine/types'
 import { strings } from '../strings'
 import { keepPageStill } from '../hooks/useAppHeight'
-import { LineCaret, type LineField } from './LineCaret'
+import { useLinePan } from '../hooks/useLinePan'
+import { LineCaret } from './LineCaret'
 import { Icon } from './Icon'
-
-/**
- * On a phone the command line is as tall as its command: a finger cannot scroll a one-line box sideways, so the start of a
- * long command could not be seen or changed. Past one line the text takes the full width and the buttons go below it.
- */
-function fitLine(field: LineField, screen: HTMLElement | null) {
-  const prompt = field.parentElement
-  if (!prompt) return
-  const [top, height] = [screen?.scrollTop ?? 0, screen?.clientHeight ?? 0]
-  field.style.blockSize = ''
-  prompt.removeAttribute('data-long')
-  if (field.scrollHeight > field.clientHeight + 1) {
-    prompt.setAttribute('data-long', '')
-    field.style.blockSize = `${field.scrollHeight}px`
-  }
-  // The line grows upwards: the newest output stays just above it.
-  if (screen && screen.clientHeight !== height) screen.scrollTop = top + height - screen.clientHeight
-}
 
 export function Row({ line }: { line: Line }) {
   return line.map((segment, index) =>
@@ -73,7 +56,7 @@ type Props = {
 export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, extra, notice, phone, whole }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
-  const input = useRef<LineField>(null)
+  const input = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
   const frame = useRef<HTMLElement>(null)
   const chipButtons = useRef<(HTMLButtonElement | null)[]>([])
@@ -139,31 +122,14 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     if (focusKey !== undefined && window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
   }, [focusKey])
 
-  // Before the caret is placed and drawn, so both see the line at its real size.
-  useLayoutEffect(() => {
-    if (phone && input.current) fitLine(input.current, screen.current)
-  }, [phone, session.input, typing])
-
-  // The screen turns, or the fonts arrive.
-  useEffect(() => {
-    const prompt = input.current?.parentElement
-    if (!phone || !prompt || typeof ResizeObserver === 'undefined') return
-    let width = prompt.clientWidth
-    const watch = new ResizeObserver(() => {
-      if (prompt.clientWidth === width || !input.current) return
-      width = prompt.clientWidth
-      fitLine(input.current, screen.current)
-    })
-    watch.observe(prompt)
-    return () => watch.disconnect()
-  }, [phone])
-
   // Put the caret where Tab completion or a chip left it.
   useEffect(() => {
     if (caret.current === null || !input.current) return
     input.current.setSelectionRange(caret.current, caret.current)
     caret.current = null
   })
+
+  useLinePan(input, phone, session.input)
 
   const type = (next: Session, at?: number) => {
     caret.current = at ?? next.input.length
@@ -236,7 +202,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
     else type(setInput(session, result.input), result.cursor)
   }
 
-  const onKeyDown = (event: KeyboardEvent<LineField>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const field = event.currentTarget
     const ctrl = event.ctrlKey || event.metaKey
     if (event.key === 'Enter') {
@@ -265,31 +231,6 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       type(cancel(session))
     }
   }
-
-  const field = {
-    className: 'term-input',
-    'aria-label': text.inputLabel,
-    value: session.input,
-    onChange: (event: ChangeEvent<LineField>) => {
-      // Some phone keyboards send Enter as a new line, not as a key. A command is one line, so both mean Run.
-      if ((event.nativeEvent as InputEvent).inputType === 'insertLineBreak') return submit()
-      type(setInput(session, event.target.value.replace(/[\r\n]+/g, '')), event.target.selectionStart ?? undefined)
-    },
-    onKeyDown,
-    onFocus: (event: FocusEvent<LineField>) => {
-      const touch = !!window.matchMedia?.('(pointer: coarse)').matches
-      if (touch) keepPageStill(event.currentTarget)
-      setTyping(touch)
-    },
-    onBlur: () => setTyping(false),
-    autoCapitalize: 'off',
-    autoComplete: 'off',
-    autoCorrect: 'off',
-    spellCheck: false,
-    enterKeyHint: 'send',
-    // A long prompt leaves no room for it on a phone, where the words say what to do.
-    placeholder: phone ? undefined : text.placeholder,
-  } as const
 
   const insert = (command: string) => {
     // An address goes after what is already typed; a command replaces the line.
@@ -374,7 +315,27 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
         <b aria-hidden="true">
           {phone ? symbol : <Row line={waiting} />}
         </b>
-        {phone ? <textarea ref={input as RefObject<HTMLTextAreaElement | null>} rows={1} {...field} /> : <input ref={input as RefObject<HTMLInputElement | null>} {...field} />}
+        <input
+          ref={input}
+          className="term-input"
+          aria-label={text.inputLabel}
+          value={session.input}
+          onChange={(event) => type(setInput(session, event.target.value), event.target.selectionStart ?? undefined)}
+          onKeyDown={onKeyDown}
+          onFocus={(event) => {
+            const touch = !!window.matchMedia?.('(pointer: coarse)').matches
+            if (touch) keepPageStill(event.currentTarget)
+            setTyping(touch)
+          }}
+          onBlur={() => setTyping(false)}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="send"
+          // A long prompt leaves no room for it on a phone, where the words say what to do.
+          placeholder={phone ? undefined : text.placeholder}
+        />
         {typing && <LineCaret field={input} />}
         {phone && session.input && (
           <button type="button" className="line-del" aria-label={typing ? strings.phone.clearLine : strings.phone.del} onPointerDown={keep} onClick={() => type(setInput(session, typing || whole ? '' : dropWord(session.input)))}>

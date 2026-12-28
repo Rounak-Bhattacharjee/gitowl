@@ -122,8 +122,6 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .has-caret .term-input { caret-color: transparent; }
 .line-caret { position: absolute; inset-block-start: 0; left: 0; block-size: calc(var(--fs-input) * var(--leading-term)); border-inline-start: var(--line-2) solid var(--t-path); pointer-events: none; }
 .line-caret[hidden] { display: none; }
-/* An unseen copy of the line, to find the cursor's place in it. */
-.line-ghost { position: absolute; inset-block-start: 0; left: 0; block-size: 0; overflow: hidden; visibility: hidden; pointer-events: none; white-space: pre; font: var(--type-code); font-size: var(--fs-input); font-variant-ligatures: none; }
 @media (prefers-reduced-motion: no-preference) { .line-caret { animation: caret calc(var(--d-slow) * 2) steps(1) infinite; } }
 .tip { color-scheme: light; }
 :root[data-theme="dark"] .tip { color-scheme: dark; }
@@ -1757,18 +1755,11 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .app .prompt { flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-block-size: var(--prompt-h); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4); border-block-start: var(--line) solid var(--term-line); }
   .app .prompt > b { flex: none; }
   .app .term-input { flex: 1; min-inline-size: 0; min-block-size: var(--target-min); font-size: var(--fs-input); }
-  /* A long command wraps, so all of it can be read, tapped and changed. Four lines show; more scroll. */
-  .app textarea.term-input { display: block; max-block-size: calc(var(--fs-input) * var(--leading-term) * 3 + var(--target-min)); border-radius: 0; resize: none; overflow-y: auto; overscroll-behavior: contain; }
-  .app textarea.term-input, .line-ghost.is-wrapped { box-sizing: border-box; --line-pad: calc((var(--target-min) - var(--fs-input) * var(--leading-term)) / 2); padding: var(--line-pad) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .app .prompt[data-long] { flex-wrap: wrap; row-gap: 0; }
-  .app .prompt[data-long] > b { align-self: flex-start; padding-block-start: calc((var(--target-min) - var(--fs-input) * var(--leading-term)) / 2); }
-  .app .prompt[data-long] > textarea { flex: 1 0 calc(100% - var(--s-8)); }
-  .app .prompt[data-long] > .line-del { margin-inline-start: auto; }
-  /* iPhones pad the text of a growing box by this much on each side. */
-  @supports (-webkit-touch-callout: none) {
-    .app textarea.term-input { margin-inline: calc(var(--ios-text-pad) * -1); }
-    .line-ghost.is-wrapped { padding-inline: var(--ios-text-pad); }
-  }
+  /* A long command stays on one line and moves under a finger (useLinePan). The end that goes on out of view fades. */
+  .app .term-input { touch-action: none; --fade-start: 0px; --fade-end: 0px; }
+  .app .term-input[data-cut~="start"] { --fade-start: var(--s-5); }
+  .app .term-input[data-cut~="end"] { --fade-end: var(--s-5); }
+  .app .term-input:is([data-cut~="start"], [data-cut~="end"]) { -webkit-mask-image: linear-gradient(to right, transparent, var(--term-text) var(--fade-start), var(--term-text) calc(100% - var(--fade-end)), transparent); mask-image: linear-gradient(to right, transparent, var(--term-text) var(--fade-start), var(--term-text) calc(100% - var(--fade-end)), transparent); }
   .gloss { flex: none; padding: var(--s-1) var(--s-4) 0; color: var(--term-soft); font: var(--type-ui); text-wrap: pretty; }
   .gloss b { color: var(--term-text); font-family: var(--font-mono); font-weight: var(--fw-regular); }
   .line-del { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); color: var(--term-soft); }

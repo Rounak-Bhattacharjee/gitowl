@@ -53,7 +53,6 @@
   --fs-band: 15px; /* the small line in the head of a note or ticket */
   --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
-  --ios-text-pad: 3px;   /* iOS pads the text inside a textarea by this much */
   --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;   /* sans uses 400 / 600 / 700 only; 500 is for mono */
   --leading: 1.45; --leading-tight: 1.15; --leading-term: 1.65;
 
