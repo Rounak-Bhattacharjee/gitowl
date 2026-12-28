@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const HEADERS = '_headers'
+/** A value as code inside a <script>: no "<", so nothing in it could close the tag early. */
+const asCode = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
 const small = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ?([{};,]) ?/g, '$1').trim()
 
 /** tokens.css without the tokens this css never uses, directly or through another token. */
@@ -57,7 +59,7 @@ export function bootInPage() {
         const css = small(read('src/boot.css'))
         // The game starts once its styles are here. If they never come, the reload screen does, in plain dress.
         const start = `const css = (href) => new Promise((done, fail) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', crossOrigin: '', href, onload: done, onerror: fail })))
-Promise.all(${JSON.stringify(styles)}.map(css)).then(() => Promise.all(${JSON.stringify(scripts)}.map((file) => import(file))), () => document.documentElement.classList.add('is-plain'))`
+Promise.all(${asCode(styles)}.map(css)).then(() => Promise.all(${asCode(scripts)}.map((file) => import(file))), () => document.documentElement.classList.add('is-plain'))`
         const head = [
           inline('script', read('public/theme-init.js')),
           inline('style', usedTokens(read('src/tokens.css'), css) + css),
