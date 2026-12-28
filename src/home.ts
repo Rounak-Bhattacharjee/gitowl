@@ -3,7 +3,7 @@ import { gitCommands } from './engine/git'
 import { createSession, enter, setInput } from './engine/session'
 import type { Line, ShellId } from './engine/types'
 import { inSet, levelNumber, levels, type Level, type SetId } from './levels'
-import { record, type Progress } from './progress'
+import { nextLevel, record, type Progress } from './progress'
 import { strings } from './strings'
 
 export type CardStatus = 'done' | 'next' | 'progress' | 'fresh' | 'locked'
@@ -21,6 +21,20 @@ export type LevelCard = {
   goalsTotal: number
   started: boolean
   playable: boolean
+}
+
+/**
+ * The level Play opens: the next one to pass in this set. A finished set leads on to the other one (owner 2026-12-28),
+ * and `crosses` says so. With both finished there is nothing next: Play goes back to this set's first level.
+ */
+export function levelToPlay(progress: Progress, set: SetId): { level: Level; crosses: boolean; replay: boolean } {
+  const nextIn = (each: SetId) => {
+    const id = nextLevel(progress, inSet(levels, each).map((level) => level.id))
+    return levels.find((level) => level.id === id)
+  }
+  const here = nextIn(set)
+  const there = here ? undefined : nextIn(set === 'rookie' ? 'pro' : 'rookie')
+  return { level: here ?? there ?? inSet(levels, set)[0], crosses: !!there, replay: !here && !there }
 }
 
 export const shortTitle = (title: string) => title.replace(/^Level \d+: /, '')

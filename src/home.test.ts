@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lineText } from './engine/shell'
-import { levelCards, sampleRun, splitCommands } from './home'
+import { levelCards, levelToPlay, sampleRun, splitCommands } from './home'
 import { ART, PICTURES, pixelPaths } from './components/PixelIcon'
 import { l4 } from './levels/l4'
 import { fresh, nextLevel, passLevel, startLevel } from './progress'
@@ -21,6 +21,33 @@ describe('level cards', () => {
     expect(cards[0]).toMatchObject({ status: 'done', stars: 2 })
     expect(cards[1].status).toBe('next')
     expect(cards[2].status).toBe('progress')
+  })
+})
+
+describe('the level Play opens', () => {
+  const pass = (...ids: number[]) => ids.reduce((old, id) => passLevel(startLevel(old, id, 1), id, 0), fresh())
+  const rookie = [1, 2, 3, 4, 5, 6, 7, 8]
+  const pro = [9, 10, 11, 12, 13, 14, 15, 16, 17]
+  const plays = (progress: ReturnType<typeof fresh>, set: 'rookie' | 'pro') => {
+    const { level, crosses, replay } = levelToPlay(progress, set)
+    return [level.id, crosses, replay]
+  }
+
+  it('is the next one of the set, until the set is finished', () => {
+    expect(plays(fresh(), 'rookie')).toEqual([1, false, false])
+    expect(plays(pass(1, 2), 'rookie')).toEqual([3, false, false])
+    expect(plays(pass(1, 2), 'pro')).toEqual([9, false, false])
+  })
+
+  it('leads on to the other set, to the level that is next there', () => {
+    expect(plays(pass(...rookie), 'rookie')).toEqual([9, true, false])
+    expect(plays(pass(...rookie, 9, 10), 'rookie')).toEqual([11, true, false])
+    expect(plays(pass(1, ...pro), 'pro')).toEqual([2, true, false])
+  })
+
+  it('goes back to the first level of the set when both are finished', () => {
+    expect(plays(pass(...rookie, ...pro), 'rookie')).toEqual([1, false, true])
+    expect(plays(pass(...rookie, ...pro), 'pro')).toEqual([9, false, true])
   })
 })
 

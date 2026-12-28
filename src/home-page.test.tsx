@@ -36,10 +36,17 @@ describe('homepage hero', () => {
     expect(html).toContain('Notes set up')
   })
 
-  it('goes back to the sample when every level is passed', () => {
+  it('leads on to Pro when Rookie is finished, and goes back to the start when everything is', () => {
     let progress = fresh()
     for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) progress = passLevel(startLevel(progress, id, 1), id, 0)
-    const html = render(progress)
+    let html = render(progress)
+    expect(html).toContain('Sample incident')
+    expect(html).toContain('Start Pro level 1')
+    expect(html).toContain('Play Pro level 1')
+    // The level cards still show Rookie, so its count does too.
+    expect(html).toContain('8 of 8')
+    for (const id of [9, 10, 11, 12, 13, 14, 15, 16, 17]) progress = passLevel(startLevel(progress, id, 1), id, 0)
+    html = render(progress)
     expect(html).toContain('Sample incident')
     expect(html).toContain('Replay level 1')
   })

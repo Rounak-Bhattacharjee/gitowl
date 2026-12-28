@@ -37,7 +37,8 @@ test('Clear my data removes the saved item, the theme and the level behind the p
 
   await page.getByRole('button', { name: 'Clear my data' }).click()
   await page.getByRole('dialog', { name: 'Clear all saved data?' }).locator('.sticker-btn', { hasText: 'Clear my data' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Cleared.' })).toBeVisible()
+  await expect(page.locator('.float-note')).toHaveText('Cleared.')
+  await expect(page.getByRole('status').filter({ hasText: 'Cleared.' })).toHaveCount(1)
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull()
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
 

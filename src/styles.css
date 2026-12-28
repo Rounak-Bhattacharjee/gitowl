@@ -309,7 +309,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .bar.is-correct .badge { background: var(--ok-strong); color: var(--on-ok); }
 
 /* cards over the level: Mia's note, and level clear */
-.card { margin: auto; inline-size: min(var(--card-w), calc(100% - var(--s-6))); max-block-size: calc(100dvh - var(--s-6)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
+.card { margin: auto; inline-size: min(var(--card-w), calc(100% - var(--s-6))); max-block-size: calc(100dvh - var(--s-6)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
 .card[open] { display: flex; flex-direction: column; animation: level-rise var(--d-base) var(--ease-out); }
 @keyframes level-rise { from { opacity: 0; translate: 0 var(--s-6); } }
 .card::backdrop, .stage-clear::backdrop, .leaving-veil { background: var(--veil); }
@@ -344,7 +344,6 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .concept-graph text { fill: var(--text); font: var(--fs-small) var(--font-mono); }
 .done-when { display: grid; gap: var(--s-2); }
 .done-when ul { display: grid; gap: var(--s-1); padding-inline-start: var(--s-5); list-style: disc; }
-.level-note { border-radius: var(--r-panel); }
 .note-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); min-block-size: calc(var(--target-min) + var(--s-2)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) calc(var(--s-4) * -1); padding: var(--s-2) var(--s-8) 0 var(--s-5); color: var(--text-soft); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); }
 /* The result sits across from the title, on the card's two edges; it drops under a title too long to share the line. */
 .note-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
@@ -942,7 +941,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
     .lb-page .lb-safe { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
     .lb-page .lb-safe .lb-safe-copy { justify-items: center; }
     .lb-page .lb-safe-actions { justify-content: center; }
-    .lb-page .lb-safe-actions .lb-message:not(:empty) { text-align: center; }
     .faq-copy { justify-items: center; text-align: center; }
     .faq-copy .home-lead { margin-inline: auto; }
   }
@@ -1247,11 +1245,11 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .lb-h2 { letter-spacing: var(--track-title); font: var(--type-card); }
 .lb-safe-copy p { color: var(--text-soft); text-wrap: pretty; font: var(--type-body); }
 .lb-safe-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; row-gap: var(--s-3); }
-/* Spaced by margins, not a column gap: a gap would count once more for the message and push it out from under Export. */
+/* Spaced by margins, not a column gap: a gap would count once more for the message and push it out past the buttons. */
 .lb-safe-actions > :is(.sticker-btn, .lb-reset) ~ :is(.sticker-btn, .lb-reset) { margin-inline-start: var(--s-4); }
 .lb-safe-actions .sticker-btn { flex: none; }
-/* The message starts under the first button and wraps within the buttons' width, so it never widens them and squeezes the text beside (owner 2026-12-28). */
-.lb-safe-actions .lb-message:not(:empty) { flex-basis: 100%; inline-size: 0; min-inline-size: 100%; text-align: start; }
+/* Phone and tablet only (desktop floats it): the message sits in the middle under the buttons and wraps within their width, so it never widens them. */
+.lb-safe-actions .lb-message:not(:empty) { flex-basis: 100%; inline-size: 0; min-inline-size: 100%; text-align: center; }
 .lb-reset { padding-inline: var(--s-2); }
 /* the reset dialog: the level note's card, two equal sticker buttons */
 .lb-confirm { margin-block-start: var(--s-2); }
@@ -1316,7 +1314,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .lb-safe-actions > :is(.sticker-btn, .lb-reset) ~ :is(.sticker-btn, .lb-reset) { margin-inline-start: 0; }
   .lb-safe-actions .lb-reset { align-self: center; }
   /* Under stacked buttons the message sits in the middle, like the reset link above it. */
-  .lb-safe-actions .lb-message:not(:empty) { flex-basis: auto; text-align: center; }
+  .lb-safe-actions .lb-message:not(:empty) { flex-basis: auto; }
   .lb-safe-actions .sticker-btn { flex: 1 1 100%; }
   .lb-confirm .sticker-btn { flex: 1 1 100%; white-space: normal; }
   .lb-report { padding: var(--s-3) var(--s-4) var(--s-4); }
@@ -1513,7 +1511,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .app.is-full .bar-meter > p { display: block; }
 
 /* The level list rises from the bar: a quiet list, so the colour stays with where you are. */
-.card.level-list { inline-size: min(calc(var(--card-min) * 1.5), calc(100% - var(--s-6))); margin-block-end: var(--footer-h); border-radius: var(--r-panel); }
+.card.level-list { inline-size: min(calc(var(--card-min) * 1.5), calc(100% - var(--s-6))); margin-block-end: var(--footer-h); }
 @media (min-width: 64.01rem) { .card.level-list { max-block-size: calc(100dvh - var(--footer-h) - var(--s-6)); } }
 .level-list .card-body { gap: var(--s-4); padding-inline: var(--s-4); }
 .level-list h2 { display: flex; align-items: center; min-block-size: var(--target-min); padding-inline-start: var(--s-2); font-size: var(--fs-h2-phone); }
@@ -2407,3 +2405,16 @@ details.point-fold .point-other > p { padding: 0; font: var(--type-body); color:
 }
 .post-status.is-error { font-weight: var(--fw-strong); color: var(--no-text); }
 .lb-safe-copy p.lb-nosave { font-weight: var(--fw-strong); color: var(--no-text); }
+
+/* A short result that floats at the bottom of a desktop screen (FloatingNote): a small sticker card. Its cross is plain: a raised one shouted louder than the message (owner 2026-12-28). */
+.float-spot { position: fixed; inset-inline: 0; inset-block-end: var(--s-5); z-index: 8; display: flex; justify-content: center; padding-inline: var(--s-4); pointer-events: none; }
+.float-note { display: flex; align-items: center; gap: var(--s-3); max-inline-size: var(--card-w); margin-block-start: var(--s-4); padding: var(--s-3) var(--s-5) var(--s-3) var(--s-4); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); font: var(--type-ui); text-wrap: pretty; pointer-events: auto; animation: float-in var(--d-base) var(--ease-out); }
+.float-note.is-bad { padding-block: var(--s-1); padding-inline-end: var(--s-1); }
+@keyframes float-in { from { opacity: 0; translate: 0 100%; } }
+.float-mark { flex: none; display: grid; place-items: center; inline-size: var(--mark); block-size: var(--mark); border-radius: var(--r-pill); background: var(--ok-strong); color: var(--on-ok); }
+.float-mark .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+.is-bad .float-mark { background: var(--no-solid); color: var(--on-no); }
+.float-close { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border-radius: var(--r-ctl); color: var(--text-soft); touch-action: manipulation; }
+.float-close .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
+@media (hover: hover) { .float-close:hover { background: var(--surface-2); color: var(--text); } }
+.float-close:active { background: var(--surface-2); }
