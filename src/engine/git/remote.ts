@@ -69,9 +69,12 @@ function requestLink(url: string, branch: string): Line[] {
   return []
 }
 
+/** Whether a server key, "host/owner/name", is on GitLab: the whole host, so gitlab.com.example is not. */
+const onGitLab = (key: string) => key.split('/')[0] === 'gitlab.com'
+
 /** What the host says when a branch only takes pull requests. Not checked against a real GitHub or GitLab. */
 const protectedLines = (url: string, branch: string): Line[] =>
-  serverKey(url)!.startsWith('gitlab.com')
+  onGitLab(serverKey(url)!)
     ? [['remote: GitLab: You are not allowed to push code to protected branches on this project.']]
     : [[`remote: error: GH006: Protected branch update failed for refs/heads/${branch}.`], ['remote: error: Changes must be made through a pull request.']]
 
@@ -259,7 +262,7 @@ export const push: RepoCommand = (context) => {
     if (old !== id && git.protectedBranches?.get(key)?.includes(target)) {
       // The host takes the objects, then refuses to move the branch.
       sending.push(id)
-      lines.push(...protectedLines(url, target), [` ! [remote rejected] ${label} (${key.startsWith('gitlab.com') ? 'pre-receive' : 'protected branch'} hook declined)`])
+      lines.push(...protectedLines(url, target), [` ! [remote rejected] ${label} (${onGitLab(key) ? 'pre-receive' : 'protected branch'} hook declined)`])
       errors.push(`error: failed to push some refs to '${url}'`)
       continue
     }
