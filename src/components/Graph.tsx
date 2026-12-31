@@ -1,8 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { RepoView } from '../stage'
 import { strings } from '../strings'
 
 type Repo = Extract<RepoView, { kind: 'repo' }>
+
+/** How many commits stand below this one; the homepage draws them in that order. */
+const order = (col: number) => ({ '--n': col }) as CSSProperties
 
 // Drawing units inside the graph. Each commit is one row of text, so the picture and its labels stay level.
 const ROW = 56
@@ -50,10 +53,10 @@ export function Graph({ view, focus = [], label }: { view: Repo; focus?: readonl
             a.x === b.x ? `M${a.x} ${a.y}V${b.y}`
             : merge ? `M${a.x} ${a.y}V${b.y + ROW / 2}C${a.x} ${b.y} ${a.x} ${b.y} ${b.x} ${b.y}`
             : `M${a.x} ${a.y}C${b.x} ${a.y} ${b.x} ${a.y} ${b.x} ${a.y - ROW / 2}V${b.y}`
-          return <path key={`${from.col}-${to.col}`} d={d} pathLength={1} />
+          return <path key={`${from.col}-${to.col}`} d={d} pathLength={1} style={order(to.col)} />
         })}
         {view.commits.map((commit) => (
-          <circle key={commit.id} className={commit.col === headTip ? 'is-head' : commit.incoming ? 'is-incoming' : undefined} cx={x(commit.row)} cy={y(commit.col)} r={DOT} />
+          <circle key={commit.id} className={commit.col === headTip ? 'is-head' : commit.incoming ? 'is-incoming' : undefined} cx={x(commit.row)} cy={y(commit.col)} r={DOT} style={order(commit.col)} />
         ))}
       </svg>
       <ol ref={list}>

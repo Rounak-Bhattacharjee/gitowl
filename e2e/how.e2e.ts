@@ -43,3 +43,20 @@ test('on a phone the rows open and close, and nothing scrolls sideways', async (
   await expect(rows.nth(0)).not.toHaveAttribute('open', '')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test('the graph draws itself each time its card is picked, and stands still with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  const running = () => page.locator('.how-stage .graph').evaluate((graph) => graph.getAnimations({ subtree: true }).filter((each) => (each as CSSAnimation).animationName === 'line-draw').length)
+  for (const round of [1, 2]) {
+    await tab(page, /mistype/).click()
+    expect(await running(), `round ${round}, hidden`).toBe(0)
+    await tab(page, /see why/).click()
+    expect(await running(), `round ${round}, picked`).toBeGreaterThan(0)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await tab(page, /mistype/).click()
+  await tab(page, /see why/).click()
+  const line = page.locator('.how-stage .graph path').first()
+  await expect(line).toHaveCSS('animation-duration', '0s')
+})

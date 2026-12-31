@@ -13,6 +13,7 @@ import { IncidentCard } from './IncidentCard'
 import { LevelCard } from './LevelCard'
 import { ThickPiece } from './Piece'
 import { Pins } from './Pins'
+import { RealTerm } from './RealTerm'
 import { ResumeCard } from './ResumeCard'
 import { SetPicker } from './SetPicker'
 
@@ -28,14 +29,6 @@ const VALUE_CARDS: readonly { art: ArtName; tone: string }[] = [
   { art: 'eye', tone: 'blue' },
   { art: 'laptop', tone: 'green' },
 ]
-
-function NextArrow() {
-  return (
-    <svg className="icon real-go-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" />
-    </svg>
-  )
-}
 
 type Props = {
   progress: Progress
@@ -174,7 +167,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 </h2>
                 <p className="real-lead">{text.real.lead}</p>
               </div>
-              <figure className="real-term" aria-label={text.real.termLabel}>
+              <RealTerm label={text.real.termLabel}>
                 <figcaption className="real-term-bar">
                   <span>{text.real.bar}</span>
                   <span className="real-term-shell">{text.shells.names[shell]}</span>
@@ -197,10 +190,9 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                     <span className="real-caret" />
                   </span>
                 </pre>
-              </figure>
+              </RealTerm>
               <button type="button" className="real-go" onClick={() => onStart(playLevel)}>
-                <span>{startLabel}</span>
-                <NextArrow />
+                {startLabel}
               </button>
             </section>
           </div>

@@ -171,6 +171,7 @@
   --slogan-1-x: 28px; --slogan-2-x: 262px; --slogan-side-x: 396px; --slogan-side-y: 15px; --slogan-end-x: 498px; --slogan-end-y: 110px;
   --hero-ticket: 33rem; --hero-lower: 24px; --cards-room: 128px;
   --slip-pad: 5px 8px; --slip-line: 18px; --fs-slip: 13px; --slip-fold: 6px; --goal-pad: 7px 12px 7px 8px; --goal-line: 20px; --goal-air: 17px 5px; --goal-mark: 18px;
+  --term-fade: 88px;   /* the terminal card's code fades out where it reaches the edge */
   --lean: 4px; --lean-lift: 3px; --lean-turn: .7deg;
   --thick: 14px; --thick-view: 500px; --thick-rest: rotateZ(-5deg) rotateX(12deg) rotateY(-20deg); --thick-turn: rotateZ(-2deg) rotateX(6deg) rotateY(16deg);
   --value-art-w: 104px; --value-piece: 67.5px; --value-tall: 200px; --value-art-h: 80px; --value-art-top: 32px; --fade-cut: 72px; --fs-slip-small: 11px;
@@ -195,6 +196,10 @@
   /* How it works: the picked card stands in the stronger colour */
   --how-room: 144px; --how-pic: 48px; --how-pic-box: 48px; --how-gap: 14px; --how-card-pad: 24px 12px 24px 20px; --how-row: 74px; --how-press: 16%;
   --gold-pick: var(--gold-fill); --blue-pick: var(--blue-fill); --green-pick: var(--green-fill); --pink-pick: var(--pink-fill);
+  /* the homepage ending: room over the dark band, its stepped top edge, the green terminal */
+  --end-room: 160px; --end-pad: 112px 104px; --end-dot: 8px; --end-go: 64px; --end-term: 36rem; --end-steps: 20px 20px 22px; --end-line: var(--bar-line);
+  --end-term-edge: #4B8A65; --end-term-under: var(--end-term-edge); --end-done: #14301F; --end-done-text: #86CFA4; --end-done-room: 10px; --end-done-pad: 6px 12px 6px 24px;
+  --edge-up: url("./masks/edge-up.svg?no-inline");
   --edge-down: url("./masks/edge-down.svg?no-inline");
   --edge-side: url("./masks/edge-side.svg?no-inline");
   color-scheme: light;
@@ -230,6 +235,7 @@
   --file-css: #7BA0F5; --file-html: #F08BC2; --file-md: #E0B13A;  /* file-type colours lifted for the dark surface */
   --gold-edge: #8F7432; --gold-fill: #E3BF5C; --blue-edge: #6479BE; --blue-fill: #9DB2F5; --green-edge: #4B8A65; --green-fill: #86CFA4;
   --pink-edge: #A85C82; --pink-fill: #EC9CC1; --teal-edge: #4A8796; --teal-fill: #86C8D8; --violet-edge: #7F6BB5; --violet-fill: #BCABF0;
+  --end-line: #38332D; --end-term-edge: var(--frame); --end-term-under: var(--under);
   --gold-pick: #5A481B; --blue-pick: #34437A; --green-pick: #28573B; --pink-pick: #6B3350;
   --grey-ink: #5B5349; --grey-w: #2A2622; --grey-s: #1D1A17; --grey-o: #2F2A25; --grey-d: #3D372F; --grey-side: #3D372F;
   --plain-fill: #A39A8B; --star-face: var(--gold-fill); --star-edge: var(--gold-fill); --star-off: #7F7567;
@@ -241,9 +247,9 @@
 /* the first screen on smaller windows, down from desktop */
 @media (max-width: 80rem) { :root { --hero-ticket: 30rem; } }
 @media (max-width: 76rem) { :root { --fs-slogan: 24px; --slogan-line: 20px; } }
-@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; --path-gap: 16px; --shelf-over: 32px; --how-room: 96px; --shelf-quiet: 72px; --lc-piece: 60px; --fs-lc-num: 24px; } }
-@media (max-width: 64rem) { :root { --lc-piece: 64px; --lc-over: 34px; --lc-under: 10px; --lc-num-pad: 16px; --lc-chapter-pad: 14px 16px 0 32px; --lc-text-pad: 2px 16px 14px 32px; --lc-foot: 28px; --lc-foot-room: 8px; --lc-tag-up: -10px; --lc-tag-out: -6px; } }
-@media (max-width: 40rem) { :root { --shelf-pin: 78px; --how-room: 80px; --how-pic: 36px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
+@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; --path-gap: 16px; --shelf-over: 32px; --how-room: 96px; --end-room: 112px; --end-pad: 88px 80px; --shelf-quiet: 72px; --lc-piece: 60px; --fs-lc-num: 24px; } }
+@media (max-width: 64rem) { :root { --end-dot: 6px; --lc-piece: 64px; --lc-over: 34px; --lc-under: 10px; --lc-num-pad: 16px; --lc-chapter-pad: 14px 16px 0 32px; --lc-text-pad: 2px 16px 14px 32px; --lc-foot: 28px; --lc-foot-room: 8px; --lc-tag-up: -10px; --lc-tag-out: -6px; } }
+@media (max-width: 40rem) { :root { --shelf-pin: 78px; --how-room: 80px; --how-pic: 36px; --end-room: 88px; --end-pad: 64px; --end-steps: 16px 14px 18px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
 @media (max-width: 22.5rem) { :root { --lc-tag-out: -2px; } }
 @media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; --band-room: 80px; --path-room: 104px; --band-to-lines: 32px; --fs-band: 48px; --band-piece: 50px; --band-gap: 28px; --band-near: 14px; --band-label: 42px; } }
 @media (prefers-reduced-motion: reduce) {
