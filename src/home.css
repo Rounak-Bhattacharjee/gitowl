@@ -127,6 +127,7 @@
 }
 @media (min-width: 40.01rem) and (max-width: 70rem) {
   .hero-copy { justify-items: center; text-align: center; }
+  .home .band-head .home-lead { margin-inline: auto; }
   /* upright cards: picture on top, titles on one line */
   .value { flex-direction: column; min-block-size: var(--value-tall); text-align: center; }
   .value::before { inset: 0 0 auto; inline-size: auto; block-size: var(--fade-cut); mask: var(--dots-top) 50% calc(var(--fade-cut) - var(--fade-w)) / var(--fade-h) var(--fade-w) repeat-x; }
@@ -162,6 +163,51 @@
   .live-file { padding-inline: var(--s-1); font-size: var(--fs-slip-small); }
 }
 
+/* ---- the rolling band: what you get, and under it what you type, running the other way. Nothing in it is a link: no shadow, no hand. */
+.band { position: relative; margin-block-start: var(--band-room); }
+.home .path { margin-block-start: var(--path-room); }
+.band-head { display: grid; gap: var(--s-4); margin-block-end: var(--band-to-lines); text-align: center; }
+.band-head .home-h2 { font-size: var(--fs-band); line-height: 1; text-wrap: balance; }
+.band-head .home-lead { max-inline-size: none; font-size: var(--fs-lead); text-wrap: balance; }
+/* the script counts from the left, so the lines read left to right in every language */
+.band-lines { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--band-gap); overflow-x: clip; direction: ltr; }
+.band-track { display: flex; inline-size: max-content; will-change: transform; }
+.band-run { flex: none; display: flex; align-items: center; gap: var(--band-gap); padding-inline-end: var(--band-gap); }
+.band-run li { flex: none; display: flex; align-items: center; gap: var(--band-near); white-space: nowrap; }
+.band-piece { --px: var(--lit); flex: none; inline-size: var(--band-piece); block-size: auto; rotate: var(--piece-tilt); overflow: visible; }
+.band-label { display: grid; place-items: center; min-block-size: var(--band-label); padding-inline: var(--band-near); border: var(--band-line) solid var(--border-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--text); font-size: var(--fs-ui); }
+/* commands are plain code words, never boxes */
+.is-type .band-label { min-block-size: 0; padding: 0; border: 0; background: none; font: var(--fw-medium) var(--fs-lead)/var(--band-code) var(--font-mono); }
+/* soft ends, laid over the lines: a mask would cut off a picture that flips */
+.band-lines::before, .band-lines::after { content: ""; position: absolute; z-index: 1; inset-block: calc(var(--band-fade-over) * -1); inline-size: var(--band-fade); background: var(--band-mist); pointer-events: none; }
+.band-lines::before { inset-inline-start: 0; }
+.band-lines::after { inset-inline-end: 0; scale: -1 1; }
+/* moving things need a way to stop them: this button shows itself to the keyboard only (mouse: rest on the lines, finger: tap them) */
+.band-pause { position: absolute; z-index: 1; inset-inline-end: max(var(--gutter), (100% - var(--page-max)) / 2); inset-block-start: calc(100% + var(--band-pause-down)); display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--border-strong); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); }
+.band-pause svg { inline-size: var(--icon); block-size: var(--icon); fill: currentColor; }
+.band-pause:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (max-width: 40rem) {
+  .band-pause { inset-inline-end: var(--gutter-edge); }
+}
+/* no motion asked for: every word stands still, once */
+@media (prefers-reduced-motion: reduce) {
+  .band { padding-inline: var(--gutter); }
+  .band-head { padding-inline: 0; }
+  .band-lines { overflow: visible; }
+  .band-lines::before, .band-lines::after { content: none; }
+  .band-track { inline-size: auto; will-change: auto; }
+  .band-run { flex: 1; flex-wrap: wrap; justify-content: center; row-gap: var(--band-row); padding: 0; }
+  .band-run[aria-hidden], .band-pause { display: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 40rem) {
+  .band { --band-piece: var(--band-piece-still); padding-inline: var(--gutter-edge); }
+  .band-run { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 22.5rem) {
+  .band-run, .band-run li { min-inline-size: 0; max-inline-size: 100%; }
+  .band-run .band-label { min-inline-size: 0; white-space: normal; }
+}
+
 /* ---- movement */
 @media (prefers-reduced-motion: no-preference) {
   [data-phase="committed"] .is-out { animation: not-that-one var(--d-move) var(--ease-out) var(--d-move); }
@@ -173,6 +219,9 @@
   .ticket[data-phase="committed"]:hover .is-out { animation-name: not-that-again; animation-delay: var(--d-press); }
   .thick-piece { transition: transform var(--d-base) var(--ease-out); }
   .value:hover .thick-piece { transform: var(--thick-turn); }
+  /* only once the band stands still, so nothing twitches while it glides past the mouse */
+  .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
+  .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }
 }
 @keyframes not-that-one { 20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } 88% { translate: 2px 0; } }
 @keyframes not-that-again { 20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } 88% { translate: 2px 0; } }
@@ -182,5 +231,5 @@
   .display .line { forced-color-adjust: none; color: CanvasText; }
   .slogan span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
   .live-hash, .live-count { border: var(--line) solid CanvasText; }
-  .value::before { content: none; }
+  .value::before, .band-lines::before, .band-lines::after { content: none; }
 }

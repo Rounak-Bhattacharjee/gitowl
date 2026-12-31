@@ -464,11 +464,13 @@ export const strings = {
       // The commands each level is about, shown on its card.
       tags: ['pwd ls cd', 'mkdir mv rm', 'init add commit', 'add diff', 'switch -c', 'branch reset', 'merge', 'remote push', '.gitignore add commit', 'clone switch', 'fetch diff pull', 'pull --no-rebase push', 'merge --abort code add', 'push -u pr merge', 'switch push pr', 'pr checks run view', 'tag -a push release'],
     },
-    strip: {
-      label: 'What you get',
+    band: {
+      heading: 'Real commands, nothing to install',
+      lead: 'Practise in your browser, on a laptop or a phone.',
+      get: 'What you get',
+      type: 'What you type',
       items: ['real git messages', 'Git Bash, PowerShell, zsh', 'works on your phone', 'no account', 'nothing leaves your browser', 'hints when you’re stuck'],
-      pauseLabel: 'Pause the scrolling strip',
-      playLabel: 'Play the scrolling strip',
+      pauseLabel: 'Pause the scrolling words',
     },
     how: {
       heading: 'How it works',

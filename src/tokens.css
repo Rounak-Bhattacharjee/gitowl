@@ -78,7 +78,7 @@
   --tooth: var(--notch);  /* the battlement where the page meets the dark band or footer: square teeth, one on, one off */
   --sticker: 4px;         /* hard offset shadow under sticker cards */
   --tilt: -1.5deg;        /* the one tilted ticket */
-  --logo-tilt: -5deg; --logo-pop: 1.08; --card-min: 240px; --star-stroke: .7; --muted: .45; --d-strip: 40s; --strip-h: 56px; --strip-mark: 10px;
+  --logo-tilt: -5deg; --logo-pop: 1.08; --card-min: 240px; --star-stroke: .7; --muted: .45; --strip-mark: 10px;
   /* the header bar and sticker outlines */
   --bar-bg: #1F1B16; --bar-text: #F2ECE3; --bar-soft: #C2BDB5; --bar-line: #413C36; --bar-hover: #312D27;
   --sticker-line: #1F1B16; --sticker-shadow: #1F1B16;
@@ -174,6 +174,11 @@
   --lean: 4px; --lean-lift: 3px; --lean-turn: .7deg;
   --thick: 14px; --thick-view: 500px; --thick-rest: rotateZ(-5deg) rotateX(12deg) rotateY(-20deg); --thick-turn: rotateZ(-2deg) rotateX(6deg) rotateY(16deg);
   --value-art-w: 104px; --value-piece: 67.5px; --value-tall: 200px; --value-art-h: 80px; --value-art-top: 32px; --fade-cut: 72px; --fs-slip-small: 11px;
+  /* the rolling band: a heading between the headline and the section headings, two lines of thick pictures and words */
+  --band-room: 144px; --path-room: 176px; --band-to-lines: 48px; --fs-band: 72px;
+  --band-piece: 64px; --band-gap: 40px; --band-near: 20px; --band-label: 48px; --band-line: 1.5px; --band-code: 1.2; --piece-tilt: -5deg; --band-pause-down: 24px; --band-row: 16px; --band-piece-still: 44px;
+  --band-fade: clamp(64px, 20vw, 420px); --band-fade-over: 16px;
+  --band-mist: linear-gradient(to right, var(--bg) 6%, color-mix(in srgb, var(--bg) 86%, transparent) 28%, color-mix(in srgb, var(--bg) 54%, transparent) 52%, color-mix(in srgb, var(--bg) 18%, transparent) 77%, transparent 100%);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -215,8 +220,8 @@
 /* the first screen on smaller windows, down from desktop */
 @media (max-width: 80rem) { :root { --hero-ticket: 30rem; } }
 @media (max-width: 76rem) { :root { --fs-slogan: 24px; --slogan-line: 20px; } }
-@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; } }
-@media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; } }
+@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; } }
+@media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; --band-room: 80px; --path-room: 104px; --band-to-lines: 32px; --fs-band: 48px; --band-piece: 50px; --band-gap: 28px; --band-near: 14px; --band-label: 42px; } }
 @media (prefers-reduced-motion: reduce) {
   :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
 }

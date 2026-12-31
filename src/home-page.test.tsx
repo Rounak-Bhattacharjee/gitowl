@@ -79,6 +79,17 @@ describe('homepage first screen', () => {
   })
 })
 
+describe('rolling band', () => {
+  it('says every word once to a screen reader, under a heading', () => {
+    const html = render(fresh())
+    const band = html.slice(html.indexOf('<section class="band"'), html.indexOf('id="path"'))
+    const heard = band.replace(/<ul class="band-run" aria-hidden="true">.*?<\/ul>/g, '')
+    expect(band).toContain('aria-labelledby="band-heading"')
+    for (const word of [strings.home.band.heading, strings.home.band.lead, ...strings.home.band.items, 'git add', 'git reset']) expect(heard.split(`>${word}<`)).toHaveLength(2)
+    expect(band).toContain(`aria-pressed="false" aria-label="${strings.home.band.pauseLabel}"`)
+  })
+})
+
 describe('phone navigation', () => {
   it('has a second row of section links for phones', () => {
     const html = render(fresh())

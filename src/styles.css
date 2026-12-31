@@ -762,18 +762,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .foot-base p { padding-block: var(--s-3); font: var(--type-caption); }
 .foot-base a { font: var(--type-caption); }
 
-/* scrolling strip: full bleed, the page's one loop */
-.strip { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--section-gap); padding-inline-end: var(--gutter); min-block-size: var(--strip-h); background: var(--act); color: var(--on-act); border-block: var(--line-2) solid var(--act-edge); overflow: hidden; }
-.strip-track { flex: 1; display: flex; min-inline-size: 0; overflow: hidden; }
-.strip-run { flex: none; display: flex; align-items: center; gap: var(--s-6); padding-inline-end: var(--s-6); animation: strip var(--d-strip) linear infinite; }
-.strip-run li { display: flex; align-items: center; gap: var(--s-6); font: var(--type-ui); white-space: nowrap; }
-.strip-run i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--tip-solid); }
-.strip.is-paused .strip-run { animation-play-state: paused; }
-.strip-pause { flex: none; display: grid; place-items: center; inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--on-act); border-radius: var(--r-ctl); color: var(--on-act); transition: scale var(--d-press) var(--ease-out); }
-.strip-pause svg { inline-size: var(--icon); block-size: var(--icon); fill: currentColor; }
-.strip-pause:active { scale: .97; }
-.strip :focus-visible { outline-color: var(--on-act); }
-@keyframes strip { to { translate: -100% 0; } }
 /* cards: no single word left alone on a last line */
 .card-body p, .card-body li { text-wrap: pretty; }
 /* Mia's note scrolls under its own Start button, so the way in is never cut off. */
@@ -852,10 +840,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 @media (prefers-reduced-motion: reduce) { .burst { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip { padding-inline: var(--gutter); }
-  .strip-track { overflow: visible; }
-  .strip-run { flex: 1; flex-wrap: wrap; gap: var(--s-2) var(--s-6); padding-block: var(--s-3); animation: none; }
-  .strip-run[aria-hidden], .strip-pause { display: none; }
 }
 
 /* hover only where a mouse can hover; locked cards never lift */
@@ -934,7 +918,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .how-acc .pic-box .pixel-icon { inline-size: var(--s-5); block-size: var(--s-5); }
 
   .home-section, main .home-end { margin-block-start: var(--section-gap-phone); }
-  .strip { margin-block-start: var(--section-gap-phone); padding-inline-end: var(--s-4); }
   .stats { flex-direction: column; align-items: stretch; }
   .stats > .stats-list { border-inline-end: 0; border-block-end: var(--line-2) solid var(--sticker-line); }
   .stats-go { align-self: stretch; margin: var(--s-4); }
@@ -1661,7 +1644,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 
 /* phone and tablet: sections closer together, cards that read as rows */
 @media (max-width: 64rem) {
-  .home-section, main .home-end, .strip { margin-block-start: var(--section-gap-phone); }
+  .home-section, main .home-end { margin-block-start: var(--section-gap-phone); }
   .lv-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-block-start: var(--s-5); }
   .lv { position: relative; grid-template-columns: var(--s-9) minmax(0, 1fr); grid-template-rows: auto; text-align: start; }
   .lv-art { position: static; align-content: center; padding-block: var(--s-6) var(--s-3); border-block-end: 0; border-inline-end: var(--line-2) solid var(--sticker-line); }

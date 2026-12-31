@@ -4,6 +4,7 @@ import { inSet, levelNumber, levels, type SetId, type Level } from '../levels'
 import { nextLevel, record, type Progress, type Theme } from '../progress'
 import { NAMED_ART, type ArtName } from '../pixelArt'
 import { strings } from '../strings'
+import { Band } from './Band'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 import { Headline } from './Headline'
@@ -14,7 +15,6 @@ import { ThickPiece } from './Piece'
 import { PinShelf } from './PinShelf'
 import { ResumeCard } from './ResumeCard'
 import { SetPicker } from './SetPicker'
-import { Strip } from './Strip'
 
 // The sample on the hero ticket: level 4, the one about choosing what goes into a commit.
 const EXAMPLE = levels[3]
@@ -120,7 +120,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
           </ul>
         </div>
 
-        <Strip />
+        <Band />
 
         <div className="home-wrap">
           <section id="path" className="home-section path" aria-labelledby="path-heading" tabIndex={-1}>

@@ -56,8 +56,8 @@ const STEP = { x: 0.36, y: 0.24 }
 /** One thick cut-out piece, drawn flat in a single picture. For the small places: the band, the set picker. */
 export function Piece({ rows, className, deep = 8 }: { rows: Rows; className: string; /** how many thin layers make the side */ deep?: number }) {
   const { edge } = drawing(rows)
-  const width = rows[0].length + 2 + Math.ceil(deep * STEP.x)
-  const height = rows.length + 2 + Math.ceil(deep * STEP.y)
+  const width = rows[0].length + 3 + Math.ceil(deep * STEP.x)
+  const height = rows.length + 3 + Math.ceil(deep * STEP.y)
   return (
     <svg className={`piece ${className}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
       {Array.from({ length: deep }, (_, at) => deep - at).map((layer) => (
