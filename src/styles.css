@@ -1478,7 +1478,8 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .menu-sheet [data-tone="teal"] { --row: var(--teal-soft); --key: var(--teal-edge); --fill: var(--teal-fill); }
 .menu-sheet [data-tone="violet"] { --row: var(--violet-soft); --key: var(--violet-edge); --fill: var(--violet-fill); }
 /* A pressed row and the page you are on are filled: deep in light, bright in dark, so lightness tells them apart too. */
-.menu-sheet [data-tone] { --lit: var(--key); --lit-key: color-mix(in srgb, var(--key) var(--lit-shade), #000); }
+/* "li" makes this stronger than the homepage's own colours in home.css: there the menu opens inside .home */
+.menu-sheet li[data-tone] { --lit: var(--key); --lit-key: color-mix(in srgb, var(--key) var(--lit-shade), #000); }
 [data-theme="dark"] .menu-sheet [data-tone] { --lit: var(--fill); --lit-key: var(--key); }
 .menu-link { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-block-size: calc(var(--btn-h) + var(--s-2)); padding-inline: var(--s-4); border: var(--line-2) solid var(--key); border-radius: var(--r-ctl); background: var(--row); box-shadow: var(--sticker) var(--sticker) 0 var(--key); color: var(--text); font: var(--fw-regular) var(--fs-head)/var(--leading-tight) var(--font-pixel); text-decoration: none; transition: background-color var(--d-press) ease-out, color var(--d-press) ease-out; }
 .menu-link::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-end: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--key) var(--fade-part), var(--row)); mask: var(--dots-end) 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
