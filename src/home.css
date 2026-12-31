@@ -1,0 +1,186 @@
+/* The new homepage (owner, 2026-12-31). Loaded after styles.css. Only the homepage uses these rules; the header, the phone menu and the footer are shared and stay in styles.css. */
+
+/* one hue per box: --row its soft paper, --key its edge, --lit its full colour */
+.home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); }
+.home [data-tone="blue"] { --row: var(--blue-soft); --mid: var(--blue-mid); --key: var(--blue-edge); --lit: var(--blue-fill); }
+.home [data-tone="green"] { --row: var(--green-soft); --mid: var(--green-mid); --key: var(--green-edge); --lit: var(--green-fill); }
+.ticket, .value { --box-line: var(--key); --box-under: var(--key); }
+[data-theme="dark"] :is(.ticket, .value) { --box-line: var(--frame); --box-under: var(--under); }
+
+/* ---- hero: copy left, card right; under 70rem they stack */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) var(--hero-ticket); align-items: center; gap: var(--s-6); margin-block-start: var(--hero-lower); padding-block-start: var(--s-8); }
+.hero-copy { flex: 1 1 var(--hero-copy); display: grid; gap: var(--s-6); min-inline-size: 0; padding-block-start: var(--s-4); }
+.hero-lead { max-inline-size: var(--lead-w); font-size: var(--fs-h3); color: var(--text); }
+/* both buttons: same height, same width */
+.hero-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--s-4); inline-size: max-content; max-inline-size: 100%; }
+.hero-actions .sticker-btn { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); white-space: normal; text-align: center; }
+[data-theme="dark"] .hero-actions .sticker-btn { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+.home .hero-actions .is-primary { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+
+/* the headline: a dot is a whole number of pixels, so every step in every letter is the same size */
+.headline { position: relative; inline-size: 100%; }
+.display { container-type: inline-size; inline-size: 100%; font: var(--type-h1); font-synthesis: none; }
+.display .line { --d: min(var(--hl-dot), 100cqi / var(--hl-dots)); display: block; font: var(--fw-regular) calc(var(--d) * 56 / 3)/calc(var(--d) * 10) var(--font-pixel); text-transform: lowercase; white-space: nowrap; }
+.display .line:last-child { margin-block: calc(var(--d) * 4) calc(var(--d) * 2); }
+.hl-word { display: inline-block; cursor: default; }
+
+/* the slogans: stickers with pixel corners and a cream cut edge. learn and git: over the word. fixing: at the end of its line, one line up. it.: behind the full stop. */
+.slogans { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.slogan { --c: var(--tag-gold); position: absolute; inset-block-end: calc(100% - var(--line-2)); inset-inline-start: var(--slogan-1-x); opacity: 0; rotate: var(--slogan-tilt); scale: 1.12; filter: drop-shadow(var(--sticker) var(--sticker) 0 var(--neutral-edge)); transition: opacity var(--d-press) var(--ease-out), scale 0s var(--d-press); }
+.slogan:nth-child(2) { --c: var(--tag-blue); inset-inline-start: var(--slogan-2-x); rotate: var(--slogan-tilt-back); }
+.slogan:nth-child(n + 3) { --c: var(--tag-pink); inset-block: var(--slogan-side-y) auto; inset-inline-start: var(--slogan-side-x); }
+.slogan:nth-child(4) { --c: var(--tag-green); }
+.slogan[data-on] { opacity: 1; scale: 1; transition: opacity var(--d-quick) var(--ease-out), scale var(--d-base) var(--ease-out); }
+.slogan span { --p: var(--slogan-dot); --cut: var(--art-paper); display: block; margin: calc(var(--p) * 2); padding: var(--slogan-pad); background: var(--c); color: var(--art-line); font: var(--fw-regular) var(--fs-slogan)/var(--slogan-line) var(--font-pixel); white-space: nowrap;
+  box-shadow: 0 calc(var(--p) * -1) var(--c), 0 var(--p) var(--c), calc(var(--p) * -1) 0 var(--c), var(--p) 0 var(--c),
+    0 calc(var(--p) * -2) var(--cut), 0 calc(var(--p) * 2) var(--cut), calc(var(--p) * -2) 0 var(--cut), calc(var(--p) * 2) 0 var(--cut),
+    calc(var(--p) * -1) calc(var(--p) * -1) var(--cut), var(--p) calc(var(--p) * -1) var(--cut), calc(var(--p) * -1) var(--p) var(--cut), var(--p) var(--p) var(--cut); }
+@media (min-width: 88rem) { .slogan:nth-child(4) { inset-block-start: var(--slogan-end-y); inset-inline-start: var(--slogan-end-x); rotate: var(--slogan-tilt-back); } }
+
+/* ---- the terminal card: gold paper. The first visit's sample, or where you left off. */
+@property --lean-x { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --lean-y { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ticket { display: grid; grid-template-rows: auto minmax(0, 1fr); inline-size: 100%; min-inline-size: 0; margin-block-start: var(--s-4); rotate: var(--tilt); border: var(--line-2) solid var(--box-line); border-radius: var(--r-panel); background: var(--row); box-shadow: var(--sticker) var(--sticker) 0 var(--box-under); overflow: hidden; }
+.ticket-band { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-2) var(--s-4); background: var(--lit); color: var(--on-ticket-band); font: var(--type-label); }
+.ticket-body { display: grid; gap: var(--s-3); min-inline-size: 0; padding: var(--s-4); }
+.ticket-title { align-self: center; font: var(--type-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
+.ticket-report { grid-column: 1 / 3; font-size: var(--fs-ui); text-wrap: pretty; }
+.ticket-term { border-block-start-color: var(--box-line); }
+.live-story { display: grid; grid-template: auto auto / 1fr auto; align-content: start; gap: var(--s-3) var(--s-4); }
+
+/* the files: small paper slips. git add picks two of them up, git commit packs them and gives them a number, the third stays out. */
+.live-files, .live-commit ul { display: flex; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.live-files { grid-area: 1 / 2; align-items: center; margin-block-start: var(--s-3); }
+.live-commit { position: relative; padding: var(--slip-fold); border: var(--line-2) dashed transparent; border-radius: var(--r-ctl); transition: background-color var(--d-base) var(--ease-out), border-color var(--d-base) var(--ease-out); }
+.live-file { --edge: var(--key); padding: var(--slip-pad); border: var(--line-2) solid var(--edge); border-radius: var(--r-small); background: var(--surface); font: var(--fw-medium) var(--fs-slip)/var(--slip-line) var(--font-mono); white-space: nowrap; transition: translate var(--d-base) var(--ease-out), background-color var(--d-base) var(--ease-out), border-color var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out); }
+[data-phase="staged"] .live-commit { border-color: var(--blue-edge); }
+[data-phase="staged"] .live-commit .live-file { --edge: var(--blue-edge); background: var(--blue-soft); translate: 0 calc(var(--sticker) * -1); box-shadow: 0 var(--sticker) 0 var(--edge); }
+[data-phase="staged"] .live-commit .live-file + .live-file { transition-delay: var(--d-press); }
+[data-phase="committed"] .live-commit { border-style: solid; border-color: var(--green-edge); background: var(--green-soft); }
+[data-phase="committed"] .live-commit .live-file { --edge: var(--green-edge); }
+[data-phase="committed"] .is-out { --edge: var(--pink-edge); border-style: dashed; background: var(--pink-soft); }
+/* small tags in the pixel font: the commit's number, how many goals are met */
+.live-hash, .live-count { --tag: var(--tag-green); position: absolute; inset-block-start: calc(var(--tag-up) * -1); padding-inline: var(--slip-fold); background: var(--tag); color: var(--art-line); font: var(--fw-regular) var(--fs-tag)/var(--tag-line) var(--font-pixel); white-space: nowrap; box-shadow: 0 calc(var(--line-2) * -1) var(--tag), 0 var(--line-2) var(--tag); rotate: var(--tag-tilt); }
+.live-hash { inset-inline-end: var(--line-2); opacity: 0; scale: 1.25; }
+[data-phase="committed"] .live-hash { opacity: 1; scale: 1; transition: opacity var(--d-press) var(--ease-out) var(--d-quick), scale var(--d-base) var(--ease-out) var(--d-quick); }
+
+/* typed letter by letter; the whole text is always there, so nothing moves and a screen reader gets all of it */
+.mini-line[data-later], .live-untyped { opacity: 0; }
+.live-caret { display: inline-block; inline-size: 1ch; block-size: 1.15em; margin-inline-end: -1ch; vertical-align: text-bottom; background: var(--term-text); }
+
+/* where you left off: the next goal on a slip, its count hangs on it */
+.live-goal { grid-area: 1 / 2; position: relative; display: flex; align-items: center; gap: var(--s-2); inline-size: fit-content; max-inline-size: 100%; margin-block: var(--goal-air); padding: var(--goal-pad); border: var(--line-2) solid var(--key); border-radius: var(--r-ctl); background: var(--surface); font-size: var(--fs-ui); font-weight: var(--fw-strong); line-height: var(--goal-line); }
+.live-goal-mark { display: grid; place-items: center; flex: none; inline-size: var(--goal-mark); block-size: var(--goal-mark); border: var(--line-2) solid var(--key); border-radius: 50%; }
+.live-goal-mark .icon { inline-size: var(--s-3); block-size: var(--s-3); }
+.live-goal[data-met] { border-color: var(--green-edge); background: var(--green-soft); }
+.live-goal[data-met] .live-goal-mark { border-color: var(--green-edge); background: var(--green-edge); color: var(--on-act); }
+[data-theme="dark"] .live-goal[data-met] .live-goal-mark { border-color: var(--green-fill); background: var(--green-fill); color: var(--green-soft); }
+/* grey until something is won, like the pins */
+.live-count { --tag: var(--tag-none); inset-inline-end: var(--s-1); }
+.live-count[data-some] { --tag: var(--tag-green); }
+/* the unseen sample sets the height, the terminal takes what is left */
+.is-back > .ticket-band { grid-area: 1 / 1; }
+.is-back > .ticket-body { grid-area: 2 / 1; grid-template-rows: auto minmax(0, 1fr); }
+.live-ghost { grid-area: 1 / 1 / 3 / 2; min-inline-size: 0; visibility: hidden; pointer-events: none; }
+.is-back > .ticket-body .ticket-term { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.is-back > .ticket-body .term-stack { contain: size; overflow: hidden; }
+
+/* ---- the three small cards: rows of the phone menu, with the pixels on the picture's side. They are no links, so they never lift. */
+.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin-block-start: var(--cards-room); }
+.values li { display: grid; }
+.value { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--s-4); border: var(--line-2) solid var(--box-line); border-radius: var(--r-panel); background: var(--mid); box-shadow: var(--sticker) var(--sticker) 0 var(--box-under); overflow: hidden; }
+.value::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--box-line) var(--fade-part), var(--mid)); mask: var(--dots-start) 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
+.value:dir(rtl)::before { scale: -1 1; }
+.value-art { display: grid; place-items: center; flex: none; align-self: stretch; inline-size: var(--value-art-w); }
+.value .card-text { padding-block: var(--s-5); padding-inline: 0 var(--s-3); }
+.value .card-text :is(b, span) { color: var(--text); text-wrap: balance; }
+
+/* thick pictures */
+.thick { --px: var(--lit); position: relative; display: block; perspective: var(--thick-view); }
+.value-piece { inline-size: var(--value-piece); aspect-ratio: 1; }
+.thick-piece, .thick svg { position: absolute; inset: 0; }
+.thick svg { inline-size: 100%; block-size: 100%; }
+.thick-piece { transform-style: preserve-3d; transform: var(--thick-rest); }
+.thick-side { transform: translateZ(calc(var(--z) * var(--thick) * -1)); }
+
+/* side by side the card can be taller than its text: the terminal fills the rest */
+@media (min-width: 70.01rem) { .ticket-term { background: var(--term); } }
+/* small laptop: narrower slips, so the title keeps its line */
+@media (max-width: 80rem) and (min-width: 70.01rem) {
+  .hero { gap: var(--s-5); }
+  .live-file { padding-inline: var(--s-1); font-size: var(--fs-slip-small); }
+  .live-commit { padding: var(--s-1); }
+  .live-commit ul { gap: var(--slip-fold); }
+}
+/* tablet and phone: the card under the words */
+@media (max-width: 70rem) {
+  .hero { display: flex; flex-wrap: wrap; align-items: start; justify-content: center; gap: var(--s-7) var(--s-8); }
+  .hero-copy { flex-basis: 100%; }
+  .headline { container-type: inline-size; }
+  .slogan:nth-child(n) { inset-block: auto calc(100% + var(--slogan-dot)); inset-inline-start: 50%; translate: -50% 0; }
+  .ticket { flex: 0 1 var(--ticket-w); max-inline-size: var(--ticket-w); }
+  .live-story { grid-template: none / minmax(0, 1fr); }
+  .ticket-report, .live-files, .live-goal { grid-area: auto; }
+  .live-files { gap: var(--s-3); margin-block: var(--s-4) var(--s-1); }
+  .live-hash { inset-block-start: calc((var(--tag-up) + var(--s-1)) * -1); }
+  .live-goal { margin-block: var(--s-4) var(--s-1); }
+}
+@media (min-width: 40.01rem) and (max-width: 70rem) {
+  .hero-copy { justify-items: center; text-align: center; }
+  /* upright cards: picture on top, titles on one line */
+  .value { flex-direction: column; min-block-size: var(--value-tall); text-align: center; }
+  .value::before { inset: 0 0 auto; inline-size: auto; block-size: var(--fade-cut); mask: var(--dots-top) 50% calc(var(--fade-cut) - var(--fade-w)) / var(--fade-h) var(--fade-w) repeat-x; }
+  .value-art { box-sizing: border-box; align-content: start; inline-size: auto; block-size: var(--value-art-h); padding-block-start: var(--value-art-top); }
+  .value .card-text { flex: 1; align-content: start; padding: 0 var(--s-4) var(--s-5); }
+}
+@media (max-width: 64rem) {
+  .hero { padding-block-start: var(--s-7); }
+  .ticket-title { font-size: var(--fs-h3); }
+  .ticket-report { font-size: var(--fs-body); }
+  .values { gap: var(--s-4); }
+}
+@media (max-width: 40rem) {
+  .hero-copy { gap: var(--s-5); }
+  .hero-lead { font-size: var(--fs-lead); }
+  .hero-actions { grid-template-columns: minmax(0, 1fr); inline-size: 100%; }
+  .slogan:nth-child(n) { inset-inline-start: 40%; translate: none; }
+  .slogan:first-child { inset-inline-start: var(--s-2); }
+  .ticket { flex-basis: 100%; max-inline-size: none; }
+  .values { grid-template-columns: minmax(0, 1fr); }
+  .value { gap: var(--s-3); }
+  .value::before { inline-size: var(--fade-cut); mask-position: calc(var(--fade-cut) - var(--fade-w)) 0; }
+  .value .card-text { padding-block: var(--s-4); }
+  /* no stickers here (owner, 2026-12-31): the goal is a plain line */
+  .live-count, .is-back > .ticket-band span + span { display: none; }
+  .live-goal, .live-goal[data-met] { margin-block: 0; padding: 0; border: 0; background: none; }
+}
+/* very narrow phone: three slips still fit in one row */
+@media (max-width: 24rem) {
+  .live-files { gap: var(--slip-fold); }
+  .live-commit { padding: var(--s-1); }
+  .live-commit ul { gap: var(--s-1); }
+  .live-file { padding-inline: var(--s-1); font-size: var(--fs-slip-small); }
+}
+
+/* ---- movement */
+@media (prefers-reduced-motion: no-preference) {
+  [data-phase="committed"] .is-out { animation: not-that-one var(--d-move) var(--ease-out) var(--d-move); }
+}
+/* the card notices the mouse: it lifts a little and follows. Flat on purpose: a 3D lean makes the terminal text blurry. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ticket { transition: transform var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out); }
+  .ticket:hover { transform: translate(calc(var(--lean-x) * var(--lean) - var(--lean-lift)), calc(var(--lean-y) * var(--lean) - var(--lean-lift))) rotate(calc(var(--lean-x) * var(--lean-turn))); box-shadow: calc(var(--sticker) + var(--lean-lift)) calc(var(--sticker) + var(--lean-lift)) 0 var(--box-under); }
+  .ticket[data-phase="committed"]:hover .is-out { animation-name: not-that-again; animation-delay: var(--d-press); }
+  .thick-piece { transition: transform var(--d-base) var(--ease-out); }
+  .value:hover .thick-piece { transform: var(--thick-turn); }
+}
+@keyframes not-that-one { 20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } 88% { translate: 2px 0; } }
+@keyframes not-that-again { 20% { translate: -5px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } 88% { translate: 2px 0; } }
+
+/* high contrast paints a plate behind each line, which would cut the "g" of the line above */
+@media (forced-colors: active) {
+  .display .line { forced-color-adjust: none; color: CanvasText; }
+  .slogan span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
+  .live-hash, .live-count { border: var(--line) solid CanvasText; }
+  .value::before { content: none; }
+}

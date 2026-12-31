@@ -1,56 +1,84 @@
-import { useMemo } from 'react'
-import type { Line, ShellId } from '../engine/types'
+import { useMemo, useRef } from 'react'
+import type { ShellId } from '../engine/types'
 import { sampleRun, shortTitle } from '../home'
 import { levelNumber, type Level } from '../levels'
+import { lineText, script, usePlay } from '../samplePlay'
 import { strings } from '../strings'
-import { Row } from './Terminal'
+import { lean, SampleTerm, SHELLS } from './SampleTerm'
 
-const SHELLS: readonly ShellId[] = ['gitbash', 'powershell', 'zsh']
-const PROMPT_TONES = new Set(['user', 'host', 'path', 'branch'])
-/** Git Bash's own prompt line (user, host, folder, branch): noise to a screen reader, which hears the commands and output. */
-const promptOnly = (line: Line) => line.some((s) => typeof s !== 'string') && line.every((s) => (typeof s === 'string' ? !s.trim() : PROMPT_TONES.has(s[0])))
+/** The sample level's last hint in every shell, run by the real engine. */
+export const sampleRuns = (level: Level) =>
+  SHELLS.map((id) => {
+    const commands = level.step(level.start(id)).commands ?? []
+    return script(id, sampleRun(level, id, commands), commands)
+  })
 
-/** One level shown as a sample: its report and the commands from its last hint, run by the real engine.
- *  The shell picker is the terminal's own tab bar. All three runs sit in one grid cell and only the picked one shows,
- *  so switching shells never changes the card's height. */
+// The sample's files, as its level has them: two go into the commit, the third stays out.
+const FILES = ['index.html', 'style.css']
+const LEFT_OUT = 'menu.js'
+
+export function SampleBand({ level }: { level: Level }) {
+  return (
+    <div className="ticket-band">
+      <span>{strings.home.ticket.band(levelNumber(level))}</span>
+      <span>{strings.header.chapters[level.chapter]}</span>
+    </div>
+  )
+}
+
+/** The sample's story and its three files. Without `hash` it is the unseen copy that holds the height of the returning player's card. */
+export function SampleStory({ level, hash }: { level: Level; hash?: string }) {
+  const text = strings.home.ticket
+  return (
+    <div className="live-story">
+      <p className="ticket-title">{shortTitle(level.title)}</p>
+      <p className="ticket-report">{level.report}</p>
+      <ul className="live-files">
+        <li className="live-commit">
+          <ul>
+            {FILES.map((file) => (
+              <li key={file} className="live-file">
+                {file}
+                <span className="sr-only">{text.fileIn}</span>
+              </li>
+            ))}
+          </ul>
+          {hash && <span className="live-hash" aria-hidden="true">{hash}</span>}
+        </li>
+        <li className="live-file is-out">
+          {LEFT_OUT}
+          <span className="sr-only">{text.fileOut}</span>
+        </li>
+      </ul>
+    </div>
+  )
+}
+
+/** A first visit: one level shown as a sample. It plays once by itself, in under five seconds, and again when another shell is picked. */
 export function IncidentCard({ level, shell, onShell }: { level: Level; shell: ShellId; onShell: (shell: ShellId) => void }) {
   const text = strings.home.ticket
-  const names = strings.home.shells.names
-  const runs = useMemo(() => SHELLS.map((id) => ({ id, lines: sampleRun(level, id, level.step(level.start(id)).commands ?? []) })), [level])
+  const runs = useMemo(() => sampleRuns(level), [level])
+  const run = runs.find(({ id }) => id === shell) ?? runs[0]
+  // The number git prints for the new commit: "[main 1a2b3c4] …"
+  const hash = /\[\S+ (\w{7})\]/.exec(run.played.map(({ line }) => lineText(line)).join('\n'))?.[1]
+  const card = useRef<HTMLElement>(null)
+  const { pos, replay } = usePlay(run, card, '.live-files')
+  const [staged, committed] = run.answered
   return (
-    <figure className="ticket" aria-label={text.label(levelNumber(level))}>
-      <div className="ticket-band">
-        <span>{text.band(levelNumber(level))}</span>
-        <span>{strings.header.chapters[level.chapter]}</span>
-      </div>
+    <figure ref={card} className="ticket" data-phase={pos >= committed ? 'committed' : pos >= staged ? 'staged' : 'open'} aria-label={text.label(levelNumber(level))} onPointerMove={lean}>
+      <SampleBand level={level} />
       <div className="ticket-body">
-        <p className="ticket-title">{shortTitle(level.title)}</p>
-        <p className="ticket-report">{level.report}</p>
-        <div className="ticket-term">
-          <div className="term-tabs" role="radiogroup" aria-label={text.shellLabel}>
-            {SHELLS.map((id) => (
-              <label key={id} className="term-tab">
-                <input type="radio" name="hero-shell" value={id} checked={shell === id} onChange={() => onShell(id)} />
-                {names[id]}
-              </label>
-            ))}
-            <span className="term-tabs-hint" aria-hidden="true">
-              {text.shellHint}
-            </span>
-          </div>
-          <div className="term-stack">
-            {runs.map(({ id, lines }) => (
-              <pre key={id} className="mini-term" data-hidden={id !== shell || undefined} aria-hidden={id !== shell || undefined}>
-                {lines.map((line, index) => (
-                  <span key={index} className="mini-line" aria-hidden={promptOnly(line) || undefined}>
-                    <Row line={line} />
-                  </span>
-                ))}
-                <span className="mini-line tone-tip">{text.tips[id]}</span>
-              </pre>
-            ))}
-          </div>
-        </div>
+        <SampleStory level={level} hash={hash} />
+        <SampleTerm
+          runs={runs}
+          pos={pos}
+          shell={shell}
+          onShell={(id) => {
+            onShell(id)
+            replay()
+          }}
+          last={(id) => text.tips[id]}
+        />
       </div>
     </figure>
   )

@@ -101,8 +101,6 @@
   --art-8: #EFEAFB; --art-8-ink: #6E4FC9;
   --art-dark-ink: #201B15; --px-line-mix: 0%;
   --ticket-band: #F2B705; --on-ticket-band: #3D2C00;
-  /* value cards under the hero: stronger tints than the level art */
-  --value-1: #FFE38A; --value-2: #BCD3FF; --value-3: #A6E5C0;
   --pointer: 20px;       /* the pixel pointer from a How it works card to its panel */
   --lead-w: 30rem;       /* hero lead measure */
   /* homepage Mock 4 (2026-12-05) */
@@ -157,6 +155,25 @@
   --neutral-edge: #6B6255; --neutral-fill: var(--neutral-edge); --on-lit: #FFFFFF;
   --fade-part: 26%; --fade-part-lit: 40%; --lit-shade: 62%;   /* how strong the scattered pixels are, and how dark the edge of a pressed row */
   --fade-w: 96px; --fade-h: 16px; --pen-h: 10px; --pen-drop: 2px; --menu-wide: 640px;
+  /* scattered pixels and the pen line, as files of our own: the site's security rules block pictures written into a stylesheet, so never let the build inline them */
+  --dots-end: url("./masks/dots-end.svg?no-inline");
+  --dots-start: url("./masks/dots-start.svg?no-inline");
+  --dots-top: url("./masks/dots-top.svg?no-inline");
+  --pen-line: url("./masks/pen-line.svg?no-inline");
+  /* calm dark (owner, 2026-12-31): there every box has one light frame and a quiet edge under it; in light both are the box's own colour, set where it is used */
+  --frame: #A39A8B; --under: #5B5349;
+  /* stickers: slogans, a commit's number, a count. The same in both themes, with dark letters */
+  --tag-gold: #E3BF5C; --tag-blue: #9DB2F5; --tag-pink: #EC9CC1; --tag-green: #86CFA4; --tag-none: #E4DED4;
+  --tag-tilt: 4deg; --tag-up: 18px; --fs-tag: 20px; --tag-line: 18px;
+  /* the first screen. The headline is counted in the letters' own square dots: 10 high, the longest line 71 wide */
+  --hl-dot: 7px; --hl-dots: 71;
+  --slogan-dot: 3px; --slogan-pad: 3px 7px; --fs-slogan: 28px; --slogan-line: 22px; --slogan-tilt: -3deg; --slogan-tilt-back: 2deg;
+  --slogan-1-x: 28px; --slogan-2-x: 262px; --slogan-side-x: 396px; --slogan-side-y: 15px; --slogan-end-x: 498px; --slogan-end-y: 110px;
+  --hero-ticket: 33rem; --hero-lower: 24px; --cards-room: 128px;
+  --slip-pad: 5px 8px; --slip-line: 18px; --fs-slip: 13px; --slip-fold: 6px; --goal-pad: 7px 12px 7px 8px; --goal-line: 20px; --goal-air: 17px 5px; --goal-mark: 18px;
+  --lean: 4px; --lean-lift: 3px; --lean-turn: .7deg;
+  --thick: 14px; --thick-view: 500px; --thick-rest: rotateZ(-5deg) rotateX(12deg) rotateY(-20deg); --thick-turn: rotateZ(-2deg) rotateX(6deg) rotateY(16deg);
+  --value-art-w: 104px; --value-piece: 67.5px; --value-tall: 200px; --value-art-h: 80px; --value-art-top: 32px; --fade-cut: 72px; --fs-slip-small: 11px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -188,7 +205,6 @@
   --art-8: #2A2043; --art-8-ink: #D6B8FF;
   --art-dark-ink: #0B0A0E; --px-line-mix: 62%;  /* pixel outlines stay darker than the fill but take 62% of its colour, so thin icons stay visible on dark tiles */
   --file-css: #7BA0F5; --file-html: #F08BC2; --file-md: #E0B13A;  /* file-type colours lifted for the dark surface */
-  --value-1: #4D3D10; --value-2: #232F57; --value-3: #1A3D2B;
   --gold-edge: #8F7432; --gold-fill: #E3BF5C; --blue-edge: #6479BE; --blue-fill: #9DB2F5; --green-edge: #4B8A65; --green-fill: #86CFA4;
   --pink-edge: #A85C82; --pink-fill: #EC9CC1; --teal-edge: #4A8796; --teal-fill: #86C8D8; --violet-edge: #7F6BB5; --violet-fill: #BCABF0;
   --gold-mid: var(--gold-soft); --blue-mid: var(--blue-soft); --green-mid: var(--green-soft); --pink-mid: var(--pink-soft); --teal-mid: var(--teal-soft); --violet-mid: var(--violet-soft);
@@ -196,6 +212,11 @@
   --neutral-edge: #7F7567; --neutral-fill: #C2BDB5; --on-lit: #15130F; --fade-part: 32%;
   color-scheme: dark;
 }
+/* the first screen on smaller windows, down from desktop */
+@media (max-width: 80rem) { :root { --hero-ticket: 30rem; } }
+@media (max-width: 76rem) { :root { --fs-slogan: 24px; --slogan-line: 20px; } }
+@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; } }
+@media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; } }
 @media (prefers-reduced-motion: reduce) {
   :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
 }
@@ -204,5 +225,5 @@
   :root { --tab-h: var(--target-min); --fs-ui: 16px; --fs-h3: 20px; --fs-display: 40px; --fs-display-phone: 40px; --leading-display: 1; --fs-h2: 28px; --fs-h2-phone: 28px; --fs-title: 20px; --fs-head: 20px; --fs-body: 16px; --fs-lead: 16px; --section-gap: 64px; --section-gap-phone: 64px; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
-  :root { --gutter-edge: 24px; --fs-display: 56px; }
+  :root { --gutter-edge: 24px; --value-art-h: 72px; --value-art-top: 24px; --fs-display: 56px; }
 }

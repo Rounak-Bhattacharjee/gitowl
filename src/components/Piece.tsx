@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { pixelPaths } from './PixelIcon'
 import type { Rows } from '../pixelArt'
 
@@ -64,5 +65,28 @@ export function Piece({ rows, className, deep = 8 }: { rows: Rows; className: st
       ))}
       <Face rows={rows} />
     </svg>
+  )
+}
+
+// Six layers are enough: at this angle they stand less than a pixel apart.
+const LAYERS = [6, 5, 4, 3, 2, 1].map((layer) => layer / 6)
+
+/** One thick piece that really stands in space, so it can turn under the mouse. For the bigger places: small cards, level cards. */
+export function ThickPiece({ rows, className }: { rows: Rows; className: string }) {
+  const { edge } = drawing(rows)
+  const view = `0 0 ${rows[0].length + 2} ${rows.length + 2}`
+  return (
+    <span className={`thick ${className}`} aria-hidden="true">
+      <span className="thick-piece">
+        {LAYERS.map((depth) => (
+          <svg key={depth} viewBox={view} className="thick-side" style={{ '--z': depth } as CSSProperties} focusable="false">
+            <path d={edge} className="pa-side" />
+          </svg>
+        ))}
+        <svg viewBox={view} focusable="false">
+          <Face rows={rows} />
+        </svg>
+      </span>
+    </span>
   )
 }

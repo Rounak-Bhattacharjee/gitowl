@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Home } from './components/Home'
 import { fresh, passLevel, setGoals, startLevel, type Progress } from './progress'
+import { strings } from './strings'
 
 const render = (progress: Progress) =>
   renderToStaticMarkup(<Home progress={progress} theme="light" shell="gitbash" set="rookie" onSet={() => {}} onTheme={() => {}} onShell={() => {}} onOpen={() => {}} />)
@@ -20,7 +21,9 @@ describe('homepage hero', () => {
     progress = setGoals(startLevel(progress, 2, 5), 2, [1], 5)
     const html = render(progress)
     expect(html).toContain('Where you left off · Level 2')
-    expect(html).not.toContain('Sample incident')
+    // The sample is only there unseen, to hold the card's height.
+    expect(html).not.toContain('aria-label="Sample incident')
+    expect(html).toContain('<div class="live-ghost" aria-hidden="true">')
     expect(html).toContain('Continue level 2')
     expect(html).toContain('1 of 5 goals')
     // One goal at a time: the first one still open, not a list.
@@ -49,6 +52,30 @@ describe('homepage hero', () => {
     html = render(progress)
     expect(html).toContain('Sample incident')
     expect(html).toContain('Replay level 1')
+  })
+})
+
+describe('homepage first screen', () => {
+  it('reads as one sentence, with every slogan in the page for a screen reader', () => {
+    const html = render(fresh())
+    expect(html.match(/<h1[^>]*>(.*?)<\/h1>/)![1].replace(/<[^>]+>/g, '')).toBe(strings.home.headline)
+    for (const slogan of strings.home.slogans) expect(html).toContain(slogan)
+  })
+
+  it('sends a newcomer to How it works and everybody else to the levels', () => {
+    const second = (progress: Progress) => /<a class="sticker-btn is-big" href="(#\w+)">/.exec(render(progress))![1]
+    expect(second(fresh())).toBe('#how')
+    expect(second(startLevel(fresh(), 1, 1))).toBe('#path')
+    let rookieDone = fresh()
+    for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) rookieDone = passLevel(startLevel(rookieDone, id, 1), id, 0)
+    expect(second(rookieDone)).toBe('#path')
+  })
+
+  it('names the files the sample level really has, and says which one stays out', () => {
+    const html = render(fresh())
+    for (const file of ['index.html', 'style.css']) expect(html).toContain(`${file}<span class="sr-only">, in the commit`)
+    expect(html).toContain('menu.js<span class="sr-only">, left out')
+    expect(html).toMatch(/<span class="live-hash" aria-hidden="true">\w{7}<\/span>/)
   })
 })
 

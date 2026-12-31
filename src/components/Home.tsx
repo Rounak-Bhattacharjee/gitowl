@@ -2,15 +2,16 @@ import type { ShellId } from '../engine/types'
 import { levelCards, levelToPlay } from '../home'
 import { inSet, levelNumber, levels, type SetId, type Level } from '../levels'
 import { nextLevel, record, type Progress, type Theme } from '../progress'
+import { NAMED_ART, type ArtName } from '../pixelArt'
 import { strings } from '../strings'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
+import { Headline } from './Headline'
 import { HowItWorks } from './HowItWorks'
-import { Icon } from './Icon'
 import { IncidentCard } from './IncidentCard'
 import { LevelCard } from './LevelCard'
+import { ThickPiece } from './Piece'
 import { PinShelf } from './PinShelf'
-import { PixelIcon, type Picture } from './PixelIcon'
 import { ResumeCard } from './ResumeCard'
 import { SetPicker } from './SetPicker'
 import { Strip } from './Strip'
@@ -22,8 +23,11 @@ const EXAMPLE = levels[3]
 const BRANCH = 'first-change'
 const EXAMPLE_STEPS = [`git switch -c ${BRANCH}`, 'git add README.md', 'git commit -m "Update README"', `git push -u origin ${BRANCH}`]
 
-const VALUE_PICTURES: readonly Picture[] = ['terminal', 'eye', 'laptop']
-// Each value card jumps to the part of the page that shows it: the levels, How it works, the real-git ending.
+const VALUE_CARDS: readonly { art: ArtName; tone: string }[] = [
+  { art: 'terminal', tone: 'gold' },
+  { art: 'eye', tone: 'blue' },
+  { art: 'laptop', tone: 'green' },
+]
 
 function NextArrow() {
   return (
@@ -65,6 +69,8 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
   const cards = levelCards(progress, next, set)
   // A player who has started anything sees where they left off; a first visit sees the sample.
   const returning = !replay && playing.some((level) => record(progress, level.id).started)
+  // Whoever has cleared or begun a level knows the game: the second button leads to the levels, also between two sets.
+  const knows = returning || passedIn(levels) > 0
   const start = (
     <button type="button" className="sticker-btn is-primary is-big" onClick={() => onStart(playLevel)}>
       {startLabel}
@@ -84,28 +90,25 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
         <div className="home-wrap">
           <section className="hero" aria-labelledby="hero-heading">
             <div className="hero-copy">
-              <h1 id="hero-heading" className="display">
-                {text.headline}
-              </h1>
+              <Headline />
               <p className="home-lead hero-lead">{text.lead}</p>
               <div className="hero-actions">
                 {start}
-                <a className="text-link" href="#path">
-                  {returning ? text.pickLevel : text.seeLevels(shown.length)}
-                  <Icon name="down" />
+                <a className="sticker-btn is-big" href={knows ? '#path' : '#how'}>
+                  {knows ? text.pickLevel : text.navHow}
                 </a>
               </div>
             </div>
-            {returning ? <ResumeCard level={toPlay} progress={progress} done={passedIn(playing)} /> : <IncidentCard level={EXAMPLE} shell={shell} onShell={onShell} />}
+            {returning ? <ResumeCard level={toPlay} sample={EXAMPLE} progress={progress} done={passedIn(playing)} shell={shell} onShell={onShell} /> : <IncidentCard level={EXAMPLE} shell={shell} onShell={onShell} />}
           </section>
 
           <ul className="values" aria-label={text.values.label}>
             {text.values.items.map((item, index) => (
               <li key={item.title}>
-                {/* Plain cards: they explain, they don't navigate (owner 2026-12-05). Hover only lifts them. */}
-                <div className={`value tone-v${index + 1}`}>
-                  <span className="pic-box">
-                    <PixelIcon name={VALUE_PICTURES[index]} />
+                {/* Plain cards: they explain, they don't navigate (owner 2026-12-05), so they never lift. Only the picture turns a little. */}
+                <div className="value" data-tone={VALUE_CARDS[index].tone}>
+                  <span className="value-art">
+                    <ThickPiece rows={NAMED_ART[VALUE_CARDS[index].art]} className="value-piece" />
                   </span>
                   <span className="card-text">
                     <b>{item.title}</b>

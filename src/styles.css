@@ -526,7 +526,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
    Two cuts hide it from either side, so the drawing is never squeezed. Motion: clip-path on one small element. */
 @property --cut-start { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
 @property --cut-end { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
-.home-nav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--pen-drop); block-size: var(--pen-h); background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 10' preserveAspectRatio='none'%3E%3Cpath d='M.5 3.4C28 1.4 92 .6 139.5 2.1 100 2.6 40 3.5 1.5 5.5.2 5.2-.2 3.9.5 3.4Z'/%3E%3Cpath d='M34 7.3C56 5.9 88 5.8 112 7 88 7.3 58 7.9 35 9 33.7 8.7 33.3 7.7 34 7.3Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; clip-path: inset(0 var(--cut-end) 0 var(--cut-start)); transition: --cut-start var(--d-base) var(--ease-out), --cut-end 0s var(--d-base); }
+.home-nav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--pen-drop); block-size: var(--pen-h); background: currentColor; mask: var(--pen-line) 0 0 / 100% 100%; clip-path: inset(0 var(--cut-end) 0 var(--cut-start)); transition: --cut-start var(--d-base) var(--ease-out), --cut-end 0s var(--d-base); }
 .home-nav a:dir(rtl)::after { clip-path: inset(0 var(--cut-start) 0 var(--cut-end)); }
 .home-nav a:is(:focus-visible, [aria-current="page"])::after { --cut-start: 0%; --cut-end: 0%; transition: --cut-end var(--d-base) var(--ease-out); }
 @media (forced-colors: active) { .home-nav a::after, .home-subnav a::after { background: CanvasText; } }
@@ -570,23 +570,8 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .text-link { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--target-min); color: var(--text); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: var(--s-1); }
 
 /* type */
-.display { max-inline-size: 13ch; font: var(--fw-regular) var(--fs-display)/var(--leading-display) var(--font-pixel); letter-spacing: 0; }
 .home-h2 { font: var(--fw-regular) var(--fs-h2)/var(--leading-tight) var(--font-pixel); }
 .home-lead { max-inline-size: var(--hero-copy); font-size: var(--fs-lead); line-height: var(--leading); color: var(--text-soft); text-wrap: pretty; }
-
-/* hero: copy left, the sample ticket (or where you left off) right */
-/* Flex, not an auto-fit grid: when the ticket drops below the copy it lines up with it at the start, not stranded at the end. */
-.hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: var(--s-7) var(--s-8); padding-block-start: var(--s-8); }
-.hero-copy { flex: 1 1 var(--hero-copy); display: grid; gap: var(--s-6); min-inline-size: 0; padding-block-start: var(--s-4); }
-.hero-lead { max-inline-size: var(--lead-w); font-size: var(--fs-h3); color: var(--text); }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); }
-
-/* the tilted ticket */
-.ticket { flex: 0 1 var(--ticket-w); min-inline-size: 0; max-inline-size: var(--ticket-w); margin-block-start: var(--s-4); rotate: var(--tilt); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; }
-.ticket-band { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-2) var(--s-4); background: var(--ticket-band); color: var(--on-ticket-band); font: var(--type-label); }
-.ticket-body { display: grid; gap: var(--s-3); padding: var(--s-4); }
-.ticket-title { font: var(--type-title); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
-.ticket-report { font-size: var(--fs-ui); color: var(--text-soft); text-wrap: pretty; }
 
 /* the shell picker is the sample terminal's own tab bar */
 /* no box in a box: the terminal runs to the ticket's edges under one ink line; the ticket's corners clip it */
@@ -603,43 +588,20 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .term-stack > .mini-term { grid-area: 1 / 1; transition: opacity var(--d-base) var(--ease-out); }
 .term-stack > [data-hidden] { visibility: hidden; opacity: 0; transition: none; }
 
-/* where you left off: same ticket, berry band, no tilt */
-.resume { rotate: 0deg; }
-.resume .ticket-band { background: var(--act); color: var(--on-act); }
-.resume-goals { display: grid; gap: var(--s-2); }
-.resume-goals li { display: flex; align-items: center; gap: var(--s-3); min-block-size: var(--ctl-h); padding: var(--s-2) var(--s-3); border: var(--line) solid var(--border-strong); border-radius: var(--r-ctl); font-size: var(--fs-ui); font-weight: var(--fw-strong); }
-.resume-goals li.is-met { border-color: transparent; background: var(--ok-tint); color: var(--ok-text); }
-.resume-mark { display: grid; place-items: center; flex: none; inline-size: var(--mark); block-size: var(--mark); border: var(--line-2) solid var(--border-strong); border-radius: 50%; font: var(--type-label); }
-.resume-goals li.is-met .resume-mark { border-color: var(--ok-strong); background: var(--ok-strong); color: var(--on-ok); }
-.resume-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); font-size: var(--fs-small); color: var(--text-soft); }
-.resume-streak { display: inline-flex; align-items: center; gap: var(--s-1); }
-.resume-streak .icon { color: var(--fire); }
-
 /* a small read-only terminal: dark, plain, no effects */
 .mini-term { color-scheme: dark; margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-small); background: var(--term); color: var(--term-text); font: var(--fs-term)/var(--leading-term) var(--font-mono); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mini-line { display: block; min-block-size: calc(var(--fs-term) * var(--leading-term)); }
 
-/* coloured sticker cards: the value cards and the How it works tabs share these parts */
+/* coloured sticker cards: the How it works tabs */
 .tone-1 { --tone: var(--art-1); --art-ink: var(--art-1-ink); }
 .tone-2 { --tone: var(--art-2); --art-ink: var(--art-2-ink); }
 .tone-3 { --tone: var(--art-3); --art-ink: var(--art-3-ink); }
 .tone-4 { --tone: var(--art-4); --art-ink: var(--art-4-ink); }
-.tone-v1 { --tone: var(--value-1); --art-ink: var(--art-1-ink); }
-.tone-v2 { --tone: var(--value-2); --art-ink: var(--art-2-ink); }
-.tone-v3 { --tone: var(--value-3); --art-ink: var(--art-3-ink); }
 .pic-box { flex: none; display: grid; place-items: center; inline-size: var(--s-8); block-size: var(--s-8); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface); }
 .pic-box .pixel-icon { inline-size: var(--pixel-icon-m); block-size: var(--pixel-icon-m); }
 .card-text { display: grid; gap: var(--s-1); }
 .card-text b { font: var(--type-card); letter-spacing: var(--track-title); line-height: var(--leading-tight); }
 .card-text span { font-size: var(--fs-ui); color: var(--text-soft); }
-
-/* three value cards under the hero */
-/* each card is a link to the part of the page that shows it */
-/* a set of cards sits in one row or one column, never a lone card on a row of its own: fixed columns, not auto-fit */
-.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin-block-start: var(--s-9); }
-.values li { display: flex; }
-.value { flex: 1; display: flex; align-items: center; gap: var(--s-5); padding: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--tone); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
-.value .card-text span { color: var(--text); }
 
 /* stars */
 .stars { display: inline-flex; gap: var(--line-2); }
@@ -904,9 +866,8 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
   .term-tab:not(:has(input:checked)):hover { color: var(--term-text); }
-  .value:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   /* the art reacts: the picture hops on a card under the pointer */
-  .lv:not([aria-disabled]):hover .pixel-icon, .lb-lv:hover .pixel-icon, .how-card:hover .pixel-icon, .value:hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); }
+  .lv:not([aria-disabled]):hover .pixel-icon, .lb-lv:hover .pixel-icon, .how-card:hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); }
   .real-go:hover .real-go-arrow { translate: var(--s-1) 0; }
   .real-go:dir(rtl):hover .real-go-arrow { translate: calc(var(--s-1) * -1) 0; }
   .home-foot a:hover { color: var(--bar-text); text-decoration: underline; }
@@ -927,11 +888,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
    so the homepage centres each section and stacks its parts. Desktop and phone are untouched. */
 @media not all and (max-width: 40rem) {
   @media (max-width: 70rem) {
-    .hero { justify-content: center; }
-    .hero-copy { flex-basis: 100%; justify-items: center; text-align: center; }
-    .hero-actions { justify-content: center; }
 
-    .values .value { flex-direction: column; justify-content: center; gap: var(--s-4); text-align: center; }
 
     .home-section > .home-h2, .home-section > .home-lead { margin-inline: auto; text-align: center; }
     .path .path-head { justify-content: center; }
@@ -968,21 +925,13 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .home-logo { flex: 0 1 auto; min-inline-size: 0; }
   .home-logo img { inline-size: 100%; max-inline-size: var(--logo-w); }
 
-  .display { font-size: var(--fs-display-phone); }
   .home-h2 { font-size: var(--fs-h2-phone); }
   .home-lead { font-size: var(--fs-body); }
-  .hero { padding-block-start: var(--s-6); }
-  .hero-lead { font-size: var(--fs-lead); }
-  .hero-copy { gap: var(--s-5); }
-  .hero-actions .is-big { flex: 1 1 100%; }
-  .ticket { flex-basis: 100%; max-inline-size: none; }
   .term-tabs-hint { display: none; }
   .term-tab { flex: 1 1 auto; justify-content: center; padding-inline: var(--s-2); white-space: nowrap; }
 
-  .values { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-block-start: var(--s-7); }
-  .value { gap: var(--s-4); padding: var(--s-4); }
-  .value .pic-box, .how-acc .pic-box { inline-size: var(--s-7); block-size: var(--s-7); }
-  .value .pic-box .pixel-icon, .how-acc .pic-box .pixel-icon { inline-size: var(--s-5); block-size: var(--s-5); }
+  .how-acc .pic-box { inline-size: var(--s-7); block-size: var(--s-7); }
+  .how-acc .pic-box .pixel-icon { inline-size: var(--s-5); block-size: var(--s-5); }
 
   .home-section, main .home-end { margin-block-start: var(--section-gap-phone); }
   .strip { margin-block-start: var(--section-gap-phone); padding-inline-end: var(--s-4); }
@@ -1578,7 +1527,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .menu-sheet [data-tone] { --lit: var(--key); --lit-key: color-mix(in srgb, var(--key) var(--lit-shade), #000); }
 [data-theme="dark"] .menu-sheet [data-tone] { --lit: var(--fill); --lit-key: var(--key); }
 .menu-link { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-block-size: calc(var(--btn-h) + var(--s-2)); padding-inline: var(--s-4); border: var(--line-2) solid var(--key); border-radius: var(--r-ctl); background: var(--row); box-shadow: var(--sticker) var(--sticker) 0 var(--key); color: var(--text); font: var(--fw-regular) var(--fs-head)/var(--leading-tight) var(--font-pixel); text-decoration: none; transition: background-color var(--d-press) ease-out, color var(--d-press) ease-out; }
-.menu-link::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-end: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--key) var(--fade-part), var(--row)); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h4v4h-4zM16 0h4v4h-4zM32 0h4v4h-4zM40 0h4v4h-4zM48 0h4v4h-4zM56 0h4v4h-4zM64 0h4v4h-4zM72 0h4v4h-4zM80 0h4v4h-4zM88 0h4v4h-4zM52 4h4v4h-4zM68 4h4v4h-4zM76 4h4v4h-4zM84 4h4v4h-4zM92 4h4v4h-4zM24 8h4v4h-4zM40 8h4v4h-4zM48 8h4v4h-4zM56 8h4v4h-4zM64 8h4v4h-4zM72 8h4v4h-4zM80 8h4v4h-4zM88 8h4v4h-4zM60 12h4v4h-4zM76 12h4v4h-4zM84 12h4v4h-4zM92 12h4v4h-4z'/%3E%3C/svg%3E") 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
+.menu-link::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-end: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--key) var(--fade-part), var(--row)); mask: var(--dots-end) 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
 .menu-link:dir(rtl)::before { scale: -1 1; }
 .menu-link:is(:active, [aria-current]) { --fade-part: var(--fade-part-lit); --row: var(--lit); --key: var(--lit-key); border-color: var(--lit); color: var(--on-lit); }
 .menu-link, .menu-theme, .menu-sheet .card-close { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1653,8 +1602,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 }
 /* phone and tablet type (owner 2026-12-11): titles one size, reading text one size */
 @media (max-width: 64rem) {
-  .ticket-title { font-size: var(--fs-h3); }
-  .ticket-report, .card-text span { font-size: var(--fs-body); }
+  .card-text span { font-size: var(--fs-body); }
   .how-hint code { font-size: var(--fs-label); }
 
   /* close sits by the thumb on sheets you pick from; a yes or no sheet needs only its two buttons */
@@ -1714,9 +1662,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 /* phone and tablet: sections closer together, cards that read as rows */
 @media (max-width: 64rem) {
   .home-section, main .home-end, .strip { margin-block-start: var(--section-gap-phone); }
-  .hero { padding-block-start: var(--s-7); }
-  .values { margin-block-start: var(--s-7); gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
-  .values .value { flex-direction: row; justify-content: flex-start; text-align: start; gap: var(--s-4); padding: var(--s-4) var(--s-5); }
   .lv-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-block-start: var(--s-5); }
   .lv { position: relative; grid-template-columns: var(--s-9) minmax(0, 1fr); grid-template-rows: auto; text-align: start; }
   .lv-art { position: static; align-content: center; padding-block: var(--s-6) var(--s-3); border-block-end: 0; border-inline-end: var(--line-2) solid var(--sticker-line); }
@@ -1729,8 +1674,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   .lv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .values { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .values .value { flex-direction: column; text-align: center; justify-content: center; }
 }
 /* phone and tablet: one page title size and one rhythm everywhere, as on the homepage */
 @media (max-width: 64rem) {

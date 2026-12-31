@@ -12,6 +12,6 @@ export default defineConfig({
       output: { codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } },
     },
   },
-  // The dark-token test reads tokens.css as text, so tests must not blank it.
-  test: { css: { include: [/tokens\.css/, /boot\.css/] } },
+  // Tests read these stylesheets as text (colours, no inline pictures), so the test runner must not blank them.
+  test: { css: { include: [/tokens\.css/, /boot\.css/, /styles\.css/, /home\.css/] } },
 })

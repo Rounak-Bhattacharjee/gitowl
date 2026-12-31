@@ -410,10 +410,13 @@ export const strings = {
     // The set is named when Play leads on from a finished set to the other one.
     playLabel: (id: number, set?: 'rookie' | 'pro') => `Play ${set ? `${setNames[set]} ` : ''}level ${id}`,
     headline: 'Learn git by fixing it.',
+    // The same words on the hero's two fixed lines, and the slogans that stick beside them.
+    headlineLines: [['Learn', 'git'], ['by', 'fixing', 'it.']],
+    slogansLabel: 'What to expect',
+    slogans: ['No dry lectures', 'Real commands', '100% hands-on', 'Safe to break'],
     lead: 'Small incidents at a two-person studio. Type real commands, see what git did, then push to your own GitHub for real.',
     start: (id: number, fresh: boolean, set?: 'rookie' | 'pro') => `${fresh ? 'Start' : 'Continue'} ${set ? `${setNames[set]} ` : ''}level ${id}`,
     replay: 'Replay level 1',
-    seeLevels: (count: number) => `See all ${count} levels`,
     pickLevel: 'Pick another level',
     ticket: {
       label: (id: number) => `Sample incident, level ${id}`,
@@ -421,6 +424,9 @@ export const strings = {
       starsLabel: (stars: number) => `${stars} of 3 stars`,
       shellLabel: 'Your shell',
       shellHint: 'Levels use this shell',
+      // Read out after each file's name on the sample card.
+      fileIn: ', in the commit',
+      fileOut: ', left out',
       // One quirk per shell, shown as a comment under the sample run.
       tips: {
         gitbash: '# Git Bash comes with Git for Windows.',
