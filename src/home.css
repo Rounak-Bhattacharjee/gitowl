@@ -1,10 +1,10 @@
 /* The new homepage (owner, 2026-12-31). Loaded after styles.css. Only the homepage uses these rules; the header, the phone menu and the footer are shared and stay in styles.css. */
 
 /* one hue per box: --row its soft paper, --key its edge, --lit its full colour */
-.home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); --top: var(--gold-top); }
-.home [data-tone="blue"] { --row: var(--blue-soft); --mid: var(--blue-mid); --key: var(--blue-edge); --lit: var(--blue-fill); --top: var(--blue-top); }
-.home [data-tone="green"] { --row: var(--green-soft); --mid: var(--green-mid); --key: var(--green-edge); --lit: var(--green-fill); --top: var(--green-top); }
-.home [data-tone="pink"] { --row: var(--pink-soft); --mid: var(--pink-mid); --key: var(--pink-edge); --lit: var(--pink-fill); --top: var(--pink-top); }
+.home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); --top: var(--gold-top); --pick: var(--gold-pick); }
+.home [data-tone="blue"] { --row: var(--blue-soft); --mid: var(--blue-mid); --key: var(--blue-edge); --lit: var(--blue-fill); --top: var(--blue-top); --pick: var(--blue-pick); }
+.home [data-tone="green"] { --row: var(--green-soft); --mid: var(--green-mid); --key: var(--green-edge); --lit: var(--green-fill); --top: var(--green-top); --pick: var(--green-pick); }
+.home [data-tone="pink"] { --row: var(--pink-soft); --mid: var(--pink-mid); --key: var(--pink-edge); --lit: var(--pink-fill); --top: var(--pink-top); --pick: var(--pink-pick); }
 .home [data-tone="teal"] { --row: var(--teal-soft); --mid: var(--teal-mid); --key: var(--teal-edge); --lit: var(--teal-fill); --top: var(--teal-top); }
 .home [data-tone="violet"] { --row: var(--violet-soft); --mid: var(--violet-mid); --key: var(--violet-edge); --lit: var(--violet-fill); --top: var(--violet-top); }
 .home [data-tone="plain"] { --lit: var(--plain-fill); }
@@ -286,7 +286,6 @@
 
 /* ---- pin shelf: hexagons that stand in space. Won ones in the set's colour, the others the same in grey (owner, 2027-01-01). Class np: the Logbook still has the older .pin-shelf. */
 .np { position: relative; isolation: isolate; min-block-size: var(--shelf-tall); margin-block: var(--shelf-over) calc(var(--shelf-bits) * -1); padding-block: calc(var(--shelf-bits) + var(--shelf-quiet)); }
-.np + .home-section { margin-block-start: var(--shelf-next); }
 .np header { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
 .np header > * { margin: 0; }
 .np ul { display: grid; grid-template-columns: repeat(3, minmax(0, var(--shelf-col))); justify-content: center; gap: var(--s-5); margin: var(--shelf-list) 0 0; padding: 0; list-style: none; }
@@ -339,12 +338,44 @@ button.np-item { cursor: pointer; }
   .np-bits.is-narrow { display: block; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
-  .np .home-h2 { font-size: var(--fs-h2-tablet); }
+  :is(.np, .how) .home-h2 { font-size: var(--fs-h2-tablet); }
 }
 @media (max-width: 40rem) {
   .np ul { gap: var(--s-2); }
   .np-hint .wide { display: none; }
   .np-hint .phone { display: inline; }
+}
+
+/* ---- How it works. Its parts are shared with the Learn page and stay in styles.css; here they get the homepage's colours and pictures. */
+.how { margin-block-start: var(--how-room); }
+.how :is(.how-card, .how-side, .how-acc) { --tone: var(--mid); --sticker-line: var(--key); --sticker-shadow: var(--key); }
+.how .how-side { --tone: var(--row); }
+.how-stage[data-tone] { border-color: var(--key); box-shadow: var(--sticker) var(--sticker) 0 var(--key); }
+[data-theme="dark"] .how :is(.how-card, .how-side, .how-acc) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+[data-theme="dark"] .how-stage[data-tone] { border-color: var(--frame); box-shadow: var(--sticker) var(--sticker) 0 var(--under); }
+.how .how-card { gap: var(--how-gap); padding: var(--how-card-pad); }
+.how .how-card[aria-selected="true"] { background: var(--pick); }
+[data-theme="dark"] .how .how-card[aria-selected="true"]::after { background: var(--under); }
+.how .card-text > span { color: var(--text); }
+.how .card-text > * { text-wrap: balance; }
+.how :is(.how-side, .how-acc-body) p { text-wrap: pretty; }
+.how .pic-box { inline-size: var(--how-pic-box); block-size: var(--how-pic-box); border: 0; background: none; box-shadow: none; }
+.how-piece { inline-size: var(--how-pic); aspect-ratio: 1; }
+.how .how-pips i { border-color: var(--text); }
+.how .how-pips i.is-on { background: var(--text); }
+.how-desk .how-panel[data-tone] .how-side { gap: var(--how-gap); }
+/* changing cards: the right half stands still, only what is written in it fades in */
+.how-desk .how-stage[data-tone] > .how-panel, .how-desk .how-stage[data-tone] > .how-panel .how-split .how-demo { translate: none; transition: none; }
+.how-stage[data-tone] :is(.mini-line, .how-graph > *, .how-hint > *) { transition: opacity var(--d-base) var(--ease-out); }
+.how-stage[data-tone] > [data-hidden] :is(.mini-line, .how-graph > *, .how-hint > *) { opacity: 0; transition: none; }
+@media (max-width: 40rem) {
+  .how .how-acc summary { min-block-size: var(--how-row); }
+  .how .how-acc[open] summary { background: var(--lit); }
+  .how .how-acc .how-side { background: var(--row); }
+  [data-theme="dark"] .how .how-acc[open] summary { background: var(--top); }
+  .how .how-acc summary:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--mid)); }
+  .how .how-acc[open] summary:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--lit)); }
+  [data-theme="dark"] .how .how-acc[open] summary:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--top)); }
 }
 
 /* ---- movement */
@@ -381,7 +412,7 @@ button.np-item { cursor: pointer; }
   .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
   .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
-  :is(.value, .lc):hover .thick-piece { transform: var(--thick-turn); }
+  :is(.value, .lc, .how-card):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }

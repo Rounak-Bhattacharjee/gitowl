@@ -7,11 +7,12 @@ import { sampleSession, shortTitle, splitCommands } from '../home'
 import type { Level } from '../levels'
 import { l4 } from '../levels/l4'
 import { l6 } from '../levels/l6'
+import { NAMED_ART, type ArtName } from '../pixelArt'
 import { repoSummary, repoView } from '../stage'
 import { strings } from '../strings'
 import { Graph } from './Graph'
 import { Icon } from './Icon'
-import { PixelIcon, type Picture } from './PixelIcon'
+import { ThickPiece } from './Piece'
 import { Row } from './Terminal'
 
 /** A demo terminal dressed like the one in the levels: the same title bar (shell, folder), the run, then the real waiting prompt with a cursor. */
@@ -50,14 +51,14 @@ function Prose({ text }: { text: string }) {
   )
 }
 
-type Item = { id: keyof typeof strings.home.how.rows; picture: Picture; tone: number; level: Level; demo: ReactNode }
+type Item = { id: keyof typeof strings.home.how.rows; picture: ArtName; tone: string; level: Level; demo: ReactNode }
 
 function Card({ item }: { item: Item }) {
   const row = strings.home.how.rows[item.id]
   return (
     <>
       <span className="pic-box">
-        <PixelIcon name={item.picture} />
+        <ThickPiece rows={NAMED_ART[item.picture]} className="how-piece" />
       </span>
       <span className="card-text">
         <b>{row.title}</b>
@@ -83,7 +84,7 @@ function Demo({ item, index, total }: { item: Item; index: number; total: number
           </span>
         </p>
         <span className="pic-box" aria-hidden="true">
-          <PixelIcon name={item.picture} />
+          <ThickPiece rows={NAMED_ART[item.picture]} className="how-piece" />
         </span>
         <p className="how-caption">{text.rows[item.id].body}</p>
       </div>
@@ -105,13 +106,13 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
   }, [shell])
   const hint = hintsOf(l6.step(l6.start(shell)))[1]
   const items: Item[] = [
-    { id: 'mistype', picture: 'key', tone: 1, level: l4, demo: <MiniTerm session={typo} lines={typo.scrollback} /> },
-    { id: 'break', picture: 'undo', tone: 4, level: l6, demo: <MiniTerm session={broken} lines={broken.scrollback.slice(-1)} note={strings.levels.l6.step.lost} /> },
-    { id: 'see', picture: 'graph', tone: 2, level: l6, demo: <div className="how-graph">{graph && <Graph view={graph} label={repoSummary(graph)} />}</div> },
+    { id: 'mistype', picture: 'key', tone: 'gold', level: l4, demo: <MiniTerm session={typo} lines={typo.scrollback} /> },
+    { id: 'break', picture: 'undo', tone: 'pink', level: l6, demo: <MiniTerm session={broken} lines={broken.scrollback.slice(-1)} note={strings.levels.l6.step.lost} /> },
+    { id: 'see', picture: 'graph', tone: 'blue', level: l6, demo: <div className="how-graph">{graph && <Graph view={graph} label={repoSummary(graph)} />}</div> },
     {
       id: 'stuck',
       picture: 'bulb',
-      tone: 3,
+      tone: 'green',
       level: l6,
       demo: (
         <div className="how-hint">
@@ -164,14 +165,15 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
               aria-selected={picked === index}
               aria-controls={`how-panel-${item.id}`}
               tabIndex={picked === index ? 0 : -1}
-              className={`how-card tone-${item.tone}`}
+              className="how-card"
+              data-tone={item.tone}
               onClick={() => setPicked(index)}
             >
               <Card item={item} />
             </button>
           ))}
         </div>
-        <div className={`how-stage tone-${items[picked].tone}`}>
+        <div className="how-stage" data-tone={items[picked].tone}>
           {items.map((item, index) => (
             <div
               key={item.id}
@@ -180,7 +182,8 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
               aria-labelledby={`how-tab-${item.id}`}
               tabIndex={picked === index ? 0 : -1}
               data-hidden={picked !== index || undefined}
-              className={`how-panel tone-${item.tone}`}
+              className="how-panel"
+              data-tone={item.tone}
             >
               <Demo item={item} index={index} total={items.length} />
             </div>
@@ -189,7 +192,7 @@ export function HowItWorks({ shell }: { shell: ShellId }) {
       </div>
       <div className="how-phone">
         {items.map((item, index) => (
-          <details key={item.id} className={`how-acc tone-${item.tone}`} open={index === 0}>
+          <details key={item.id} className="how-acc" data-tone={item.tone} open={index === 0}>
             <summary>
               <Card item={item} />
               <Icon name="down" />
