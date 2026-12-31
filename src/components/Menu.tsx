@@ -25,17 +25,18 @@ export function Menu({ progress, theme, onTheme, logbookHref, page, home = false
     setOpen(false)
     requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
   }
+  // Each page keeps its colour wherever it stands in the list.
   const links = [
     ...(home
       ? [
-          { href: '#path', label: strings.home.navLevels },
-          { href: '#how', label: strings.home.navHow },
+          { href: '#path', label: strings.home.navLevels, tone: 'gold' },
+          { href: '#how', label: strings.home.navHow, tone: 'blue' },
         ]
-      : [{ href: '#/', label: strings.home.navHome }]),
-    { href: '#/learn', label: strings.learn.title, here: page === 'learn' },
-    { href: logbookHref, label: strings.logbook.title, here: page === 'logbook' },
-    { href: '#/learn/faq', label: strings.learn.faq.heading },
-    { href: '#/privacy', label: strings.privacy.title, here: page === 'privacy' },
+      : [{ href: '#/', label: strings.home.navHome, tone: 'gold' }]),
+    { href: '#/learn', label: strings.learn.title, tone: 'pink', here: page === 'learn' },
+    { href: logbookHref, label: strings.logbook.title, tone: 'green', here: page === 'logbook' },
+    { href: '#/learn/faq', label: strings.learn.faq.heading, tone: 'teal' },
+    { href: '#/privacy', label: strings.privacy.title, tone: 'violet', here: page === 'privacy' },
   ]
   // Replacing the sheet's history entry keeps Back going to the page you came from.
   const go = (event: MouseEvent, href: string) => {
@@ -57,7 +58,7 @@ export function Menu({ progress, theme, onTheme, logbookHref, page, home = false
           <nav aria-label={strings.home.nav} tabIndex={-1} data-autofocus="">
             <ul>
               {links.map((link) => (
-                <li key={link.label}>
+                <li key={link.label} data-tone={link.tone}>
                   <a className="menu-link" href={link.href} aria-current={link.here ? 'page' : undefined} onClick={(event) => go(event, link.href)}>
                     {link.label}
                   </a>

@@ -45,6 +45,18 @@ describe('dark theme tokens', () => {
   })
 })
 
+describe('the six hues', () => {
+  const hex = (from: Record<string, string>, name: string, soft: string) => from[name] ?? from[soft]
+  const ART = { gold: 1, blue: 2, green: 3, pink: 4, teal: 5, violet: 8 }
+  it.each(Object.entries(ART).flatMap(([hue, art]) => [['light', light, hue, art], ['dark', dark, hue, art]] as const))('%s: text and edges stay readable', (theme, from, hue, art) => {
+    const soft = hex(from, `--${hue}-soft`, `--art-${art}`)
+    expect(ratio(from['--text'], soft)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(from[`--${hue}-edge`], from['--surface'])).toBeGreaterThanOrEqual(3)
+    // the filled row: deep in light, bright in dark
+    expect(ratio(from['--on-lit'], from[`--${hue}-${theme === 'light' ? 'edge' : 'fill'}`])).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('resolveTheme', () => {
   it('uses the saved pick first, then the system preference', () => {
     expect(resolveTheme('light', true)).toBe('light')

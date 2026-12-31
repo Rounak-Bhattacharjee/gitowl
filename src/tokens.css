@@ -143,6 +143,20 @@
   --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --pin-view: 600px; --pin-depth: 2px; --rays: 320px;
   /* the loading sticker: its pictures are 6 and 5 screen pixels per cell */
   --boot-tile: 136px; --boot-pic: 72px; --boot-mark: 104px; --boot-tile-phone: 112px; --boot-pic-phone: 60px; --boot-mark-phone: 84px;
+  /* the new look (owner, 2026-12-31): six hues, each soft, edge and filled. Soft tints are the level-art ones above. */
+  --gold-soft: var(--art-1); --gold-edge: #7A5C10; --gold-fill: #F0CE74;
+  --blue-soft: var(--art-2); --blue-edge: #34509E; --blue-fill: #A9BEF4;
+  --green-soft: var(--art-3); --green-edge: #22694A; --green-fill: #97D3B1;
+  --pink-soft: var(--art-4); --pink-edge: #93345F; --pink-fill: #EFB0CD;
+  --teal-soft: var(--art-5); --teal-edge: #1C6275; --teal-fill: #92CDDC;
+  --violet-soft: var(--art-8); --violet-edge: #5A45A0; --violet-fill: #C2B2F1;
+  /* one step stronger than soft (small cards, scores), and the tops of the level cards; dark keeps both deep */
+  --gold-mid: #FBE8B4; --blue-mid: #D3DEFA; --green-mid: #CBE9D8; --pink-mid: #F8D5E5; --teal-mid: #CBE6EE; --violet-mid: #DFD6F8;
+  --gold-top: var(--gold-fill); --blue-top: var(--blue-fill); --green-top: var(--green-fill); --pink-top: var(--pink-fill); --teal-top: var(--teal-fill); --violet-top: var(--violet-fill);
+  --art-line: #201B15; --art-paper: #FFFEFD; --art-white: #FFFFFF; --art-orange: #FF6B3D; --art-orange-dark: #D94A20;   /* the new pictures, both themes */
+  --neutral-edge: #6B6255; --neutral-fill: var(--neutral-edge); --on-lit: #FFFFFF;
+  --fade-part: 26%; --fade-part-lit: 40%; --lit-shade: 62%;   /* how strong the scattered pixels are, and how dark the edge of a pressed row */
+  --fade-w: 96px; --fade-h: 16px; --pen-h: 10px; --pen-drop: 2px; --menu-wide: 640px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -175,6 +189,11 @@
   --art-dark-ink: #0B0A0E; --px-line-mix: 62%;  /* pixel outlines stay darker than the fill but take 62% of its colour, so thin icons stay visible on dark tiles */
   --file-css: #7BA0F5; --file-html: #F08BC2; --file-md: #E0B13A;  /* file-type colours lifted for the dark surface */
   --value-1: #4D3D10; --value-2: #232F57; --value-3: #1A3D2B;
+  --gold-edge: #8F7432; --gold-fill: #E3BF5C; --blue-edge: #6479BE; --blue-fill: #9DB2F5; --green-edge: #4B8A65; --green-fill: #86CFA4;
+  --pink-edge: #A85C82; --pink-fill: #EC9CC1; --teal-edge: #4A8796; --teal-fill: #86C8D8; --violet-edge: #7F6BB5; --violet-fill: #BCABF0;
+  --gold-mid: var(--gold-soft); --blue-mid: var(--blue-soft); --green-mid: var(--green-soft); --pink-mid: var(--pink-soft); --teal-mid: var(--teal-soft); --violet-mid: var(--violet-soft);
+  --gold-top: #3B3012; --blue-top: #232C52; --green-top: #173724; --pink-top: #482035; --teal-top: #173843; --violet-top: #31254E;
+  --neutral-edge: #7F7567; --neutral-fill: #C2BDB5; --on-lit: #15130F; --fade-part: 32%;
   color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) {

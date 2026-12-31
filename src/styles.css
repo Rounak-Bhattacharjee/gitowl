@@ -516,11 +516,19 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .home-subnav { display: none; }
 /* The page you are on: bold and underlined, not a filled pill. */
 .home-nav a[aria-current="page"], .home-subnav a[aria-current="page"] { font-weight: var(--fw-bold); }
-/* nav links draw their underline in from the start and let it out at the end; the current page keeps it */
-.home-nav a, .home-subnav a { position: relative; --line-start: left; --line-end: right; }
-.home-nav a:dir(rtl), .home-subnav a:dir(rtl) { --line-start: right; --line-end: left; }
-.home-nav a::after, .home-subnav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--s-2); block-size: var(--line-2); background: currentColor; scale: 0 1; transform-origin: var(--line-end); transition: scale var(--d-base) var(--ease-out); }
-.home-nav a:focus-visible::after, .home-subnav a:focus-visible::after, .home-nav a[aria-current="page"]::after, .home-subnav a[aria-current="page"]::after { scale: 1 1; transform-origin: var(--line-start); }
+/* The row under the bar draws a straight underline in from the start and lets it out at the end; the current page keeps it. */
+.home-nav a, .home-subnav a { position: relative; }
+.home-subnav a { --line-start: left; --line-end: right; }
+.home-subnav a:dir(rtl) { --line-start: right; --line-end: left; }
+.home-subnav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--s-2); block-size: var(--line-2); background: currentColor; scale: 0 1; transform-origin: var(--line-end); transition: scale var(--d-base) var(--ease-out); }
+.home-subnav a:focus-visible::after, .home-subnav a[aria-current="page"]::after { scale: 1 1; transform-origin: var(--line-start); }
+/* The bar's links get a pen line of two strokes, drawn in and wiped away in the same direction (owner 2026-12-30).
+   Two cuts hide it from either side, so the drawing is never squeezed. Motion: clip-path on one small element. */
+@property --cut-start { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --cut-end { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.home-nav a::after { content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: var(--pen-drop); block-size: var(--pen-h); background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 10' preserveAspectRatio='none'%3E%3Cpath d='M.5 3.4C28 1.4 92 .6 139.5 2.1 100 2.6 40 3.5 1.5 5.5.2 5.2-.2 3.9.5 3.4Z'/%3E%3Cpath d='M34 7.3C56 5.9 88 5.8 112 7 88 7.3 58 7.9 35 9 33.7 8.7 33.3 7.7 34 7.3Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; clip-path: inset(0 var(--cut-end) 0 var(--cut-start)); transition: --cut-start var(--d-base) var(--ease-out), --cut-end 0s var(--d-base); }
+.home-nav a:dir(rtl)::after { clip-path: inset(0 var(--cut-start) 0 var(--cut-end)); }
+.home-nav a:is(:focus-visible, [aria-current="page"])::after { --cut-start: 0%; --cut-end: 0%; transition: --cut-end var(--d-base) var(--ease-out); }
 @media (forced-colors: active) { .home-nav a::after, .home-subnav a::after { background: CanvasText; } }
 /* wide screens: the header slides away on the way down and returns on the way up; narrower ones wait for the phone pass */
 @media not all and (max-width: 64rem) {
@@ -891,7 +899,8 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 /* hover only where a mouse can hover; locked cards never lift */
 @media (hover: hover) and (pointer: fine) {
   .bar-icon:hover { background: var(--bar-hover); }
-  .home-nav a:hover::after, .home-subnav a:hover::after { scale: 1 1; transform-origin: var(--line-start); }
+  .home-subnav a:hover::after { scale: 1 1; transform-origin: var(--line-start); }
+  .home-nav a:hover::after { --cut-start: 0%; --cut-end: 0%; transition: --cut-end var(--d-base) var(--ease-out); }
   .sticker-btn:hover, .lv:not([aria-disabled]):hover, .lb-lv:not(.is-open):hover, .faq-item:not(.is-open):hover, .how-card[aria-selected="false"]:hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--sticker-shadow); }
   .sticker-btn:active, .lv:not([aria-disabled]):active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
   .term-tab:not(:has(input:checked)):hover { color: var(--term-text); }
@@ -1554,27 +1563,47 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .frame-plain { display: contents; }
 
 /* the menu sheet */
-/* no header: the pages are raised rows, each with the tint of its own level art */
+/* No header: the pages are raised rows, each page in its own colour with a scatter of pixels at its end (owner 2026-12-30). */
 .menu-sheet .card-body, .card.menu-sheet .card-body { gap: var(--s-5); padding-block: var(--s-4) max(var(--s-5), env(safe-area-inset-bottom)); }
 .menu-sheet nav:focus { outline: none; }
 .menu-sheet ul { display: grid; gap: var(--s-3); padding: 0 var(--sticker) var(--sticker) 0; }
-.menu-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-block-size: calc(var(--btn-h) + var(--s-2)); padding-inline: var(--s-4); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); color: var(--text); font: var(--fw-regular) var(--fs-head)/var(--leading-tight) var(--font-pixel); text-decoration: none; }
-.menu-sheet li:nth-child(1) .menu-link { background: var(--art-1); }
-.menu-sheet li:nth-child(2) .menu-link { background: var(--art-2); }
-.menu-sheet li:nth-child(3) .menu-link { background: var(--art-4); }
-.menu-sheet li:nth-child(4) .menu-link { background: var(--art-3); }
-.menu-sheet li:nth-child(5) .menu-link { background: var(--art-5); }
-.menu-sheet li:nth-child(6) .menu-link { background: var(--art-8); }
-/* the page you are on: a filled square, so colour is not the only sign */
-.menu-link[aria-current]::after { content: ""; inline-size: var(--s-3); block-size: var(--s-3); background: var(--act); }
-.menu-link:active, .menu-theme:active, .menu-sheet .card-close:active { translate: var(--sticker) var(--sticker); box-shadow: none; }
+.menu-sheet { --key: var(--neutral-edge); --lit: var(--neutral-fill); }
+.menu-sheet [data-tone="gold"] { --row: var(--gold-soft); --key: var(--gold-edge); --fill: var(--gold-fill); }
+.menu-sheet [data-tone="blue"] { --row: var(--blue-soft); --key: var(--blue-edge); --fill: var(--blue-fill); }
+.menu-sheet [data-tone="pink"] { --row: var(--pink-soft); --key: var(--pink-edge); --fill: var(--pink-fill); }
+.menu-sheet [data-tone="green"] { --row: var(--green-soft); --key: var(--green-edge); --fill: var(--green-fill); }
+.menu-sheet [data-tone="teal"] { --row: var(--teal-soft); --key: var(--teal-edge); --fill: var(--teal-fill); }
+.menu-sheet [data-tone="violet"] { --row: var(--violet-soft); --key: var(--violet-edge); --fill: var(--violet-fill); }
+/* A pressed row and the page you are on are filled: deep in light, bright in dark, so lightness tells them apart too. */
+.menu-sheet [data-tone] { --lit: var(--key); --lit-key: color-mix(in srgb, var(--key) var(--lit-shade), #000); }
+[data-theme="dark"] .menu-sheet [data-tone] { --lit: var(--fill); --lit-key: var(--key); }
+.menu-link { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-block-size: calc(var(--btn-h) + var(--s-2)); padding-inline: var(--s-4); border: var(--line-2) solid var(--key); border-radius: var(--r-ctl); background: var(--row); box-shadow: var(--sticker) var(--sticker) 0 var(--key); color: var(--text); font: var(--fw-regular) var(--fs-head)/var(--leading-tight) var(--font-pixel); text-decoration: none; transition: background-color var(--d-press) ease-out, color var(--d-press) ease-out; }
+.menu-link::before { content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-end: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--key) var(--fade-part), var(--row)); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h4v4h-4zM16 0h4v4h-4zM32 0h4v4h-4zM40 0h4v4h-4zM48 0h4v4h-4zM56 0h4v4h-4zM64 0h4v4h-4zM72 0h4v4h-4zM80 0h4v4h-4zM88 0h4v4h-4zM52 4h4v4h-4zM68 4h4v4h-4zM76 4h4v4h-4zM84 4h4v4h-4zM92 4h4v4h-4zM24 8h4v4h-4zM40 8h4v4h-4zM48 8h4v4h-4zM56 8h4v4h-4zM64 8h4v4h-4zM72 8h4v4h-4zM80 8h4v4h-4zM88 8h4v4h-4zM60 12h4v4h-4zM76 12h4v4h-4zM84 12h4v4h-4zM92 12h4v4h-4z'/%3E%3C/svg%3E") 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
+.menu-link:dir(rtl)::before { scale: -1 1; }
+.menu-link:is(:active, [aria-current]) { --fade-part: var(--fade-part-lit); --row: var(--lit); --key: var(--lit-key); border-color: var(--lit); color: var(--on-lit); }
+.menu-link, .menu-theme, .menu-sheet .card-close { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.menu-sheet .menu-theme:active, .menu-sheet .card-close:active { translate: none; background: var(--lit); box-shadow: var(--sticker) var(--sticker) 0 var(--key); color: var(--on-lit); }
+@media (forced-colors: active) { .menu-link::before { content: none; } .menu-link[aria-current] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; } }
 /* the bottom line keeps room at its end for the close button, which sits in the same row */
 .menu-total { gap: var(--s-3); min-block-size: var(--target-min); padding: 0; padding-inline-end: calc(var(--target-min) + var(--s-3) + var(--sticker)); border: 0; }
-.menu-theme, .menu-sheet .card-close { inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
+.menu-theme, .menu-sheet .card-close { inline-size: var(--target-min); block-size: var(--target-min); border: var(--line-2) solid var(--key); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--key); }
 .menu-theme { margin-inline-start: auto; }
 .menu-theme .icon { inline-size: var(--icon); block-size: var(--icon); }
 .menu-sheet .card-close { inset-block: auto max(var(--s-5), env(safe-area-inset-bottom)); inset-inline-end: calc(var(--s-4) + var(--sticker)); }
-.menu-sheet :focus-visible { outline-color: var(--focus-ring); }
+.menu-sheet :is(a, button):focus-visible { outline: var(--focus-width) solid var(--text); outline-offset: var(--focus-width); }
+/* a phone on its side: two columns, so every page fits without scrolling */
+@media (orientation: landscape) and (max-height: 30rem) { .card.level-list.menu-sheet { inline-size: min(100%, var(--menu-wide)); max-inline-size: none; } .menu-sheet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); } }
+
+/* the new pictures: --px is the card's colour, the rest follows from it */
+.pa-edge { fill: var(--art-paper); }
+.pa-ink { fill: var(--art-line); }
+.pa-w { fill: var(--art-white); }
+.pa-s { fill: color-mix(in oklab, var(--px) 35%, var(--art-white)); }
+.pa-o { fill: color-mix(in oklab, var(--px) 55%, var(--art-white)); }
+.pa-d { fill: color-mix(in oklab, var(--px) 88%, var(--art-line)); }
+.pa-f { fill: var(--art-orange); }
+.pa-e { fill: var(--art-orange-dark); }
+.pa-side { fill: color-mix(in oklab, var(--px) 45%, var(--art-line)); }
 
 @media (max-width: 64rem) {
   /* one header on every page: logo, XP, streak, menu */
