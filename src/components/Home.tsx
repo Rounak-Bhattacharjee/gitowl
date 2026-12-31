@@ -12,7 +12,7 @@ import { HowItWorks } from './HowItWorks'
 import { IncidentCard } from './IncidentCard'
 import { LevelCard } from './LevelCard'
 import { ThickPiece } from './Piece'
-import { PinShelf } from './PinShelf'
+import { Pins } from './Pins'
 import { ResumeCard } from './ResumeCard'
 import { SetPicker } from './SetPicker'
 
@@ -159,7 +159,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
             </ol>
           </section>
 
-          <PinShelf progress={progress} />
+          <Pins progress={progress} />
 
           <HowItWorks shell={shell} />
         </div>

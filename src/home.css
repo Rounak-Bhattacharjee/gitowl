@@ -284,7 +284,84 @@
   .lc-stars { gap: var(--line); }
 }
 
+/* ---- pin shelf: hexagons that stand in space. Won ones in the set's colour, the others the same in grey (owner, 2027-01-01). Class np: the Logbook still has the older .pin-shelf. */
+.np { position: relative; isolation: isolate; min-block-size: var(--shelf-tall); margin-block: var(--shelf-over) calc(var(--shelf-bits) * -1); padding-block: calc(var(--shelf-bits) + var(--shelf-quiet)); }
+.np + .home-section { margin-block-start: var(--shelf-next); }
+.np header { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
+.np header > * { margin: 0; }
+.np ul { display: grid; grid-template-columns: repeat(3, minmax(0, var(--shelf-col))); justify-content: center; gap: var(--s-5); margin: var(--shelf-list) 0 0; padding: 0; list-style: none; }
+.np li { display: grid; min-inline-size: 0; }
+.np-item { display: grid; justify-items: center; align-content: start; gap: var(--shelf-words); inline-size: 100%; padding: 0; border: 0; border-radius: var(--r-panel); background: none; color: var(--text); font: inherit; text-align: center; }
+button.np-item { cursor: pointer; }
+.np-item:focus-visible { outline-offset: var(--shelf-focus); }
+.np-words { display: grid; gap: var(--s-1); }
+.np-words b { font: var(--type-card); letter-spacing: var(--track-title); }
+.np-state { color: var(--text-soft); font: var(--type-caption); }
+.np-hint { margin: var(--shelf-hint) 0 0; font: var(--type-ui); text-align: center; }
+.np-hint[data-unseen] { visibility: hidden; }
+.np-hint .phone { display: none; }
+
+.np-stand { position: relative; display: grid; justify-items: center; gap: var(--shelf-stand); }
+.np-drop { display: block; inline-size: var(--shelf-pin); aspect-ratio: 42 / 48; perspective: var(--shelf-view); }
+.np-turn { position: relative; display: block; block-size: 100%; transform-style: preserve-3d; transform: var(--shelf-rest); }
+.np-turn svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.np-side { transform: translateZ(calc(var(--z) * var(--shelf-thick) * -1)); fill: color-mix(in oklab, var(--lit) 45%, var(--art-line)); }
+/* the front needs a depth of its own, or Firefox paints it behind the layers; the back shows the same picture */
+.np-face { transform: translateZ(var(--shelf-face)); }
+.np-back { transform: translateZ(calc((var(--shelf-thick) + var(--shelf-face)) * -1)) rotateY(180deg); }
+/* seen exactly from the side the thin layers vanish: a strip as wide as the pin is thick stands in */
+.np-edge { position: absolute; inset: 2% auto 2% calc(50% - var(--shelf-thick) / 2); inline-size: var(--shelf-thick); background: color-mix(in oklab, var(--lit) 45%, var(--art-line)); transform: translateZ(calc(var(--shelf-thick) / -2)) rotateY(90deg); }
+.np .pa-s { fill: color-mix(in oklab, var(--lit) 32%, var(--art-white)); }
+.np .pa-o { fill: var(--lit); }
+.np .pa-d { fill: color-mix(in oklab, var(--lit) 80%, var(--art-line)); }
+.np .is-open .np-side { fill: var(--grey-side); }
+.np .is-open .pa-ink { fill: var(--grey-ink); }
+.np .is-open .pa-w { fill: var(--grey-w); }
+.np .is-open .pa-s { fill: var(--grey-s); }
+.np .is-open :is(.pa-o, .pa-e) { fill: var(--grey-o); }
+.np .is-open :is(.pa-d, .pa-f) { fill: var(--grey-d); }
+.np-shade { inline-size: calc(var(--shelf-pin) * var(--shelf-shade)); block-size: var(--shelf-shade-h); border-radius: 50%; background: color-mix(in srgb, var(--text) 13%, transparent); }
+.np-spark { position: absolute; inline-size: var(--s-3); aspect-ratio: 1; background: color-mix(in oklab, var(--lit) 78%, var(--gold-edge)); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; pointer-events: none; }
+[data-theme="dark"] .np-spark { background: var(--lit); }
+.np-spark:nth-of-type(1) { inset: var(--s-1) auto auto calc(var(--bit-big) * -1); }
+.np-spark:nth-of-type(2) { inset: calc(var(--s-2) * -1) calc(var(--shelf-focus) * -1) auto auto; inline-size: var(--s-4); }
+.np-spark:nth-of-type(3) { inset: 58% calc(var(--s-4) * -1) auto auto; }
+.np-spark:nth-of-type(4) { inset: 66% auto auto calc(var(--s-2) * -1); inline-size: var(--bit); }
+
+.np-bits { position: absolute; inset: var(--shelf-quiet) 0; z-index: -1; pointer-events: none; }
+.np-bits i { position: absolute; inline-size: var(--bit); aspect-ratio: 1; margin-inline-start: calc(var(--bit) / -2); background: var(--tag-gold); }
+.np-bits i:nth-child(3n + 2) { inline-size: var(--bit-big); background: var(--tag-blue); }
+.np-bits i:nth-child(3n) { background: var(--tag-pink); }
+.np-bits.is-narrow { display: none; }
+@media (max-width: 64rem) {
+  .np ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .np-bits.is-wide { display: none; }
+  .np-bits.is-narrow { display: block; }
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .np .home-h2 { font-size: var(--fs-h2-tablet); }
+}
+@media (max-width: 40rem) {
+  .np ul { gap: var(--s-2); }
+  .np-hint .wide { display: none; }
+  .np-hint .phone { display: inline; }
+}
+
 /* ---- movement */
+@media (prefers-reduced-motion: no-preference) {
+  .np .is-earned :is(.np-drop, .np-shade) { transition: translate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
+  .np .is-earned button:active .np-drop { scale: .97; }
+  .np.is-waiting :is(.np-drop, .np-shade, .np-bits) { opacity: 0; }
+  .np.is-in .np-bits i { animation: np-fall var(--d-shelf-turn) var(--ease-out) calc(var(--n) * var(--bit-step)) backwards; }
+  .np.is-in .np-drop { animation: np-drop var(--d-shelf-drop) var(--ease-out) calc(var(--i) * var(--d-press)) backwards; }
+  .np li.go .np-turn { animation: np-turn var(--d-shelf-turn) var(--ease-move); }
+  .np li.go .np-spark { animation: pin-twinkle var(--d-slow) var(--ease-out) var(--d-quick); }
+  .np li.go .np-spark:nth-of-type(even) { animation-delay: calc(var(--d-quick) * 2); }
+}
+@keyframes np-fall { from { opacity: 0; transform: translateY(var(--bit-fall)) rotate(-180deg); } }
+@keyframes np-drop { from { opacity: 0; transform: translateY(var(--shelf-drop)); } }
+/* the start is written out: without it Safari sees the same start and end, and does not turn */
+@keyframes np-turn { from { transform: var(--shelf-rest); } to { transform: var(--shelf-round); } }
 @media (prefers-reduced-motion: no-preference) {
   [data-phase="committed"] .is-out { animation: not-that-one var(--d-move) var(--ease-out) var(--d-move); }
 }
@@ -301,6 +378,8 @@
   .ticket:hover { transform: translate(calc(var(--lean-x) * var(--lean) - var(--lean-lift)), calc(var(--lean-y) * var(--lean) - var(--lean-lift))) rotate(calc(var(--lean-x) * var(--lean-turn))); box-shadow: calc(var(--sticker) + var(--lean-lift)) calc(var(--sticker) + var(--lean-lift)) 0 var(--box-under); }
   .ticket[data-phase="committed"]:hover .is-out { animation-name: not-that-again; animation-delay: var(--d-press); }
   .thick-piece { transition: transform var(--d-base) var(--ease-out); }
+  .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
+  .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
   :is(.value, .lc):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
@@ -315,5 +394,6 @@
   .display .line { forced-color-adjust: none; color: CanvasText; }
   .slogan span, .lc-tag span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
   .live-hash, .live-count { border: var(--line) solid CanvasText; }
+  .np-face { forced-color-adjust: none; }
   .value::before, .band-lines::before, .band-lines::after { content: none; }
 }

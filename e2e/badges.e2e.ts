@@ -132,7 +132,7 @@ test('the shelf stays away until a first level is passed', async ({ page }) => {
   await start(page, done(1))
   await expect(shelf).toBeVisible()
   await expect(page.getByText('7 levels left until Rookie is yours.')).toBeVisible()
-  await expect(page.getByText('a pin to share it.')).toHaveCount(0)
+  await expect(page.getByText('a pin to share it.').filter({ visible: true })).toHaveCount(0)
   await expect(page.locator('.pin-confetti')).toHaveCount(0)
   await page.goto('/#/')
   await expect(shelf).toBeVisible()

@@ -186,6 +186,12 @@
   --lc-num-pad: 20px; --fs-lc-num: 28px; --lc-num-line: 20px; --lc-chapter-pad: 32px 20px 0; --lc-text-pad: 2px 20px 18px; --lc-foot: 24px; --lc-foot-room: 14px;
   --lc-edge: 18px; --lc-edge-step: 30px; --lc-seam: .5px; --fs-lc-tags: 14px; --lc-star: 22px; --star-face: #F0C04A; --star-edge: var(--gold-edge); --star-off: #8C857B;
   --lc-tag-up: -17px; --lc-tag-out: -12px; --lc-tag-pad: 4px 8px; --lc-tag-line: 18px; --lc-tag-drop: 3px; --lc-focus: 7px;
+  /* pin shelf: --shelf-up and --shelf-down are the room inside the section, the confetti keeps out of --shelf-quiet; below, the shelf takes back what the next section adds */
+  --shelf-pin: 96px; --shelf-next: 144px; --shelf-over: 80px; --shelf-bits: 64px; --shelf-quiet: 96px; --shelf-tall: 0px; --shelf-list: 48px; --shelf-hint: 32px; --shelf-col: 14rem;
+  --shelf-words: 14px; --shelf-stand: 12px; --shelf-shade: .62; --shelf-shade-h: 6px; --shelf-focus: 6px; --bit: 8px; --bit-big: 10px; --bit-fall: -120px; --bit-step: 45ms;
+  --shelf-thick: 14px; --shelf-view: 600px; --shelf-face: .5px; --shelf-rest: rotateZ(-4deg) rotateX(10deg) rotateY(-20deg); --shelf-round: rotateZ(-4deg) rotateX(10deg) rotateY(340deg);
+  --shelf-drop: -24px; --d-shelf-drop: 360ms; --d-shelf-turn: 900ms;
+  --grey-ink: #B9B2A8; --grey-w: #FBF6F0; --grey-s: #F4EFE9; --grey-o: #E4DFD8; --grey-d: #D3CCC2; --grey-side: #918A80;
   --edge-down: url("./masks/edge-down.svg?no-inline");
   --edge-side: url("./masks/edge-side.svg?no-inline");
   color-scheme: light;
@@ -221,6 +227,7 @@
   --file-css: #7BA0F5; --file-html: #F08BC2; --file-md: #E0B13A;  /* file-type colours lifted for the dark surface */
   --gold-edge: #8F7432; --gold-fill: #E3BF5C; --blue-edge: #6479BE; --blue-fill: #9DB2F5; --green-edge: #4B8A65; --green-fill: #86CFA4;
   --pink-edge: #A85C82; --pink-fill: #EC9CC1; --teal-edge: #4A8796; --teal-fill: #86C8D8; --violet-edge: #7F6BB5; --violet-fill: #BCABF0;
+  --grey-ink: #5B5349; --grey-w: #2A2622; --grey-s: #1D1A17; --grey-o: #2F2A25; --grey-d: #3D372F; --grey-side: #3D372F;
   --plain-fill: #A39A8B; --star-face: var(--gold-fill); --star-edge: var(--gold-fill); --star-off: #7F7567;
   --gold-mid: var(--gold-soft); --blue-mid: var(--blue-soft); --green-mid: var(--green-soft); --pink-mid: var(--pink-soft); --teal-mid: var(--teal-soft); --violet-mid: var(--violet-soft);
   --gold-top: #3B3012; --blue-top: #232C52; --green-top: #173724; --pink-top: #482035; --teal-top: #173843; --violet-top: #31254E;
@@ -230,9 +237,9 @@
 /* the first screen on smaller windows, down from desktop */
 @media (max-width: 80rem) { :root { --hero-ticket: 30rem; } }
 @media (max-width: 76rem) { :root { --fs-slogan: 24px; --slogan-line: 20px; } }
-@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; --path-gap: 16px; --lc-piece: 60px; --fs-lc-num: 24px; } }
+@media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; --path-gap: 16px; --shelf-over: 32px; --shelf-next: 96px; --shelf-quiet: 72px; --lc-piece: 60px; --fs-lc-num: 24px; } }
 @media (max-width: 64rem) { :root { --lc-piece: 64px; --lc-over: 34px; --lc-under: 10px; --lc-num-pad: 16px; --lc-chapter-pad: 14px 16px 0 32px; --lc-text-pad: 2px 16px 14px 32px; --lc-foot: 28px; --lc-foot-room: 8px; --lc-tag-up: -10px; --lc-tag-out: -6px; } }
-@media (max-width: 40rem) { :root { --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
+@media (max-width: 40rem) { :root { --shelf-pin: 78px; --shelf-next: 80px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
 @media (max-width: 22.5rem) { :root { --lc-tag-out: -2px; } }
 @media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; --band-room: 80px; --path-room: 104px; --band-to-lines: 32px; --fs-band: 48px; --band-piece: 50px; --band-gap: 28px; --band-near: 14px; --band-label: 42px; } }
 @media (prefers-reduced-motion: reduce) {

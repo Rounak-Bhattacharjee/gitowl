@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react'
-import { earnedSets, SET_IDS } from '../badges'
-import { inSet, levels, type SetId } from '../levels'
-import { record, type Progress } from '../progress'
+import { useState, type AnimationEvent, type CSSProperties } from 'react'
+import { SET_IDS } from '../badges'
+import { hasShelf, useShelf } from '../hooks/useShelf'
+import type { SetId } from '../levels'
+import type { Progress } from '../progress'
 import { strings } from '../strings'
 import { Confetti } from './Confetti'
 import { PinStand } from './PinStand'
@@ -20,9 +21,9 @@ const onAnimationEnd = (event: AnimationEvent<HTMLLIElement>) => {
   if (event.animationName === 'pin-spin') event.currentTarget.classList.remove('go')
 }
 
-/** The pin shelf, on the homepage and the Logbook. It stays away until a first level is passed: there is nothing to show before that. */
+/** The Logbook's pin shelf. The homepage has the new look, see Pins.tsx; what both say comes from useShelf. */
 export function PinShelf({ progress }: { progress: Progress }) {
-  return levels.some((level) => record(progress, level.id).passed) ? <Shelf progress={progress} /> : null
+  return hasShelf(progress) ? <Shelf progress={progress} /> : null
 }
 
 /** Every set's pin: an earned one is the button that opens the post creator, the rest show how far there is to go.
@@ -30,28 +31,7 @@ export function PinShelf({ progress }: { progress: Progress }) {
 function Shelf({ progress }: { progress: Progress }) {
   const text = strings.badge
   const [sharing, setSharing] = useState<SetId>()
-  const [arrival, setArrival] = useState(() => (typeof IntersectionObserver === 'undefined' ? '' : 'is-waiting'))
-  const list = useRef<HTMLUListElement>(null)
-  const earned = earnedSets(progress)
-  const passedIn = (set: SetId) => inSet(levels, set).filter((level) => record(progress, level.id).passed).length
-  const names = earned.map((set) => strings.sets.names[set])
-  const next = SET_IDS.find((set) => !earned.includes(set))
-  const left = next ? inSet(levels, next).length - passedIn(next) : 0
-  const lead = !next ? text.allWon(names) : earned.length ? text.toNext(names, left, strings.sets.names[next]) : text.toFirst(left, strings.sets.names[next])
-
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || !list.current) return
-    const watcher = new IntersectionObserver(
-      ([hit]) => {
-        if (!hit.isIntersecting) return
-        setArrival('is-in')
-        watcher.disconnect()
-      },
-      { threshold: 0.6 },
-    )
-    watcher.observe(list.current)
-    return () => watcher.disconnect()
-  }, [])
+  const { arrival, list, earned, lead, state } = useShelf(progress)
 
   return (
     <section className={`pin-shelf ${arrival}`} aria-labelledby="pin-shelf-heading">
@@ -67,7 +47,7 @@ function Shelf({ progress }: { progress: Progress }) {
             <>
               <PinStand set={set} won={won} />
               <b>{strings.sets.names[set]}</b>
-              <span className="pin-state">{won ? text.yours : text.progress(passedIn(set), inSet(levels, set).length)}</span>
+              <span className="pin-state">{state(set)}</span>
             </>
           )
           return (
