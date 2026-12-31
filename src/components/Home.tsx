@@ -129,19 +129,19 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 {text.path.heading}
               </h2>
               <p className="home-lead set-about">{strings.sets.about[set]}</p>
-              <SetPicker set={set} onSet={onSet} records={progress.levels} />
+              <SetPicker set={set} onSet={onSet} records={progress.levels} pieces />
             </div>
             <div className="stats">
               <dl className="stats-list" aria-label={text.path.statsLabel}>
-                <div className="stat-cell is-xp">
+                <div className="stat-cell is-xp" data-tone="gold">
                   <dt>{text.path.xp}</dt>
                   <dd>{text.count(progress.xp)}</dd>
                 </div>
-                <div className="stat-cell is-streak">
+                <div className="stat-cell is-streak" data-tone="pink">
                   <dt>{text.path.streak}</dt>
                   <dd>{text.count(progress.streak)}</dd>
                 </div>
-                <div className="stat-cell is-done">
+                <div className="stat-cell is-done" data-tone="green">
                   <dt>{text.path.done}</dt>
                   <dd>{text.path.doneValue(passedIn(shown), shown.length)}</dd>
                 </div>

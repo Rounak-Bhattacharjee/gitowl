@@ -1,11 +1,15 @@
 /* The new homepage (owner, 2026-12-31). Loaded after styles.css. Only the homepage uses these rules; the header, the phone menu and the footer are shared and stay in styles.css. */
 
 /* one hue per box: --row its soft paper, --key its edge, --lit its full colour */
-.home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); }
-.home [data-tone="blue"] { --row: var(--blue-soft); --mid: var(--blue-mid); --key: var(--blue-edge); --lit: var(--blue-fill); }
-.home [data-tone="green"] { --row: var(--green-soft); --mid: var(--green-mid); --key: var(--green-edge); --lit: var(--green-fill); }
-.ticket, .value { --box-line: var(--key); --box-under: var(--key); }
-[data-theme="dark"] :is(.ticket, .value) { --box-line: var(--frame); --box-under: var(--under); }
+.home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); --top: var(--gold-top); }
+.home [data-tone="blue"] { --row: var(--blue-soft); --mid: var(--blue-mid); --key: var(--blue-edge); --lit: var(--blue-fill); --top: var(--blue-top); }
+.home [data-tone="green"] { --row: var(--green-soft); --mid: var(--green-mid); --key: var(--green-edge); --lit: var(--green-fill); --top: var(--green-top); }
+.home [data-tone="pink"] { --row: var(--pink-soft); --mid: var(--pink-mid); --key: var(--pink-edge); --lit: var(--pink-fill); --top: var(--pink-top); }
+.home [data-tone="teal"] { --row: var(--teal-soft); --mid: var(--teal-mid); --key: var(--teal-edge); --lit: var(--teal-fill); --top: var(--teal-top); }
+.home [data-tone="violet"] { --row: var(--violet-soft); --mid: var(--violet-mid); --key: var(--violet-edge); --lit: var(--violet-fill); --top: var(--violet-top); }
+.home [data-tone="plain"] { --lit: var(--plain-fill); }
+.ticket, .value, .lc { --box-line: var(--key); --box-under: var(--key); }
+[data-theme="dark"] :is(.ticket, .value, .lc) { --box-line: var(--frame); --box-under: var(--under); }
 
 /* ---- hero: copy left, card right; under 70rem they stack */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) var(--hero-ticket); align-items: center; gap: var(--s-6); margin-block-start: var(--hero-lower); padding-block-start: var(--s-8); }
@@ -31,7 +35,9 @@
 .slogan:nth-child(n + 3) { --c: var(--tag-pink); inset-block: var(--slogan-side-y) auto; inset-inline-start: var(--slogan-side-x); }
 .slogan:nth-child(4) { --c: var(--tag-green); }
 .slogan[data-on] { opacity: 1; scale: 1; transition: opacity var(--d-quick) var(--ease-out), scale var(--d-base) var(--ease-out); }
-.slogan span { --p: var(--slogan-dot); --cut: var(--art-paper); display: block; margin: calc(var(--p) * 2); padding: var(--slogan-pad); background: var(--c); color: var(--art-line); font: var(--fw-regular) var(--fs-slogan)/var(--slogan-line) var(--font-pixel); white-space: nowrap;
+.slogan span { --p: var(--slogan-dot); padding: var(--slogan-pad); font: var(--fw-regular) var(--fs-slogan)/var(--slogan-line) var(--font-pixel); }
+/* a sticker: pixel corners and a white cut edge, drawn with shadows of --p. Slogans, and Done and Next on the level cards. */
+.slogan span, .lc-tag span { --cut: var(--art-paper); display: block; margin: calc(var(--p) * 2); background: var(--c); color: var(--art-line); white-space: nowrap;
   box-shadow: 0 calc(var(--p) * -1) var(--c), 0 var(--p) var(--c), calc(var(--p) * -1) 0 var(--c), var(--p) 0 var(--c),
     0 calc(var(--p) * -2) var(--cut), 0 calc(var(--p) * 2) var(--cut), calc(var(--p) * -2) 0 var(--cut), calc(var(--p) * 2) 0 var(--cut),
     calc(var(--p) * -1) calc(var(--p) * -1) var(--cut), var(--p) calc(var(--p) * -1) var(--cut), calc(var(--p) * -1) var(--p) var(--cut), var(--p) var(--p) var(--cut); }
@@ -208,17 +214,95 @@
   .band-run .band-label { min-inline-size: 0; white-space: normal; }
 }
 
+/* ---- Your path. The set picker and the scores share one quiet edge; each level card has its own colour. */
+.path { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] .path { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+.path .pick select { padding-inline: var(--pick-start) var(--pick-end); }
+.path .pick > .set-mark { inset-inline-start: var(--s-3); }
+.path .set-mark { inline-size: var(--set-mark); block-size: var(--set-mark); }
+.path .set-piece { --px: var(--lit); inline-size: var(--set-piece); block-size: auto; overflow: visible; }
+@supports (appearance: base-select) {
+  .path .pick select::picker(select) { padding: var(--pick-list); }
+  .path .pick option { gap: var(--pick-gap); padding-inline: var(--pick-list) var(--s-3); }
+  .path .pick option:checked { background: var(--mid); color: var(--text); }
+}
+
+.path .stats { margin-block-start: var(--score-room); }
+.path .stat-cell { padding-inline: var(--score-pad); background: var(--mid); }
+.path .stat-cell dd { color: color-mix(in oklab, var(--key) var(--figure-part), var(--art-line)); }
+[data-theme="dark"] .path .stat-cell dd { color: var(--lit); }
+.stats-go { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+
+/* level card: colour with the picture on top, plain paper with the words below; the colour ends in pixels */
+.lv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--path-gap); margin-block-start: var(--path-cards); }
+.lv-grid li { display: flex; }
+.lc { position: relative; isolation: isolate; flex: 1; display: grid; grid-template: auto auto 1fr / minmax(0, 1fr); min-inline-size: 0; min-block-size: var(--lc-low); border: var(--line-2) solid var(--box-line); border-radius: var(--r-panel); background: var(--surface); color: var(--text); box-shadow: var(--sticker) var(--sticker) 0 var(--box-under); text-align: start; }
+.lc::before { content: ""; position: absolute; inset: calc(var(--lc-over) + var(--lc-piece) + var(--lc-under) - var(--lc-seam)) 0 auto; block-size: var(--lc-edge); background: var(--top); mask: var(--edge-down) 50% 0 / var(--lc-edge-step) var(--lc-edge) repeat-x; }
+.lc:focus-visible { outline-offset: var(--lc-focus); }
+.lc-art { grid-area: 1 / 1; display: grid; place-items: center; padding-block: var(--lc-over) var(--lc-under); border-start-start-radius: calc(var(--r-panel) - var(--line-2)); border-start-end-radius: calc(var(--r-panel) - var(--line-2)); background: var(--top); }
+.lc-piece { inline-size: var(--lc-piece); aspect-ratio: 1; }
+.lc-num { grid-area: 1 / 1; z-index: 1; align-self: start; padding: var(--lc-num-pad); color: var(--art-line); font: var(--fw-regular) var(--fs-lc-num)/var(--lc-num-line) var(--font-pixel); }
+[data-theme="dark"] .lc-num { color: var(--text); }
+.lc-chapter { grid-area: 2 / 1; padding: var(--lc-chapter-pad); color: var(--text-soft); font: var(--type-caption); }
+.lc-text { grid-area: 3 / 1; display: grid; align-content: start; gap: var(--s-1); padding: var(--lc-text-pad); }
+.lc-title { font: var(--type-card); letter-spacing: var(--track-title); overflow-wrap: anywhere; }
+.lc-tags { color: var(--text-soft); font: var(--fw-medium) var(--fs-lc-tags)/var(--lc-num-line) var(--font-mono); }
+.lc-foot { display: flex; align-items: center; min-block-size: var(--lc-foot); margin-block-start: var(--lc-foot-room); color: var(--text-soft); font: var(--type-caption); }
+.lc-stars { display: flex; gap: var(--s-1); margin-inline-start: calc(var(--line) * -1); }
+.lc-star { inline-size: var(--lc-star); block-size: var(--lc-star); }
+.lc-star-face { fill: var(--star-face); }
+.lc-star-edge { fill: var(--star-edge); }
+.lc-star.is-off .lc-star-face { fill: none; }
+.lc-star.is-off .lc-star-edge { fill: var(--star-off); }
+.lc-tag { --c: var(--tag-pink); position: absolute; z-index: 1; inset-block-start: var(--lc-tag-up); inset-inline-end: var(--lc-tag-out); rotate: var(--tag-tilt); filter: drop-shadow(var(--lc-tag-drop) var(--lc-tag-drop) 0 var(--box-under)); }
+.lc-tag span { --p: var(--line-2); padding: var(--lc-tag-pad); font: var(--fw-bold) var(--fs-lc-tags)/var(--lc-tag-line) var(--font-body); }
+.is-progress > .lc-tag { --c: var(--tag-blue); }
+.is-locked > .lc-tag { --c: var(--tag-none); }
+.is-done > .lc-tag { --c: var(--tag-green); rotate: var(--slogan-tilt); }
+/* in the dark a finished level steps back, so the next one is the only bright sticker */
+[data-theme="dark"] .is-done > .lc-tag span { --c: var(--surface-2); --cut: var(--frame); color: var(--text); }
+.lc[aria-disabled] { border-style: dashed; box-shadow: none; cursor: not-allowed; }
+.lc:active:not([aria-disabled]) { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--box-under); }
+/* tablet and phone: picture left, words right */
+@media (max-width: 64rem) {
+  .lv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lc { grid-template: auto 1fr / var(--lc-side) minmax(0, 1fr); }
+  .lc::before { inset-block: 0; inset-inline: calc(var(--lc-side) - var(--lc-seam)) auto; inline-size: var(--lc-edge); block-size: auto; mask: var(--edge-side) 0 50% / var(--lc-edge) var(--lc-edge-step) repeat-y; }
+  .lc:dir(rtl)::before { scale: -1 1; }
+  .lc-art { grid-area: 1 / 1 / 3 / 2; border-start-end-radius: 0; border-end-start-radius: calc(var(--r-panel) - var(--line-2)); }
+  .lc-num { grid-area: 1 / 1 / 3 / 2; }
+  .lc-chapter { grid-area: 1 / 2; }
+  .lc-text { grid-area: 2 / 2; }
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .path .home-h2 { font-size: var(--fs-h2-tablet); }
+}
+@media (max-width: 40rem) {
+  .lv-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 22.5rem) {
+  .lc-stars { gap: var(--line); }
+}
+
 /* ---- movement */
 @media (prefers-reduced-motion: no-preference) {
   [data-phase="committed"] .is-out { animation: not-that-one var(--d-move) var(--ease-out) var(--d-move); }
 }
 /* the card notices the mouse: it lifts a little and follows. Flat on purpose: a 3D lean makes the terminal text blurry. */
+@media (hover: hover) and (pointer: fine) {
+  .lc:not([aria-disabled], :active):hover { translate: calc(var(--line) * -1) calc(var(--line) * -1); box-shadow: calc(var(--sticker) + var(--line)) calc(var(--sticker) + var(--line)) 0 var(--box-under); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc { transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
+  .lc-tag { transition: rotate var(--d-quick) var(--ease-out), scale var(--d-quick) var(--ease-out); }
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .ticket { transition: transform var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out); }
   .ticket:hover { transform: translate(calc(var(--lean-x) * var(--lean) - var(--lean-lift)), calc(var(--lean-y) * var(--lean) - var(--lean-lift))) rotate(calc(var(--lean-x) * var(--lean-turn))); box-shadow: calc(var(--sticker) + var(--lean-lift)) calc(var(--sticker) + var(--lean-lift)) 0 var(--box-under); }
   .ticket[data-phase="committed"]:hover .is-out { animation-name: not-that-again; animation-delay: var(--d-press); }
   .thick-piece { transition: transform var(--d-base) var(--ease-out); }
-  .value:hover .thick-piece { transform: var(--thick-turn); }
+  .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
+  :is(.value, .lc):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }
@@ -229,7 +313,7 @@
 /* high contrast paints a plate behind each line, which would cut the "g" of the line above */
 @media (forced-colors: active) {
   .display .line { forced-color-adjust: none; color: CanvasText; }
-  .slogan span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
+  .slogan span, .lc-tag span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
   .live-hash, .live-count { border: var(--line) solid CanvasText; }
   .value::before, .band-lines::before, .band-lines::after { content: none; }
 }
