@@ -16,13 +16,19 @@ describe('Privacy and terms page', () => {
     const html = page()
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     for (const heading of [text.onDevice, text.leaves, text.feedback, text.host, text.clear, text.practice, text.risk, text.who, text.affiliation, text.licence, text.contact].map((part) => part.heading)) {
-      expect(html).toMatch(new RegExp(`<h[12][^>]*>(<button[^>]*><span>)?${heading}(</span>.*?)?</(button|h2)>`))
+      expect(html).toMatch(new RegExp(`<h[12][^>]*>(<button[^>]*>.*?<span>)?${heading}(</span>.*?)?</(button|h2)>`))
     }
   })
 
   it('names the one saved item by its real key', () => {
     expect(page()).toContain(STORAGE_KEY)
     expect(text.onDevice.intro).toContain(STORAGE_KEY)
+  })
+
+  it('calls the buttons and the tick by the names the Logbook uses', () => {
+    const { logbook, result } = strings
+    for (const name of [logbook.export, logbook.testers.copy, logbook.testers.send]) expect(text.leaves.body).toContain(name)
+    for (const words of [text.clear.body, text.clear.ask, logbook.resetAsk]) expect(words).toContain(result.realSummary)
   })
 
   it('has a Clear my data button that opens a confirm, and no confirm until pressed', () => {

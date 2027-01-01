@@ -1149,12 +1149,9 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 /* phones: one button per row, the safe choice on top, so no label breaks onto two lines (owner 2026-12-23) */
 @media (max-width: 40rem) { .is-ask .lb-confirm { grid-template-columns: minmax(0, 1fr); } }
 /* Privacy and terms (owner 2026-12-12): headed blocks split by borders, the heading beside its words on a wide screen. Reuses the Logbook page, head and safe card. */
-.pv-group { display: flex; align-items: center; gap: var(--s-3); justify-self: start; margin-block-start: var(--s-7); color: var(--text); font: var(--type-title); letter-spacing: var(--track-title); }
-.pv-group::before { content: ''; flex: none; inline-size: var(--s-5); block-size: var(--s-5); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-ctl); background: var(--art-1); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow-quiet); }
-.pv-terms-label::before { background: var(--art-3); }
+.pv-group { margin-block-start: var(--s-7); color: var(--text); font: var(--type-title); letter-spacing: var(--track-title); }
 .pv-list { display: grid; gap: var(--s-4); margin-block-start: var(--s-4); }
 .pv-h2 { min-inline-size: 0; font: var(--type-card); }
-.pv-q { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: var(--s-5); overflow-wrap: anywhere; text-wrap: balance; }
 .pv-copy { display: grid; gap: var(--s-3); min-inline-size: 0; color: var(--text); font: var(--type-body); overflow-wrap: anywhere; text-wrap: pretty; }
 .pv-copy strong, .home-lead strong, .lb-safe-copy strong { color: var(--text); font-weight: var(--fw-bold); }
 .pv-copy ul { display: grid; gap: var(--s-2); padding-inline-start: var(--s-5); list-style: disc; }

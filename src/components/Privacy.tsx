@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clearSaved, fresh, STORAGE_KEY, type Progress } from '../progress'
+import { NAMED_ART, type ArtName } from '../pixelArt'
 import { strings } from '../strings'
 import { Dialog } from './Dialog'
 import { useResult } from './FloatingNote'
 import { REPO_URL } from './Header'
 import { Icon } from './Icon'
+import { ThickPiece } from './Piece'
 
 const text = strings.privacy
 export const PRIVACY_ROUTE = '#/privacy'
 
-/** One question-style row, as on Quick answers: a sticker card that opens to its words. One row is open at a time. */
-function Block({ id, heading, tone, open, onToggle, children }: { id: string; heading: string; tone: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+/** One row, as on Quick answers: a coloured card with its picture that opens to its words. One row is open at a time. */
+function Block({ id, heading, tone, picture, open, onToggle, children }: { id: string; heading: string; tone: string; picture: ArtName; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <li className={`faq-item pv-item tone-${tone}${open ? ' is-open' : ''}`}>
+    <li className={open ? 'faq-item is-open' : 'faq-item'} data-tone={tone}>
       <h2 className="pv-h2">
-        <button type="button" className="faq-q pv-q" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
+        <button type="button" className="faq-q" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
+          <ThickPiece rows={NAMED_ART[picture]} className="faq-piece" />
           <span>{heading}</span>
           <Icon name="down" className="faq-chevron" />
         </button>
@@ -56,7 +59,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
   const clearBox = useRef<HTMLElement>(null)
   const { say, line, float } = useResult(clearBox)
   const [openId, setOpenId] = useState<string | undefined>('pv-device')
-  const row = (id: string, tone: number) => ({ id, tone, open: openId === id, onToggle: () => setOpenId(openId === id ? undefined : id) })
+  const row = (id: string, tone: string, picture: ArtName) => ({ id, tone, picture, open: openId === id, onToggle: () => setOpenId(openId === id ? undefined : id) })
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
 
@@ -86,7 +89,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
 
       <p className="pv-group" id="pv-g-data">{text.groups.data}</p>
       <ul className="pv-list" aria-labelledby="pv-g-data">
-        <Block {...row("pv-device", 1)} heading={text.onDevice.heading}>
+        <Block {...row('pv-device', 'gold', 'lock')} heading={text.onDevice.heading}>
           {/* One whole message; the key is picked out in code type so it can be read and copied exactly. */}
           <p>{text.onDevice.intro.split(STORAGE_KEY).flatMap((part, at) => (at ? [<code key={at}>{STORAGE_KEY}</code>, part] : [part]))}</p>
           <ul>
@@ -94,19 +97,21 @@ export function Privacy({ setProgress, onCleared }: Props) {
           </ul>
           <p><Marked>{text.onDevice.after}</Marked></p>
         </Block>
-        <Block {...row("pv-leaves", 2)} heading={text.leaves.heading}>
+        <Block {...row('pv-leaves', 'blue', 'send')} heading={text.leaves.heading}>
           <p><Marked>{text.leaves.body}</Marked></p>
           <p><Marked>{text.leaves.pins}</Marked></p>
         </Block>
-        <Block {...row("pv-feedback", 3)} heading={text.feedback.heading}>
+        <Block {...row('pv-feedback', 'green', 'megaphone')} heading={text.feedback.heading}>
           <p><Marked>{text.feedback.body}</Marked></p>
         </Block>
-        <Block {...row("pv-host", 4)} heading={text.host.heading}>
+        <Block {...row('pv-host', 'pink', 'server')} heading={text.host.heading}>
           <p><Marked>{text.host.body}</Marked></p>
         </Block>
       </ul>
 
-      <section className="lb-safe" aria-labelledby="pv-clear" ref={clearBox}>
+      <section className="lb-safe pv-clear" aria-labelledby="pv-clear" ref={clearBox}>
+        {/* Plain paper between the coloured rows: they are for reading, this one does something. Only its picture has a colour. */}
+        <span className="pv-clear-art" data-tone="pink" aria-hidden="true"><ThickPiece rows={NAMED_ART.bin} className="clear-piece" /></span>
         <div className="lb-safe-copy">
           <h2 id="pv-clear" className="lb-h2">{text.clear.heading}</h2>
           <p><Marked>{text.clear.body}</Marked></p>
@@ -128,21 +133,21 @@ export function Privacy({ setProgress, onCleared }: Props) {
         )}
       </section>
 
-      <p className="pv-group pv-terms-label" id="pv-g-terms">{text.groups.terms}</p>
+      <p className="pv-group" id="pv-g-terms">{text.groups.terms}</p>
       <ul className="pv-list pv-terms" aria-labelledby="pv-g-terms">
-        <Block {...row("pv-practice", 1)} heading={text.practice.heading}>
+        <Block {...row('pv-practice', 'gold', 'gamepad')} heading={text.practice.heading}>
           <p><Marked>{text.practice.body}</Marked></p>
         </Block>
-        <Block {...row("pv-risk", 2)} heading={text.risk.heading}>
+        <Block {...row('pv-risk', 'blue', 'warning')} heading={text.risk.heading}>
           <p><Marked>{text.risk.body}</Marked></p>
         </Block>
-        <Block {...row("pv-who", 3)} heading={text.who.heading}>
+        <Block {...row('pv-who', 'green', 'people')} heading={text.who.heading}>
           <p><Marked>{text.who.body}</Marked></p>
         </Block>
-        <Block {...row("pv-affiliation", 4)} heading={text.affiliation.heading}>
+        <Block {...row('pv-affiliation', 'pink', 'flag')} heading={text.affiliation.heading}>
           <p><Marked>{text.affiliation.body}</Marked></p>
         </Block>
-        <Block {...row("pv-licence", 1)} heading={text.licence.heading}>
+        <Block {...row('pv-licence', 'teal', 'certificate')} heading={text.licence.heading}>
           <p><Marked>{text.licence.body}</Marked></p>
           <p className="pv-links">
             <Outside href="/THIRD-PARTY-NOTICES.txt" label={text.licence.notices} note={text.newTab} />
@@ -150,7 +155,7 @@ export function Privacy({ setProgress, onCleared }: Props) {
             <Outside href={`${REPO_URL}/blob/main/LICENSE`} label={text.licence.source} note={text.newTab} />
           </p>
         </Block>
-        <Block {...row("pv-contact", 2)} heading={text.contact.heading}>
+        <Block {...row('pv-contact', 'violet', 'envelope')} heading={text.contact.heading}>
           <p><Marked>{text.contact.body}</Marked></p>
           <p className="pv-links">
             <Outside href={`${REPO_URL}/issues`} label={text.contact.issues} note={text.newTab} />

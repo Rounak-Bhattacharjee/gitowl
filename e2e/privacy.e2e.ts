@@ -62,6 +62,61 @@ test('the confirm can be cancelled by its button and reloading leaves the data a
   expect(await saved(page)).toMatchObject({ xp: 75 })
 })
 
+for (const width of [320, 390, 768, 1100, 1440]) {
+  test(`Privacy fits a ${width} px screen with any row open, light and dark, and the clear box stays plain`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    for (const theme of ['light', 'dark']) {
+      await seed(page, { ...PASSED, theme })
+      await page.goto('/#/privacy')
+      await page.reload()
+      const rows = page.locator('.faq-q')
+      await expect(rows).toHaveCount(10)
+      for (let at = 1; at < 10; at++) {
+        await rows.nth(at).click()
+        await expect(page.locator('.faq-q[aria-expanded="true"]')).toHaveCount(1)
+        await expect(rows.nth(at)).toHaveAttribute('aria-expanded', 'true')
+        const found = await page.evaluate(() => ({
+          side: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          cut: [...document.querySelectorAll('.faq-q > span:not(.thick), .faq-a *, .lb-safe-copy *')].filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' && !el.closest('.thick, .sr-only')).map((el) => el.textContent),
+        }))
+        expect(found).toEqual({ side: 0, cut: [] })
+      }
+      // Title, rows, clear box, title, rows: the same steps at every width, and plain paper for the one box that does something.
+      const box = await page.evaluate(() => {
+        const at = (selector: string, index = 0) => document.querySelectorAll(selector)[index].getBoundingClientRect()
+        const parts = [at('.pv-group'), at('.pv-list'), at('.lb-safe'), at('.pv-group', 1), at('.pv-list', 1)]
+        const paper = (selector: string) => getComputedStyle(document.querySelector(selector)!).backgroundColor
+        return { steps: parts.slice(1).map((part, index) => Math.round(part.top - parts[index].bottom)), plain: paper('.lb-safe') === paper('.faq-a:not([hidden])') }
+      })
+      expect(box).toEqual({ steps: [16, 32, 48, 16], plain: true })
+    }
+  })
+}
+
+test('the bin stands in the same column as the pictures of the rows, and turns under the mouse like they do', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await seed(page, PASSED)
+  await page.goto('/#/privacy')
+  const off = await page.evaluate(() => {
+    const middle = (selector: string) => { const box = document.querySelector(selector)!.getBoundingClientRect(); return box.left + box.width / 2 }
+    const words = (selector: string) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(selector)!); return range.getBoundingClientRect().left }
+    return { picture: Math.abs(middle('.clear-piece') - middle('.faq-piece')), title: Math.abs(words('.pv-clear h2') - words('.faq-q > span:not(.thick)')) }
+  })
+  expect(off.picture).toBeLessThan(0.6)
+  expect(off.title).toBeLessThan(0.6)
+
+  const turn = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).transform)
+  const rest = await turn('.pv-clear .thick-piece')
+  await page.locator('.faq-q').nth(1).hover()
+  await expect.poll(() => turn('.faq-item:nth-child(2) .thick-piece')).not.toBe(rest)
+  await page.waitForTimeout(400)
+  const turned = await turn('.faq-item:nth-child(2) .thick-piece')
+  await page.locator('.pv-clear h2').hover()
+  await expect.poll(() => turn('.pv-clear .thick-piece')).toBe(turned)
+  await page.locator('h1').hover()
+  await expect.poll(() => turn('.pv-clear .thick-piece')).toBe(rest)
+})
+
 test('Import asks before it replaces progress, and keeping it changes nothing', async ({ page }) => {
   await seed(page, PASSED)
   await page.reload()

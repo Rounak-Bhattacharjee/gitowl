@@ -285,7 +285,7 @@ export const strings = {
     importAsk: 'The results, XP, stars and streak in this file replace the ones in this browser. It can’t be undone, so export first if you want a copy.',
     importYes: 'Replace progress',
     resetTitle: 'Erase all progress?',
-    resetAsk: 'This removes every level’s result, your XP, stars and streak from this browser. Your theme, terminal and host choice stay. It can’t be undone, so export first if you want a copy.',
+    resetAsk: 'This removes every level’s result, your Do it for real ticks, XP, stars and streak from this browser. Your theme, terminal and host choice stay. It can’t be undone, so export first if you want a copy.',
     resetYes: 'Erase progress',
     resetNo: 'Keep my progress',
     resetDone: 'Erased.',
@@ -579,7 +579,7 @@ export const strings = {
       heading: 'What stays on your device',
       intro: 'GitOwl saves one item in your browser, named gitowl.progress, so your place is still there when you come back. It holds:',
       items: [
-        'which levels you started and passed, goals met, hints used, failed checks, stars and times',
+        'which level you’re on, which levels you started and passed, goals met, tries, hints used, failed checks, stars and times',
         'which levels you ticked as done on your own computer',
         'your XP, your streak and the date you last played',
         'your theme, your terminal choice and, if you switched it, GitHub or GitLab for the team repository',
@@ -589,7 +589,7 @@ export const strings = {
     },
     leaves: {
       heading: 'What leaves your device',
-      body: 'Nothing, unless you send it yourself. Copy report, Export progress and Send on GitHub each make text or a file from the same record: totals and results per level. You decide where it goes. GitOwl sends none of them.',
+      body: 'Nothing, unless you send it yourself. Export progress makes a file of everything saved here. Copy it and Send on GitHub, in the Logbook’s feedback card, make a text with your results, your browser, system, terminal and window size, and anything you wrote or picked. You decide where it goes. GitOwl sends none of them.',
       pins: 'When you finish a set you can make an image to share, with your name if you add one. It’s made in your browser, and the name is forgotten when you close the screen. GitOwl sends nothing. If you share it, your device or the app you pick handles it, under their rules. Downloaded images stay on your device until you delete them.',
     },
     feedback: {
@@ -602,10 +602,10 @@ export const strings = {
     },
     clear: {
       heading: 'Clear my data',
-      body: 'Removes everything GitOwl saved in this browser: your progress, XP, streak, theme, terminal and host choice. It can’t be undone, so export from the Logbook first if you want a copy.',
+      body: 'Removes everything GitOwl saved in this browser: your progress, your Do it for real ticks, XP, streak, theme, terminal and host choice. It can’t be undone, so export from the Logbook first if you want a copy.',
       button: 'Clear my data',
       title: 'Clear all saved data?',
-      ask: 'This removes every level’s result, your XP, stars, streak, theme, terminal and host choice from this browser. It can’t be undone. Export from the Logbook first if you want a copy.',
+      ask: 'This removes every level’s result, your Do it for real ticks, XP, stars, streak, theme, terminal and host choice from this browser. It can’t be undone. Export from the Logbook first if you want a copy.',
       yes: 'Clear my data',
       no: 'Keep my data',
       close: 'Close',

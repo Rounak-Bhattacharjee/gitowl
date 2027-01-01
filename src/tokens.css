@@ -204,7 +204,7 @@
   --edge-side: url("./masks/edge-side.svg?no-inline");
   /* Logbook: a level row is the phone's level card at every width, the picture on its colour at the start */
   --lb-side: 96px; --lb-piece: 48px; --lb-piece-in: 18px; --lb-piece-down: 0px; --lb-words: 20px; --lb-num-at: 12px; --fs-lb-num: 20px; --lb-steps: 44rem; --faq-in: 20px; --faq-piece: 40px;
-  --safe-side: 104px; --safe-piece: 60px;
+  --safe-side: 104px; --safe-piece: 60px; --clear-piece: 48px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {

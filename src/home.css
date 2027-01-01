@@ -387,7 +387,7 @@ button.np-item { cursor: pointer; }
 /* ---- the ending and the footer. The Logbook and What the what! end the same way. */
 .home main .home-end { margin-block-start: var(--end-room); padding-block: var(--end-pad); }
 /* the top edge breaks into pixels like the coloured part of the level cards */
-.home main .home-end::before { inset-block-end: calc(100% - var(--line)); block-size: calc(var(--end-dot) * 4); clip-path: inset(calc(var(--line-2) + var(--line)) 0 0); background: var(--end-bg); mask: var(--edge-up) 50% 100% / calc(var(--end-dot) * 5) calc(var(--end-dot) * 4) repeat-x; }
+.home :is(main .home-end, .home-foot)::before { inset-block-end: calc(100% - var(--line)); block-size: calc(var(--end-dot) * 4); clip-path: inset(calc(var(--line-2) + var(--line)) 0 0); background: var(--end-bg); mask: var(--edge-up) 50% 100% / calc(var(--end-dot) * 5) calc(var(--end-dot) * 4) repeat-x; }
 .home .home-foot { --bar-line: var(--end-line); box-shadow: 0 calc(var(--line) * -1) 0 var(--end-bg); }   /* the shadow closes the hairline that odd zoom levels open between band and footer */
 .home .home-real .real-term { border-color: var(--end-term-edge); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--end-term-under); }
 .home .real-term-bar { min-block-size: 0; padding: var(--s-2) var(--s-4); border-block-end: var(--line-2) solid var(--end-term-edge); background: var(--green-fill); color: var(--art-line); font: var(--type-label); }
@@ -444,7 +444,7 @@ button.np-item { cursor: pointer; }
   .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
   .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
-  :is(.value, .lc, .how-card, .lb-toggle, .faq-q):hover .thick-piece { transform: var(--thick-turn); }
+  :is(.value, .lc, .how-card, .lb-toggle, .faq-q, .pv-clear):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }
