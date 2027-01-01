@@ -285,8 +285,8 @@ export function App() {
         </div>
       )}
       {away && (
-        // "home" brings the new look. What the what! and Privacy get it in their own turn.
-        <div className={logbook ? 'home' : undefined}>
+        // "home" brings the new look. Privacy gets it in its own turn.
+        <div className={logbook || learn ? 'home' : undefined}>
           <SiteHeader page={logbook ? 'logbook' : privacy ? 'privacy' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
           {/* The Logbook's dark report band sits inside main, full bleed, as the homepage ending does. */}
           <main>

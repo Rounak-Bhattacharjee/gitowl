@@ -341,7 +341,7 @@ button.np-item { cursor: pointer; }
   .np-bits.is-narrow { display: block; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
-  :is(.np, .how) .home-h2 { font-size: var(--fs-h2-tablet); }
+  :is(.np, .how, .learn-faq) .home-h2 { font-size: var(--fs-h2-tablet); }
 }
 @media (max-width: 40rem) {
   .np ul { gap: var(--s-2); }
@@ -384,7 +384,7 @@ button.np-item { cursor: pointer; }
   [data-theme="dark"] .how .how-acc[open] summary:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--top)); }
 }
 
-/* ---- the ending and the footer. The Logbook ends the same way; Learn keeps styles.css alone until its own turn. */
+/* ---- the ending and the footer. The Logbook and What the what! end the same way. */
 .home main .home-end { margin-block-start: var(--end-room); padding-block: var(--end-pad); }
 /* the top edge breaks into pixels like the coloured part of the level cards */
 .home main .home-end::before { inset-block-end: calc(100% - var(--line)); block-size: calc(var(--end-dot) * 4); clip-path: inset(calc(var(--line-2) + var(--line)) 0 0); background: var(--end-bg); mask: var(--edge-up) 50% 100% / calc(var(--end-dot) * 5) calc(var(--end-dot) * 4) repeat-x; }
@@ -444,7 +444,7 @@ button.np-item { cursor: pointer; }
   .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
   .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
-  :is(.value, .lc, .how-card, .lb-toggle):hover .thick-piece { transform: var(--thick-turn); }
+  :is(.value, .lc, .how-card, .lb-toggle, .faq-q):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }

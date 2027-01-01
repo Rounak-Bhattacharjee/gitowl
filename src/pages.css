@@ -46,6 +46,23 @@
 .lb-panel > .lb-note:has(+ .lb-fold) { border-block-end: 0; }
 @media (hover: hover) { .lb-fold summary:hover { background: var(--surface-2); } }
 
+/* ---- What the what! Its three steps are How it works of the homepage; only what their live demos need is here. */
+.how-desk.learn-tabs { margin-block-start: 0; }
+.how-phone.learn-tabs { margin-block-start: var(--s-5); }
+.learn-tabs .how-demo { --tone: var(--mid); --sticker-line: var(--key); }
+[data-theme="dark"] .learn-tabs .how-demo { --sticker-line: var(--frame); }
+/* buttons and the system picker keep their own edge inside the coloured half */
+.learn-tabs :is(.sticker-btn, .pick) { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] .learn-tabs :is(.sticker-btn, .pick) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+
+/* quick answers: a coloured row with its picture; open, the row takes the stronger colour and the answer stands on plain paper */
+.faq-item[data-tone] { --sticker-line: var(--key); --sticker-shadow: var(--key); background: var(--mid); }
+[data-theme="dark"] .faq-item[data-tone] { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+.faq-item[data-tone] :is(.faq-q, .faq-a) { padding-inline-start: var(--faq-in); }
+.faq-item[data-tone].is-open .faq-q { background: var(--pick); }
+.faq-item[data-tone] .faq-q:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--mid)); }
+.faq-piece { inline-size: var(--faq-piece); aspect-ratio: 1; }
+
 /* the shelf in less room than on the homepage: here it stands between two lists */
 .lb-page .np { --shelf-over: var(--s-4); --shelf-bits: var(--s-5); --shelf-quiet: var(--s-7); --shelf-tall: 0px; }
 .lb-page .np-hint[data-unseen] { display: none; }   /* no level is won while this page is open, so nothing can move */
@@ -76,6 +93,9 @@
   .lb-status { padding-inline-start: var(--lb-words); }
   .lb-fold summary, .lb-steps, .lb-care { padding-inline: var(--s-4); }
   .lb-did { margin-inline: var(--s-4); }
+  /* What the what!: notes and setup steps start where the words above them start */
+  .learn-tabs .lb-note, .learn-tabs .learn-steps > li, .learn-tabs .learn-done { padding-inline: var(--s-4); }
+  .learn-tabs .learn-done { margin-inline: calc(var(--s-4) * -1); }
 }
 @media (max-width: 22.5rem) { .lb-status { gap: var(--s-1); } }
 @media (forced-colors: active) { .lb-safe-art::before { content: none; } }

@@ -6,7 +6,9 @@ import { strings } from '../strings'
 import { MiniTerm } from './HowItWorks'
 import { Icon } from './Icon'
 import { FAQ_ROUTE } from './SiteHeader'
-import { PixelIcon, type Picture } from './PixelIcon'
+import { ThickPiece } from './Piece'
+import { RealTerm } from './RealTerm'
+import { NAMED_ART, type ArtName } from '../pixelArt'
 
 const text = strings.learn
 const GIT_INSTALL = {
@@ -20,7 +22,9 @@ const HISTORY = 'git log --oneline'
 const TERMINAL_COMMANDS = ['pwd', 'ls'] as const
 const CONFIG = ['git config --global user.name "Your Name"', 'git config --global user.email "you@example.com"']
 const FIRST_COMMIT = ['git init', 'git add .', 'git commit -m "First commit"']
-const PICTURES: Picture[] = ['terminal', 'graph', 'laptop']
+const PICTURES: ArtName[] = ['terminal', 'versions', 'toolbox']
+/** The colours of the three steps; the questions go on to a fourth. */
+const TONES = ['gold', 'blue', 'green', 'pink'] as const
 const PHONE = '(max-width: 40rem)'
 
 /** Phone shows the steps as an accordion, as the homepage does. Only one of the two layouts is ever rendered, so the demos keep one state. */
@@ -73,7 +77,7 @@ function Split({ index, wide = false, children, demo }: { index: number; wide?: 
           </span>
           <span className="sr-only">{text.step(index + 1)}</span>
         </p>
-        <span className="pic-box" aria-hidden="true"><PixelIcon name={PICTURES[index]} /></span>
+        <span className="pic-box" aria-hidden="true"><ThickPiece rows={NAMED_ART[PICTURES[index]]} className="how-piece" /></span>
         {children}
       </div>
       <div className="how-demo">{demo}</div>
@@ -101,14 +105,6 @@ function Commands({ lines, what }: { lines: readonly string[]; what: string }) {
       </button>
       <span className="sr-only" role="status">{copied ? text.setup.copied : ''}</span>
     </div>
-  )
-}
-
-function NextArrow({ back = false }: { back?: boolean }) {
-  return (
-    <svg className={back ? 'icon real-go-arrow is-back' : 'icon real-go-arrow'} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" />
-    </svg>
   )
 }
 
@@ -223,7 +219,7 @@ export function Learn({ shell }: { shell: ShellId }) {
 
   const card = (index: number) => (
     <>
-      <span className="pic-box"><PixelIcon name={PICTURES[index]} /></span>
+      <span className="pic-box"><ThickPiece rows={NAMED_ART[PICTURES[index]]} className="how-piece" /></span>
       <span className="card-text"><b>{text.steps[index].title}</b><span>{text.steps[index].short}</span></span>
     </>
   )
@@ -285,9 +281,9 @@ export function Learn({ shell }: { shell: ShellId }) {
       </header>
 
       {phone ? (
-        <div className="how-phone learn-tabs">
+        <div className="how how-phone learn-tabs">
           {text.steps.map((step, index) => (
-            <details key={step.title} className={`how-acc tone-${index + 1}`} open={index === picked}>
+            <details key={step.title} className="how-acc" data-tone={TONES[index]} open={index === picked}>
               <summary>
                 {card(index)}
                 <Icon name="down" />
@@ -297,7 +293,7 @@ export function Learn({ shell }: { shell: ShellId }) {
           ))}
         </div>
       ) : (
-        <div className={switched ? 'how-desk learn-tabs is-switched' : 'how-desk learn-tabs'}>
+        <div className={switched ? 'how how-desk learn-tabs is-switched' : 'how how-desk learn-tabs'}>
           <div role="tablist" aria-label={text.stepsLabel} className="how-cards" onKeyDown={onKey}>
             {text.steps.map((step, index) => (
               <button
@@ -309,7 +305,8 @@ export function Learn({ shell }: { shell: ShellId }) {
                 aria-selected={picked === index}
                 aria-controls={`learn-panel-${index}`}
                 tabIndex={picked === index ? 0 : -1}
-                className={`how-card tone-${index + 1}`}
+                className="how-card"
+                data-tone={TONES[index]}
                 onClick={() => pick(index)}
               >
                 {card(index)}
@@ -317,7 +314,7 @@ export function Learn({ shell }: { shell: ShellId }) {
             ))}
           </div>
 
-          <div className={`how-stage tone-${picked + 1}`}>
+          <div className="how-stage" data-tone={TONES[picked]}>
             {text.steps.map((step, index) => (
               <div
                 key={step.title}
@@ -326,7 +323,8 @@ export function Learn({ shell }: { shell: ShellId }) {
                 aria-labelledby={`learn-tab-${index}`}
                 tabIndex={picked === index ? 0 : -1}
                 data-hidden={picked !== index || undefined}
-                className={`how-panel tone-${index + 1}`}
+                className="how-panel"
+                data-tone={TONES[index]}
               >
                 {body(index)}
               </div>
@@ -344,10 +342,10 @@ export function Learn({ shell }: { shell: ShellId }) {
           {text.faq.items(levelNumber(PUSH_LEVEL)).map((item, index) => {
             const isOpen = open === index
             return (
-              <li key={item.q} className={`faq-item tone-${(index % 4) + 1}${isOpen ? ' is-open' : ''}`}>
+              <li key={item.q} className={isOpen ? 'faq-item is-open' : 'faq-item'} data-tone={TONES[index % TONES.length]}>
                 <h3>
                   <button type="button" className="faq-q" aria-expanded={isOpen} aria-controls={`faq-a-${index}`} onClick={() => setOpen(isOpen ? undefined : index)}>
-                    <span className="pic-box"><PixelIcon name={item.picture} /></span>
+                    <ThickPiece rows={NAMED_ART[item.picture]} className="faq-piece" />
                     <span>{item.q}</span>
                     <Icon name="down" className="faq-chevron" />
                   </button>
@@ -373,7 +371,7 @@ export function LearnEnd({ shell, onPlay }: { shell: ShellId; onPlay: () => void
             <h2 id="learn-end" className="real-title">{t.heading}</h2>
             <p className="real-lead">{t.lead}</p>
           </div>
-          <figure className="real-term" aria-label={t.bar}>
+          <RealTerm label={t.bar}>
             <figcaption className="real-term-bar">
               <span>{t.bar}</span>
               <span className="real-term-shell">{strings.home.shells.names[shell]}</span>
@@ -393,10 +391,9 @@ export function LearnEnd({ shell, onPlay }: { shell: ShellId; onPlay: () => void
                 <span className="real-caret" />
               </span>
             </pre>
-          </figure>
+          </RealTerm>
           <button type="button" className="real-go" onClick={onPlay}>
-            <span>{t.play}</span>
-            <NextArrow />
+            {t.play}
           </button>
         </section>
       </div>

@@ -383,10 +383,10 @@ export const strings = {
       lead: 'The questions people ask before their first commit.',
       // `push` is the number of the Rookie level that pushes.
       items: (push: number) => [
-        { q: 'What is the difference between git and GitHub?', a: 'git runs on your computer and keeps the history. GitHub is a website that stores a copy, so other people can see it and work on it too.', picture: 'graph' },
-        { q: 'Where does git keep my history?', a: 'In a hidden folder called .git inside your project. Delete that folder and the project forgets its past, so leave it alone.', picture: 'eye' },
-        { q: 'Do I need a GitHub account to start?', a: `No. Every level runs on a practice remote. You need an account when you push your own project, and Rookie level ${push} shows you how.`, picture: 'key' },
-        { q: 'Do I have to memorise commands?', a: 'No. Pick a command under the terminal and see what git does. Commands stick through use, not drilling.', picture: 'terminal' },
+        { q: 'What is the difference between git and GitHub?', a: 'git runs on your computer and keeps the history. GitHub is a website that stores a copy, so other people can see it and work on it too.', picture: 'cloud' },
+        { q: 'Where does git keep my history?', a: 'In a hidden folder called .git inside your project. Delete that folder and the project forgets its past, so leave it alone.', picture: 'history' },
+        { q: 'Do I need a GitHub account to start?', a: `No. Every level runs on a practice remote. You need an account when you push your own project, and Rookie level ${push} shows you how.`, picture: 'badge' },
+        { q: 'Do I have to memorise commands?', a: 'No. Pick a command under the terminal and see what git does. Commands stick through use, not drilling.', picture: 'book' },
       ] as const,
     },
     end: {

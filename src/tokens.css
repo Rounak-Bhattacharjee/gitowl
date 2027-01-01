@@ -203,7 +203,7 @@
   --edge-down: url("./masks/edge-down.svg?no-inline");
   --edge-side: url("./masks/edge-side.svg?no-inline");
   /* Logbook: a level row is the phone's level card at every width, the picture on its colour at the start */
-  --lb-side: 96px; --lb-piece: 48px; --lb-piece-in: 18px; --lb-piece-down: 0px; --lb-words: 20px; --lb-num-at: 12px; --fs-lb-num: 20px; --lb-steps: 44rem;
+  --lb-side: 96px; --lb-piece: 48px; --lb-piece-in: 18px; --lb-piece-down: 0px; --lb-words: 20px; --lb-num-at: 12px; --fs-lb-num: 20px; --lb-steps: 44rem; --faq-in: 20px; --faq-piece: 40px;
   --safe-side: 104px; --safe-piece: 60px;
   color-scheme: light;
 }
@@ -252,7 +252,7 @@
 @media (max-width: 76rem) { :root { --fs-slogan: 24px; --slogan-line: 20px; } }
 @media (max-width: 70rem) { :root { --hl-dot: 5px; --fs-slogan: 22px; --slogan-line: 18px; --hero-lower: 12px; --cards-room: 80px; --value-piece: 48.6px; --band-room: 96px; --path-room: 120px; --fs-band: 60px; --path-gap: 16px; --shelf-over: 32px; --how-room: 96px; --end-room: 112px; --end-pad: 88px 80px; --shelf-quiet: 72px; --lc-piece: 60px; --fs-lc-num: 24px; } }
 @media (max-width: 64rem) { :root { --end-dot: 6px; --lc-piece: 64px; --lc-over: 34px; --lc-under: 10px; --lc-num-pad: 16px; --lc-chapter-pad: 14px 16px 0 32px; --lc-text-pad: 2px 16px 14px 32px; --lc-foot: 28px; --lc-foot-room: 8px; --lc-tag-up: -10px; --lc-tag-out: -6px; } }
-@media (max-width: 40rem) { :root { --shelf-pin: 78px; --how-room: 80px; --how-pic: 36px; --end-room: 88px; --end-pad: 64px; --end-steps: 16px 14px 18px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
+@media (max-width: 40rem) { :root { --faq-in: 16px; --faq-piece: 36px; --shelf-pin: 78px; --how-room: 80px; --how-pic: 36px; --end-room: 88px; --end-pad: 64px; --end-steps: 16px 14px 18px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
 @media (max-width: 22.5rem) { :root { --lc-tag-out: -2px; } }
 @media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; --band-room: 80px; --path-room: 104px; --band-to-lines: 32px; --fs-band: 48px; --band-piece: 50px; --band-gap: 28px; --band-near: 14px; --band-label: 42px; } }
 @media (max-width: 40rem) { :root { --lb-side: 84px; --lb-piece: 44px; --lb-piece-in: 8px; --lb-piece-down: 10px; --lb-words: 16px; --lb-num-at: 10px; } }

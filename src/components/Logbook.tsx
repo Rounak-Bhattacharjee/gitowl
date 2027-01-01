@@ -16,7 +16,7 @@ import { LevelStars, TONES } from './LevelCard'
 import { ThickPiece } from './Piece'
 import { Pins } from './Pins'
 import { RealTerm } from './RealTerm'
-import { LEVEL_ART } from '../pixelArt'
+import { LEVEL_ART, NAMED_ART } from '../pixelArt'
 
 const text = strings.logbook
 
@@ -252,7 +252,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
 
       <section ref={safeBox} className="lb-safe" data-tone="blue" aria-labelledby="lb-safe">
         <span className="lb-safe-art" aria-hidden="true">
-          <ThickPiece rows={LEVEL_ART[3]} className="safe-piece" />
+          <ThickPiece rows={NAMED_ART.safe} className="safe-piece" />
         </span>
         <div className="lb-safe-copy">
           <h2 id="lb-safe" className="lb-h2">{text.safeHeading}</h2>

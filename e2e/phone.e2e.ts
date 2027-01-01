@@ -840,8 +840,18 @@ test.describe('pressing', () => {
     // Only the press is under test: nothing opens on release.
     await page.evaluate(() => addEventListener('click', (event) => (event.preventDefault(), event.stopImmediatePropagation()), true))
     for (const selector of ['.phone-back', '.level-open', '.host-whisper', '.mission-open', '.term-change', '.goal-picture', '.strip-button:not(.goal-picture)', '.keys-switch', '.term-run', '.word', '.again']) await press(selector)
+    // A coloured row darkens its own colour instead.
     await page.goto('/#/learn')
-    await press('main summary')
+    const row = page.locator('main summary').nth(1)
+    const colour = () => row.evaluate((element) => getComputedStyle(element).backgroundColor)
+    await row.scrollIntoViewIfNeeded()
+    const rest = await colour()
+    const box = (await row.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await expect.poll(colour, 'row pressed').not.toBe(rest)
+    await page.mouse.up()
+    await expect.poll(colour, 'row let go').toBe(rest)
   })
 })
 
