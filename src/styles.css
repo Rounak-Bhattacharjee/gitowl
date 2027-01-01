@@ -344,7 +344,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
 .concept-graph text { fill: var(--text); font: var(--fs-small) var(--font-mono); }
 .done-when { display: grid; gap: var(--s-2); }
 .done-when ul { display: grid; gap: var(--s-1); padding-inline-start: var(--s-5); list-style: disc; }
-.note-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); min-block-size: calc(var(--target-min) + var(--s-2)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) calc(var(--s-4) * -1); padding: var(--s-2) var(--s-8) 0 var(--s-5); color: var(--text-soft); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); }
+.note-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); min-block-size: calc(var(--target-min) + var(--s-2)); margin: calc(var(--s-5) * -1) calc(var(--s-5) * -1) calc(var(--s-4) * -1); padding: var(--s-2) var(--s-8) 0 var(--s-5); color: var(--text-soft); font: var(--fw-strong) var(--fs-note-band)/var(--leading) var(--font-body); }
 /* The result sits across from the title, on the card's two edges; it drops under a title too long to share the line. */
 .note-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
 .note-title h2 { padding-inline-end: 0; }
@@ -755,7 +755,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .slip { filter: drop-shadow(var(--sticker) var(--sticker) 0 var(--sticker-shadow)); }
 .slip > * { border-inline: var(--line-2) solid var(--sticker-line); background-color: var(--surface); }
 .stage-clear .card-close { grid-area: 1 / 1; position: relative; z-index: 1; align-self: start; justify-self: end; inset: auto; margin: var(--s-3) calc(var(--s-3) + var(--sticker)) 0 0; background: var(--ticket-band); color: var(--on-ticket-band); animation: slip-drop var(--d-move) var(--ease-pop) both; }
-.slip-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); padding-inline: var(--s-5) var(--s-8); border-block: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel) var(--r-panel) 0 0; background-color: var(--ticket-band); color: var(--on-ticket-band); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); text-align: start; }
+.slip-band { display: flex; align-items: center; min-block-size: calc(var(--target-min) + var(--s-5)); padding-inline: var(--s-5) var(--s-8); border-block: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel) var(--r-panel) 0 0; background-color: var(--ticket-band); color: var(--on-ticket-band); font: var(--fw-strong) var(--fs-note-band)/var(--leading) var(--font-body); text-align: start; }
 /* a quiet dotted field behind the win */
 .slip-head { position: relative; display: grid; gap: var(--s-4); padding: var(--s-5) calc(var(--s-5) + var(--line-2)); }
 /* the same title as every other card over a level */
@@ -828,7 +828,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .sticker-btn:active { translate: var(--sticker) var(--sticker); box-shadow: 0 0 0 var(--sticker-shadow); }
   .term-tab:not(:has(input:checked)):hover { color: var(--term-text); }
   /* the art reacts: the picture hops on a card under the pointer */
-  .lb-lv:hover .pixel-icon, .how-card:hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); }
+  .how-card:hover .pixel-icon { translate: 0 calc(var(--s-1) * -1); }
   .real-go:hover .real-go-arrow { translate: var(--s-1) 0; }
   .real-go:dir(rtl):hover .real-go-arrow { translate: calc(var(--s-1) * -1) 0; }
   .home-foot a:hover { color: var(--bar-text); text-decoration: underline; }
@@ -1101,16 +1101,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .lb-empty { margin-block-end: var(--s-5); color: var(--text-soft); font: var(--type-lead); }
 .lb-levels ol { display: grid; gap: var(--s-5); }
 
-.lb-lv { --art: var(--art-1); --art-ink: var(--art-1-ink); --lb-art-w: calc(var(--art-h) + var(--s-4)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
-.lb-lv[data-level="2"] { --art: var(--art-2); --art-ink: var(--art-2-ink); }
-.lb-lv[data-level="3"] { --art: var(--art-3); --art-ink: var(--art-3-ink); }
-.lb-lv[data-level="4"] { --art: var(--art-4); --art-ink: var(--art-4-ink); }
-.lb-lv[data-level="5"] { --art: var(--art-5); --art-ink: var(--art-5-ink); }
-.lb-lv[data-level="6"] { --art: var(--art-6); --art-ink: var(--art-6-ink); }
-.lb-lv[data-level="7"] { --art: var(--art-7); --art-ink: var(--art-7-ink); }
-.lb-lv[data-level="8"] { --art: var(--art-8); --art-ink: var(--art-8-ink); }
-.lb-art .pixel-icon { transition: translate var(--d-quick) var(--ease-out); }
-.lb-lv.is-fresh .lb-art .pixel-icon { opacity: var(--muted); }
+.lb-lv { --lb-art-w: calc(var(--art-h) + var(--s-4)); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); overflow: hidden; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .lb-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-4); inline-size: 100%; min-block-size: var(--art-h); padding-inline-end: var(--s-5); text-align: start; }
 .lb-toggle:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
 .lb-art { position: relative; align-self: stretch; display: grid; place-items: center; inline-size: var(--lb-art-w); background: var(--art); border-inline-end: var(--line-2) solid var(--sticker-line); }
@@ -1120,14 +1111,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .lb-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 /* a filled sticker tag: ink outline, solid status colour, no shadow (shadow means "press me") */
 .lb-tag { display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: var(--tag-h); padding-inline: var(--s-2); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface-2); color: var(--text-soft); white-space: nowrap; font: var(--type-label); }
-.lb-tag .icon { inline-size: var(--icon-s); block-size: var(--icon-s); }
-.lb-lv.is-done .lb-tag { background: var(--ok-strong); color: var(--on-ok); }
-.lb-lv.is-unfinished .lb-tag { background: var(--tip-solid); color: var(--on-tip); }
-.lb-tag { justify-content: center; min-inline-size: calc(var(--s-8) * 1.5); }
-.lb-stars { display: inline-flex; align-items: center; min-block-size: var(--tag-h); padding-inline: var(--s-3); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--surface-2); box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); }
 /* Earned stars keep their dark outline; the rest are a clear grey outline. */
-.lb-stars .star { stroke: var(--text-soft); }
-.lb-stars .star.is-on { stroke: var(--sticker-line); }
 .lb-chevron { inline-size: var(--icon); block-size: var(--icon); transition: rotate var(--d-quick) var(--ease-out); }
 .lb-lv.is-open .lb-chevron { rotate: 180deg; }
 
@@ -1214,9 +1198,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .lb-main { grid-area: main; padding-block: var(--s-3) 0; }
   .lb-status { grid-area: status; justify-self: start; padding-block-end: var(--s-3); }
   /* On phone the stars are plain, no sticker; the raised badge is for desktop. */
-  .lb-stars { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-block-size: 0; }
-  .lb-stars .star { stroke: var(--text-faint); }
-  .lb-stars .star.is-on { stroke: var(--sticker-line); }
   .lb-chevron { grid-area: chev; }
   .lb-panel { padding: var(--s-4); gap: var(--s-4); }
   .lb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1429,7 +1410,7 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 .level-list h2 { display: flex; align-items: center; min-block-size: var(--target-min); padding-inline-start: var(--s-2); font-size: var(--fs-h2-phone); }
 .level-list .card-close { inset-block-start: var(--s-5); }
 .level-group { display: grid; gap: var(--s-1); padding-block-start: var(--s-4); border-block-start: var(--line) solid var(--border); }
-.level-group h3 { display: flex; align-items: center; justify-content: space-between; margin-block-end: var(--s-1); padding-inline: var(--s-2); font: var(--fw-strong) var(--fs-band)/var(--leading) var(--font-body); color: var(--text-soft); }
+.level-group h3 { display: flex; align-items: center; justify-content: space-between; margin-block-end: var(--s-1); padding-inline: var(--s-2); font: var(--fw-strong) var(--fs-note-band)/var(--leading) var(--font-body); color: var(--text-soft); }
 .level-group h3 span { display: inline-flex; align-items: center; min-block-size: var(--tag-h); padding-inline: var(--s-2); border-radius: var(--r-pill); background: var(--surface-2); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
 .level-row { display: flex; align-items: center; gap: var(--s-2); inline-size: 100%; min-block-size: var(--target-min); padding-inline: var(--s-2); border-radius: var(--r-chip); color: var(--text); font: var(--type-ui); text-align: start; transition: background-color var(--d-quick) var(--ease-out); }
 .level-row[aria-current] { background: var(--tip-tint); }

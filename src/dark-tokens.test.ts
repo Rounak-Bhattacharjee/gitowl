@@ -14,6 +14,14 @@ const lum = (hex: string) => {
 const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
 
 describe('dark theme tokens', () => {
+  // Two sizes once shared the name --fs-band: the later one won, and a small line in every note grew to 72 px.
+  it('gives every name one value per theme', () => {
+    for (const start of [':root {', ':root[data-theme="dark"]']) {
+      const names = [...block(start).replace(/\/\*[^]*?\*\//g, '').matchAll(/(--[\w-]+):/g)].map((m) => m[1])
+      expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([])
+    }
+  })
+
   it.each([
     ['--text', '--bg', 4.5], ['--text-soft', '--surface', 4.5], ['--text-faint', '--surface-2', 4.5],
     ['--act-text', '--act-tint', 4.5], ['--ok-text', '--ok-tint', 4.5], ['--tip-text', '--tip-tint', 4.5], ['--no-text', '--no-tint', 4.5], ['--info-text', '--info-tint', 4.5],

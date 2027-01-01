@@ -352,8 +352,8 @@ test('on the Logbook, with no pin won, the pin shelf keeps an even, section-size
   await expect(page.getByRole('heading', { name: 'Logbook', level: 1 })).toBeVisible()
   const gaps = await page.evaluate(() => {
     const y = (sel: string, edge: 'top' | 'bottom') => document.querySelector(sel)!.getBoundingClientRect()[edge]
-    const pinsEnd = Math.max(...[...document.querySelectorAll('.pin-shelf .pin-state')].map((el) => el.getBoundingClientRect().bottom))
-    return { above: y('.pin-shelf header', 'top') - y('.lb-levels', 'bottom'), below: y('.lb-safe', 'top') - pinsEnd }
+    const pinsEnd = Math.max(...[...document.querySelectorAll('.np .np-state')].map((el) => el.getBoundingClientRect().bottom))
+    return { above: y('.np header', 'top') - y('.lb-levels', 'bottom'), below: y('.lb-safe', 'top') - pinsEnd }
   })
   // The shelf's padding is room for confetti, and there is none yet: it was 160 px of empty paper on each side.
   expect(gaps.below).toBeLessThanOrEqual(100)

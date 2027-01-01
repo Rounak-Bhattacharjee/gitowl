@@ -33,6 +33,8 @@ export type LevelRecord = {
   passedAt: number | null
   /** Runs in which the player got somewhere: a goal met, a hint or a Check it. Mia's note shows the next number. */
   attempts: number
+  /** The player ticked "I did this on my own computer" in the Logbook. Their word: nothing checks it. */
+  doneForReal: boolean
 }
 
 export type Theme = 'light' | 'dark'
@@ -57,7 +59,7 @@ export type Progress = {
   levels: Record<number, LevelRecord>
 }
 
-export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [], startedAt: null, passedAt: null, attempts: 0 })
+export const emptyRecord = (): LevelRecord => ({ started: false, passed: false, failedChecks: 0, hintsUsed: 0, stars: 0, goalsMet: 0, goalsTotal: 0, metGoals: [], startedAt: null, passedAt: null, attempts: 0, doneForReal: false })
 
 export const fresh = (): Progress => ({
   version: VERSION,
@@ -95,6 +97,7 @@ function readRecord(value: unknown): LevelRecord {
     startedAt: time(value.startedAt),
     passedAt: time(value.passedAt),
     attempts: count(value.attempts),
+    doneForReal: value.doneForReal === true,
   }
 }
 
@@ -238,6 +241,8 @@ export const attemptsBefore = (saved: LevelRecord) => saved.attempts || (saved.p
 
 export const setAttempts = (progress: Progress, id: number, attempts: number): Progress =>
   update(progress, id, (old) => (attempts <= old.attempts ? old : { ...old, attempts }))
+
+export const setDoneForReal = (progress: Progress, id: number, doneForReal: boolean): Progress => update(progress, id, (old) => ({ ...old, doneForReal }))
 
 export const failCheck = (progress: Progress, id: number): Progress => update(progress, id, (old) => ({ ...old, failedChecks: old.failedChecks + 1 }))
 

@@ -1,4 +1,4 @@
-/* The new homepage (owner, 2026-12-31). Loaded after styles.css. Only the homepage uses these rules; the header, the phone menu and the footer are shared and stay in styles.css. */
+/* The new look (owner, 2026-12-31). Loaded after styles.css. It began on the homepage; a page with the class "home" around it gets the same colours, pictures and ending. What only the other pages need is in pages.css; the header, the phone menu and the footer stay in styles.css. */
 
 /* one hue per box: --row its soft paper, --key its edge, --lit its full colour */
 .home [data-tone="gold"], .ticket { --row: var(--gold-soft); --mid: var(--gold-mid); --key: var(--gold-edge); --lit: var(--gold-fill); --top: var(--gold-top); --pick: var(--gold-pick); }
@@ -37,7 +37,7 @@
 .slogan[data-on] { opacity: 1; scale: 1; transition: opacity var(--d-quick) var(--ease-out), scale var(--d-base) var(--ease-out); }
 .slogan span { --p: var(--slogan-dot); padding: var(--slogan-pad); font: var(--fw-regular) var(--fs-slogan)/var(--slogan-line) var(--font-pixel); }
 /* a sticker: pixel corners and a white cut edge, drawn with shadows of --p. Slogans, and Done and Next on the level cards. */
-.slogan span, .lc-tag span { --cut: var(--art-paper); display: block; margin: calc(var(--p) * 2); background: var(--c); color: var(--art-line); white-space: nowrap;
+.slogan span, .lc-tag span, .lb-tag { --cut: var(--art-paper); display: block; margin: calc(var(--p) * 2); background: var(--c); color: var(--art-line); white-space: nowrap;
   box-shadow: 0 calc(var(--p) * -1) var(--c), 0 var(--p) var(--c), calc(var(--p) * -1) 0 var(--c), var(--p) 0 var(--c),
     0 calc(var(--p) * -2) var(--cut), 0 calc(var(--p) * 2) var(--cut), calc(var(--p) * -2) 0 var(--cut), calc(var(--p) * 2) 0 var(--cut),
     calc(var(--p) * -1) calc(var(--p) * -1) var(--cut), var(--p) calc(var(--p) * -1) var(--cut), calc(var(--p) * -1) var(--p) var(--cut), var(--p) var(--p) var(--cut); }
@@ -218,22 +218,22 @@
 }
 
 /* ---- Your path. The set picker and the scores share one quiet edge; each level card has its own colour. */
-.path { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
-[data-theme="dark"] .path { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
-.path .pick select { padding-inline: var(--pick-start) var(--pick-end); }
-.path .pick > .set-mark { inset-inline-start: var(--s-3); }
-.path .set-mark { inline-size: var(--set-mark); block-size: var(--set-mark); }
-.path .set-piece { --px: var(--lit); inline-size: var(--set-piece); block-size: auto; overflow: visible; }
+:is(.path, :where(.home) :where(.lb-head, .lb-stats)) { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] :is(.path, :where(.home) :where(.lb-head, .lb-stats)) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+:is(.path, .lb-head) .pick select { padding-inline: var(--pick-start) var(--pick-end); }
+:is(.path, .lb-head) .pick > .set-mark { inset-inline-start: var(--s-3); }
+:is(.path, .lb-head) .set-mark { inline-size: var(--set-mark); block-size: var(--set-mark); }
+:is(.path, .lb-head) .set-piece { --px: var(--lit); inline-size: var(--set-piece); block-size: auto; overflow: visible; }
 @supports (appearance: base-select) {
-  .path .pick select::picker(select) { padding: var(--pick-list); }
-  .path .pick option { gap: var(--pick-gap); padding-inline: var(--pick-list) var(--s-3); }
-  .path .pick option:checked { background: var(--mid); color: var(--text); }
+  :is(.path, .lb-head) .pick select::picker(select) { padding: var(--pick-list); }
+  :is(.path, .lb-head) .pick option { gap: var(--pick-gap); padding-inline: var(--pick-list) var(--s-3); }
+  :is(.path, .lb-head) .pick option:checked { background: var(--mid); color: var(--text); }
 }
 
 .path .stats { margin-block-start: var(--score-room); }
-.path .stat-cell { padding-inline: var(--score-pad); background: var(--mid); }
-.path .stat-cell dd { color: color-mix(in oklab, var(--key) var(--figure-part), var(--art-line)); }
-[data-theme="dark"] .path .stat-cell dd { color: var(--lit); }
+:is(.path, .lb-stats) .stat-cell { padding-inline: var(--score-pad); background: var(--mid); }
+:is(.path, .lb-stats) .stat-cell dd { color: color-mix(in oklab, var(--key) var(--figure-part), var(--art-line)); }
+[data-theme="dark"] :is(.path, .lb-stats) .stat-cell dd { color: var(--lit); }
 .stats-go { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
 
 /* level card: colour with the picture on top, plain paper with the words below; the colour ends in pixels */
@@ -252,7 +252,7 @@
 .lc-tags { color: var(--text-soft); font: var(--fw-medium) var(--fs-lc-tags)/var(--lc-num-line) var(--font-mono); }
 .lc-foot { display: flex; align-items: center; min-block-size: var(--lc-foot); margin-block-start: var(--lc-foot-room); color: var(--text-soft); font: var(--type-caption); }
 .lc-stars { display: flex; gap: var(--s-1); margin-inline-start: calc(var(--line) * -1); }
-.lc-star { inline-size: var(--lc-star); block-size: var(--lc-star); }
+.lc-star { flex: none; inline-size: var(--lc-star); block-size: var(--lc-star); }
 .lc-star-face { fill: var(--star-face); }
 .lc-star-edge { fill: var(--star-edge); }
 .lc-star.is-off .lc-star-face { fill: none; }
@@ -287,7 +287,7 @@
   .lc-stars { gap: var(--line); }
 }
 
-/* ---- pin shelf: hexagons that stand in space. Won ones in the set's colour, the others the same in grey (owner, 2027-01-01). Class np: the Logbook still has the older .pin-shelf. */
+/* ---- pin shelf: hexagons that stand in space. Won ones in the set's colour, the others the same in grey (owner, 2027-01-01). The Logbook shows the same shelf in less room (pages.css). */
 .np { position: relative; isolation: isolate; min-block-size: var(--shelf-tall); margin-block: var(--shelf-over) calc(var(--shelf-bits) * -1); padding-block: calc(var(--shelf-bits) + var(--shelf-quiet)); }
 .np header { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
 .np header > * { margin: 0; }
@@ -384,7 +384,7 @@ button.np-item { cursor: pointer; }
   [data-theme="dark"] .how .how-acc[open] summary:active { background: color-mix(in srgb, var(--sticker-line) var(--how-press), var(--top)); }
 }
 
-/* ---- the ending and the footer. Learn and the Logbook end the same way and keep styles.css alone until their own turn. */
+/* ---- the ending and the footer. The Logbook ends the same way; Learn keeps styles.css alone until its own turn. */
 .home main .home-end { margin-block-start: var(--end-room); padding-block: var(--end-pad); }
 /* the top edge breaks into pixels like the coloured part of the level cards */
 .home main .home-end::before { inset-block-end: calc(100% - var(--line)); block-size: calc(var(--end-dot) * 4); clip-path: inset(calc(var(--line-2) + var(--line)) 0 0); background: var(--end-bg); mask: var(--edge-up) 50% 100% / calc(var(--end-dot) * 5) calc(var(--end-dot) * 4) repeat-x; }
@@ -444,7 +444,7 @@ button.np-item { cursor: pointer; }
   .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
   .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
-  :is(.value, .lc, .how-card):hover .thick-piece { transform: var(--thick-turn); }
+  :is(.value, .lc, .how-card, .lb-toggle):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }
@@ -456,7 +456,7 @@ button.np-item { cursor: pointer; }
 /* high contrast paints a plate behind each line, which would cut the "g" of the line above */
 @media (forced-colors: active) {
   .display .line { forced-color-adjust: none; color: CanvasText; }
-  .slogan span, .lc-tag span { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
+  .slogan span, .lc-tag span, .lb-tag { border: var(--line-2) solid CanvasText; background: Canvas; color: CanvasText; }
   .live-hash, .live-count { border: var(--line) solid CanvasText; }
   .np-face { forced-color-adjust: none; }
   .is-back > .ticket-body .mini-term::after, .value::before, .band-lines::before, .band-lines::after { content: none; }

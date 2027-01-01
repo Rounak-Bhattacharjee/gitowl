@@ -107,7 +107,7 @@ const onAnimationEnd = (event: AnimationEvent<HTMLLIElement>) => {
   if (event.animationName === 'np-turn') event.currentTarget.classList.remove('go')
 }
 
-/** The homepage's pin shelf: a won pin is the button that opens the post creator, a grey one says how far there is to go.
+/** The pin shelf of the homepage and the Logbook: a won pin is the button that opens the post creator, a grey one says how far there is to go.
  *  Pins and confetti drop once, when the shelf scrolls into view; the styles leave that out under reduced motion. */
 export function Pins({ progress }: { progress: Progress }) {
   return hasShelf(progress) ? <Shelf progress={progress} /> : null

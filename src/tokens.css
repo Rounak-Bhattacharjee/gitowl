@@ -51,7 +51,7 @@
   /* more type */
   /* Type scale (owner, 2026-12-09): four reading sizes, 13 / 15 / 18 / 24. The old names stay as aliases so no rule changes meaning.
      Code is the one mono size (--fs-term); pixel headlines (32, 40, 72, 96) are display type for headings and big numbers only. */
-  --fs-band: 15px; /* the small line in the head of a note or ticket */
+  --fs-note-band: 15px; /* the small line in the head of a note or ticket */
   --fs-large: 18px; --fs-lead: 18px; --fs-micro: 13px; --fs-label: 13px; --fs-ui: 15px; --fs-head: 24px; --fs-stat: 24px;
   --fs-input: 16px;      /* phones zoom into inputs smaller than this */
   --fw-regular: 400; --fw-medium: 500; --fw-strong: 600; --fw-bold: 700;   /* sans uses 400 / 600 / 700 only; 500 is for mono */
@@ -202,6 +202,9 @@
   --edge-up: url("./masks/edge-up.svg?no-inline");
   --edge-down: url("./masks/edge-down.svg?no-inline");
   --edge-side: url("./masks/edge-side.svg?no-inline");
+  /* Logbook: a level row is the phone's level card at every width, the picture on its colour at the start */
+  --lb-side: 96px; --lb-piece: 48px; --lb-piece-in: 18px; --lb-piece-down: 0px; --lb-words: 20px; --lb-num-at: 12px; --fs-lb-num: 20px; --lb-steps: 44rem;
+  --safe-side: 104px; --safe-piece: 60px;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -252,6 +255,8 @@
 @media (max-width: 40rem) { :root { --shelf-pin: 78px; --how-room: 80px; --how-pic: 36px; --end-room: 88px; --end-pad: 64px; --end-steps: 16px 14px 18px; --shelf-bits: 48px; --shelf-quiet: 48px; --shelf-list: 32px; --shelf-tall: 33.3125rem; --path-cards: 24px; --score-room: 32px; --score-pad: 12px; --lc-low: 135px; --lc-piece: 48px; --lc-over: 30px; --lc-under: 8px; --lc-side: 84px; --lc-num-pad: 12px; --lc-chapter-pad: 16px 16px 0 28px; --lc-text-pad: 4px 16px 12px 28px; --lc-foot: 24px; --lc-foot-room: 0px; } }
 @media (max-width: 22.5rem) { :root { --lc-tag-out: -2px; } }
 @media (max-width: 40rem) { :root { --hl-dot: 4.5px; --cards-room: 72px; --value-art-w: 76px; --value-piece: 48px; --band-room: 80px; --path-room: 104px; --band-to-lines: 32px; --fs-band: 48px; --band-piece: 50px; --band-gap: 28px; --band-near: 14px; --band-label: 42px; } }
+@media (max-width: 40rem) { :root { --lb-side: 84px; --lb-piece: 44px; --lb-piece-in: 8px; --lb-piece-down: 10px; --lb-words: 16px; --lb-num-at: 10px; } }
+@media (max-width: 22.5rem) { :root { --lb-side: 72px; --lb-piece-in: 2px; --lb-words: 8px; } }
 @media (prefers-reduced-motion: reduce) {
   :root { --d-press: 0ms; --d-quick: 0ms; --d-base: 0ms; --d-move: 0ms; --d-slow: 0ms; }
 }

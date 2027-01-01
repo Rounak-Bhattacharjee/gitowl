@@ -1,0 +1,81 @@
+/* The new look on the pages beside the homepage (owner, 2027-01-01: full look everywhere). Loaded after home.css, which holds everything they share with it. */
+
+/* ---- Logbook: the line under the title and the report terminal are the homepage's */
+.home .lb-head .home-lead { color: var(--text-soft); }
+.home .lb-run { padding: var(--end-steps); }
+
+/* ---- Logbook. A level row is the homepage's level card lying down: colour with the picture, a pixel edge, plain paper with the words. */
+.lb-lv { --sticker-line: var(--key); --sticker-shadow: var(--key); }
+[data-theme="dark"] .lb-lv { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+.lb-art { justify-items: start; inline-size: var(--lb-side); border: 0; background: var(--top); }
+.lb-art::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(100% - var(--lc-seam)) auto; inline-size: var(--lc-edge); background: var(--top); mask: var(--edge-side) 0 50% / var(--lc-edge) var(--lc-edge-step) repeat-y; }
+.lb-art:dir(rtl)::after { scale: -1 1; }
+.lb-piece { inline-size: var(--lb-piece); aspect-ratio: 1; margin-block-start: var(--lb-piece-down); margin-inline-start: calc(var(--lb-piece-in) + var(--s-2)); }
+.lb-num { inset: var(--lb-num-at) auto auto var(--lb-num-at); min-block-size: 0; padding: 0; background: none; color: var(--art-line); font: var(--fw-regular) var(--fs-lb-num)/1 var(--font-pixel); }
+.lb-num:dir(rtl) { inset-inline: var(--lb-num-at) auto; }
+[data-theme="dark"] .lb-num { color: var(--text); }
+.lb-main { padding-inline-start: var(--lb-words); }
+
+/* how it went: stars and a sticker; a level not started yet only says so */
+.lb-tag { --p: var(--line-2); --c: var(--tag-blue); min-block-size: 0; padding: var(--lc-tag-pad); border: 0; border-radius: 0; font: var(--fw-bold) var(--fs-lc-tags)/var(--lc-tag-line) var(--font-body); rotate: var(--slogan-tilt-back); filter: drop-shadow(var(--lc-tag-drop) var(--lc-tag-drop) 0 var(--sticker-shadow)); }
+.is-done .lb-tag { --c: var(--tag-green); rotate: var(--slogan-tilt); }
+[data-theme="dark"] .is-done .lb-tag { --c: var(--surface-2); --cut: var(--frame); color: var(--text); }
+.lb-plain { color: var(--text-soft); font: var(--type-caption); }
+
+/* buttons keep their own edge inside a coloured box */
+.home :is(.lb-panel, .lb-safe-actions) > .sticker-btn:not(.is-primary) { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] .home :is(.lb-panel, .lb-safe-actions) > .sticker-btn:not(.is-primary) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+.lb-panel > .is-primary { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+
+/* do it for real: one folded line, no colour and no box of its own; the steps show when asked for */
+.lb-fold { border-block: var(--line-2) solid var(--sticker-line); font: var(--type-body); }
+.lb-fold summary { display: flex; align-items: center; gap: var(--s-2); min-block-size: calc(var(--btn-h) + var(--s-1)); padding-inline: var(--s-5); font: var(--type-ui); cursor: pointer; list-style: none; }
+.lb-fold summary::-webkit-details-marker { display: none; }
+.lb-fold summary:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
+.lb-fold summary .icon { inline-size: var(--icon); block-size: var(--icon); }
+.lb-fold-done { color: var(--ok-text); }
+.lb-fold-arrow { margin-inline-start: auto; transition: rotate var(--d-quick) var(--ease-out); }
+.lb-fold[open] .lb-fold-arrow { rotate: 180deg; }
+.lb-levels .lb-steps { gap: var(--s-2); margin-block-start: var(--s-2); counter-reset: step; }
+.lb-steps, .lb-care { max-inline-size: calc(var(--lb-steps) + var(--s-5) * 2); padding-inline: var(--s-5); text-wrap: pretty; }
+.lb-steps li { display: grid; grid-template-columns: var(--s-5) minmax(0, 1fr); gap: var(--s-2); overflow-wrap: anywhere; counter-increment: step; }
+.lb-steps li::before { content: counter(step); color: var(--text-soft); }
+.lb-care { margin-block: var(--s-3) var(--s-2); color: var(--text-soft); font: var(--type-caption); }
+.lb-did { display: flex; align-items: center; gap: var(--s-3); inline-size: fit-content; min-block-size: var(--target-min); margin-inline: var(--s-5); margin-block-end: var(--s-3); font: var(--type-ui); cursor: pointer; }
+.lb-did input { flex: none; inline-size: var(--icon); block-size: var(--icon); accent-color: var(--ok-strong); }
+.lb-panel > .lb-note:has(+ .lb-fold) { border-block-end: 0; }
+@media (hover: hover) { .lb-fold summary:hover { background: var(--surface-2); } }
+
+/* the shelf in less room than on the homepage: here it stands between two lists */
+.lb-page .np { --shelf-over: var(--s-4); --shelf-bits: var(--s-5); --shelf-quiet: var(--s-7); --shelf-tall: 0px; }
+.lb-page .np-hint[data-unseen] { display: none; }   /* no level is won while this page is open, so nothing can move */
+.lb-page .np + .lb-safe { margin-block-start: calc(var(--s-6) + var(--s-2)); }
+@media (max-width: 64rem) {
+  .lb-page .np { --shelf-over: calc(var(--s-4) * -1); }
+  .lb-page .np + .lb-safe { margin-block-start: var(--s-2); }
+  .lb-page .np-bits { inset-block: var(--s-3); }   /* clear of the heading and the last line */
+}
+
+/* the progress box: a small card of the homepage, pixels behind the picture. Its edge is set directly: the windows that open from inside it must not inherit the colour. */
+.lb-safe[data-tone] { border-color: var(--key); background: var(--mid); box-shadow: var(--sticker) var(--sticker) 0 var(--key); }
+[data-theme="dark"] .lb-safe[data-tone] { border-color: var(--frame); box-shadow: var(--sticker) var(--sticker) 0 var(--under); }
+.lb-safe[data-tone] .lb-safe-copy p:not(.lb-nosave) { color: var(--text); }
+.lb-safe-art { position: relative; align-self: stretch; display: grid; place-items: center; inline-size: var(--safe-side); margin-block: calc(var(--s-5) * -1); margin-inline: calc(var(--s-6) * -1) calc(var(--s-6) * -1); border-start-start-radius: calc(var(--r-panel) - var(--line-2)); border-end-start-radius: calc(var(--r-panel) - var(--line-2)); overflow: clip; }
+.lb-safe-art::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--fade-w); background: color-mix(in srgb, var(--key) var(--fade-part), var(--mid)); mask: var(--dots-start) 0 0 / var(--fade-w) var(--fade-h) repeat-y; }
+.lb-safe-art:dir(rtl)::before { scale: -1 1; }
+[data-theme="dark"] .lb-safe-art::before { background: color-mix(in srgb, var(--frame) var(--fade-part), var(--mid)); }
+.safe-piece { inline-size: var(--safe-piece); aspect-ratio: 1; }
+@media (min-width: 70.01rem) {
+  .lb-safe:has(> .lb-safe-art) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s-6); }
+  .lb-safe-art + .lb-safe-copy { max-inline-size: none; }
+}
+/* phone: words and buttons only, all on one left edge (owner, 2027-01-01). Tablet the same: its words are centred, a picture beside them has no place. */
+@media (max-width: 70rem) { .lb-safe-art { display: none; } }
+@media (max-width: 40rem) {
+  .lb-main { padding-inline-start: var(--lb-words); }
+  .lb-status { padding-inline-start: var(--lb-words); }
+  .lb-fold summary, .lb-steps, .lb-care { padding-inline: var(--s-4); }
+  .lb-did { margin-inline: var(--s-4); }
+}
+@media (max-width: 22.5rem) { .lb-status { gap: var(--s-1); } }
+@media (forced-colors: active) { .lb-safe-art::before { content: none; } }

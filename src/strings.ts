@@ -239,6 +239,9 @@ export const strings = {
     minutes: (min: number) => (min < 1 ? 'under 1 min' : min < 60 ? `${min} min` : min < 2880 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} days`),
     learned: 'What it taught',
     tipLabel: 'Tip',
+    /** The folded line under a finished level; its name until ticked is result.realSummary. */
+    realDone: 'Done for real',
+    realTick: 'I did this on my own computer',
     openLevel: (level: number, state: 'done' | 'unfinished' | 'fresh') =>
       state === 'done' ? `Replay level ${level}` : state === 'unfinished' ? `Continue level ${level}` : `Start level ${level}`,
     xpEarned: 'XP earned',
@@ -570,13 +573,14 @@ export const strings = {
       'all rights reserved',
       'Don’t post it in a public issue',
     ],
-    updated: 'Updated 19 December 2026',
+    updated: 'Updated 1 January 2027',
     lead: 'GitOwl doesn’t collect anything about you. It has no accounts, no tracking and no analytics, and the game sets no cookies. This page says what’s saved on your device, what isn’t, and the few rules that come with playing.',
     onDevice: {
       heading: 'What stays on your device',
       intro: 'GitOwl saves one item in your browser, named gitowl.progress, so your place is still there when you come back. It holds:',
       items: [
         'which levels you started and passed, goals met, hints used, failed checks, stars and times',
+        'which levels you ticked as done on your own computer',
         'your XP, your streak and the date you last played',
         'your theme, your terminal choice and, if you switched it, GitHub or GitLab for the team repository',
         'whether you finished the practice sign-in',

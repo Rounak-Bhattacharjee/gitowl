@@ -1,6 +1,6 @@
 import { levels } from './levels'
 import { describe, expect, it } from 'vitest'
-import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, emptyRecord, opensNote, fromOtherTab } from './progress'
+import { exportProgress, failCheck, fresh, load, markActive, minutesTaken, nextLevel, parse, passLevel, record, save, setGoals, setHints, startLevel, starsFor, STORAGE_KEY, tryParse, clearSaved, isFresh, xpFor, attemptsBefore, setAttempts, setDoneForReal, emptyRecord, opensNote, fromOtherTab } from './progress'
 
 describe('reading saved progress', () => {
   it('removes a broken saved item once the game starts fresh from it', () => {
@@ -201,6 +201,13 @@ describe('export and import', () => {
   const played = passLevel(startLevel({ ...fresh(), shell: 'zsh', xp: 0 }, 1, 1, Date.UTC(2026, 11, 6)), 1, 1)
   it('brings back exactly what was exported', () => {
     expect(tryParse(exportProgress(played))).toEqual(played)
+  })
+  it('keeps the "done on my own computer" tick, and reads older or odd saves as not ticked', () => {
+    const ticked = setDoneForReal(played, 1, true)
+    expect(tryParse(exportProgress(ticked))).toEqual(ticked)
+    expect(record(passLevel(ticked, 1, 0), 1).doneForReal).toBe(true)
+    expect(record(setDoneForReal(ticked, 1, false), 1).doneForReal).toBe(false)
+    for (const doneForReal of [undefined, 1, 'true', null]) expect(record(parse(JSON.stringify({ version: 1, levels: { 1: { passed: true, doneForReal } } })), 1).doneForReal).toBe(false)
   })
   it('refuses files that are not GitOwl progress', () => {
     for (const raw of [null, '', '{', 'null', '[]', '{"version":99}', '{"levels":{}}', 'x'.repeat(100_001)]) expect(tryParse(raw)).toBeNull()

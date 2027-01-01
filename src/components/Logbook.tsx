@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { detectShell } from '../engine/profiles'
 import { shortTitle } from '../home'
 import { inSet, levelNumber, levels, levelTag, type Level, type SetId } from '../levels'
-import { canSave, exportProgress, fresh, MAX_FILE, minutesTaken, nextLevel, record, tryParse, xpFor, type Progress } from '../progress'
+import { canSave, exportProgress, fresh, MAX_FILE, minutesTaken, nextLevel, record, setDoneForReal, tryParse, xpFor, type Progress } from '../progress'
 import { saveFile, saveFileAndWait } from '../saveFile'
 import { buildReport, deviceText, feedbackUrl, stalledAt, tookText, type Answers } from '../report'
 import { REPO_URL } from './Header'
@@ -12,9 +12,11 @@ import { useResult } from './FloatingNote'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { SetPicker } from './SetPicker'
-import { PinShelf } from './PinShelf'
-import { PixelIcon } from './PixelIcon'
-import { Stars } from './Stars'
+import { LevelStars, TONES } from './LevelCard'
+import { ThickPiece } from './Piece'
+import { Pins } from './Pins'
+import { RealTerm } from './RealTerm'
+import { LEVEL_ART } from '../pixelArt'
 
 const text = strings.logbook
 
@@ -22,6 +24,29 @@ type Props = { set: SetId; onSet: (set: SetId) => void; progress: Progress; setP
 
 /** Two failed checks, or two hints, is when a level earns its tip. */
 const needsTip = (failed: number, hints: number) => failed >= 2 || hints >= 2
+
+type RealProps = { steps: readonly string[]; done: boolean; onDone: (done: boolean) => void }
+
+/** The level's steps for the player's own computer: one quiet line until asked for (owner, 2027-01-01). Ticked, the line itself says so. */
+function ForReal({ steps, done, onDone }: RealProps) {
+  return (
+    <details className="lb-fold">
+      <summary>
+        {done && <Icon name="tick" className="lb-fold-done" />}
+        <span>{done ? text.realDone : strings.result.realSummary}</span>
+        <Icon name="down" className="lb-fold-arrow" />
+      </summary>
+      <ol className="lb-steps">
+        {steps.map((step) => <li key={step}>{step}</li>)}
+      </ol>
+      <p className="lb-care">{strings.result.realBody}</p>
+      <label className="lb-did">
+        <input type="checkbox" checked={done} onChange={(event) => onDone(event.target.checked)} />
+        <span>{text.realTick}</span>
+      </label>
+    </details>
+  )
+}
 
 export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -55,11 +80,14 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
     })
   }, [progress])
   const done = shown.filter((level) => record(progress, level.id).passed).length
+  // The steps of the terminal and host the player uses.
+  const shell = progress.shell ?? detectShell(navigator.userAgent)
+  const stepsOf = (level: Level) => (level.forHost?.(progress.host ?? 'github') ?? level).realWorld(shell)
   const empty = !shown.some((level) => record(progress, level.id).started || record(progress, level.id).passed)
   const totals = [
-    { label: text.xp, value: strings.home.count(progress.xp), tone: 'is-xp' },
-    { label: text.streak, value: strings.home.count(progress.streak), tone: 'is-streak' },
-    { label: strings.home.path.done, value: text.doneValue(done, shown.length), tone: 'is-done' },
+    { label: text.xp, value: strings.home.count(progress.xp), tone: 'gold' },
+    { label: text.streak, value: strings.home.count(progress.streak), tone: 'pink' },
+    { label: strings.home.path.done, value: text.doneValue(done, shown.length), tone: 'green' },
   ]
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -129,14 +157,14 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
       <section className="lb-head" aria-labelledby="lb-title">
         <div className="path-head">
           <h1 id="lb-title" className="home-h2" ref={heading} tabIndex={-1}>{text.title}</h1>
-          <SetPicker set={set} onSet={onSet} records={progress.levels} />
+          <SetPicker set={set} onSet={onSet} records={progress.levels} pieces />
         </div>
         <p className="home-lead">{text.lead}</p>
       </section>
 
       <dl className="stats-list lb-stats" aria-label={text.statsLabel}>
         {totals.map(({ label, value, tone }) => (
-          <div key={label} className={tone ? `stat-cell ${tone}` : 'stat-cell'}>
+          <div key={label} className="stat-cell" data-tone={tone}>
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>
@@ -157,13 +185,13 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
             const isOpen = open.has(level.id)
             const panel = `lb-panel-${level.id}`
             return (
-              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-level={number}>
+              <li key={level.id} className={`lb-lv is-${state}${isOpen ? ' is-open' : ''}`} data-tone={TONES[(number - 1) % TONES.length]}>
                 <h3>
                   <button type="button" className="lb-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => toggle(level.id)}
                     aria-label={text.cardLabel(number, shortTitle(level.title), status, saved.passed ? strings.home.ticket.starsLabel(saved.stars) : '')}>
                     <span className="lb-art" aria-hidden="true">
                       <span className="lb-num">{number}</span>
-                      <PixelIcon level={level.id} />
+                      <ThickPiece rows={LEVEL_ART[level.id]} className="lb-piece" />
                     </span>
                     <span className="lb-main">
                       <span className="lv-chapter">{strings.header.chapters[level.chapter]}</span>
@@ -174,12 +202,9 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
                       </span>
                     </span>
                     <span className="lb-status">
-                      {/* A small sticker beside the tag. The tag is a fixed width, so the sticker sits in the same place on every row that has one. */}
-                      {saved.passed && <span className="lb-stars"><Stars count={saved.stars} /></span>}
-                      <span className="lb-tag">
-                        {saved.passed && <Icon name="tick" />}
-                        {status}
-                      </span>
+                      {/* The stickers of the homepage's level cards. Nothing to show yet: plain words, no sticker. The button's label says it all. */}
+                      {saved.passed && <LevelStars count={saved.stars} />}
+                      <span className={started ? 'lb-tag' : 'lb-plain'}>{status}</span>
                     </span>
                     <Icon name="down" className="lb-chevron" />
                   </button>
@@ -210,6 +235,9 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
                       <p>{text.tips[level.id - 1]}</p>
                     </div>
                   )}
+                  {saved.passed && (
+                    <ForReal steps={stepsOf(level)} done={saved.doneForReal} onDone={(done) => setProgress((old) => setDoneForReal(old, level.id, done))} />
+                  )}
                   <a className={state === 'done' ? 'sticker-btn' : 'sticker-btn is-primary'} href={`#/level/${level.id}`}>
                     {text.openLevel(number, state)}
                   </a>
@@ -220,9 +248,12 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
         </ol>
       </section>
 
-      <PinShelf progress={progress} />
+      <Pins progress={progress} />
 
-      <section ref={safeBox} className="lb-safe" aria-labelledby="lb-safe">
+      <section ref={safeBox} className="lb-safe" data-tone="blue" aria-labelledby="lb-safe">
+        <span className="lb-safe-art" aria-hidden="true">
+          <ThickPiece rows={LEVEL_ART[3]} className="safe-piece" />
+        </span>
         <div className="lb-safe-copy">
           <h2 id="lb-safe" className="lb-h2">{text.safeHeading}</h2>
           <p>{text.safeBody}</p>
@@ -342,9 +373,9 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
             <h2 id="lb-end" className="real-title">{t.heading}</h2>
             <p className="real-lead">{t.lead}</p>
           </div>
-          <figure className="real-term" aria-labelledby="lb-run-bar">
+          <RealTerm label={t.run}>
             <figcaption className="real-term-bar">
-              <span id="lb-run-bar">{t.run}</span>
+              <span>{t.run}</span>
               <span className="real-term-shell">{t.progress(done, shown.length)}</span>
             </figcaption>
             <pre ref={run} className={seen ? 'mini-term lb-run is-seen' : 'mini-term lb-run'} tabIndex={0} aria-label={t.reportTitle}>
@@ -355,7 +386,7 @@ export function LogbookEnd({ set, progress }: { set: SetId; progress: Progress }
                 <span className="real-caret" />
               </span>
             </pre>
-          </figure>
+          </RealTerm>
           <button type="button" className="real-go" ref={writeButton} onClick={() => setOpen(true)} aria-haspopup="dialog">
             <span>{t.write}</span>
           </button>

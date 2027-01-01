@@ -5,12 +5,12 @@ import { ThickPiece } from './Piece'
 import { pixelPaths } from './PixelIcon'
 
 // Every level has its own colour, so no row of cards turns into one block of the same.
-const TONES = ['gold', 'blue', 'green', 'pink', 'teal', 'violet']
+export const TONES = ['gold', 'blue', 'green', 'pink', 'teal', 'violet']
 
 const star = Object.fromEntries(pixelPaths(STAR_ART))
 
 /** Three flat stars; a missed one is only an outline. The button's label says the number. */
-const LevelStars = ({ count }: { count: number }) => (
+export const LevelStars = ({ count }: { count: number }) => (
   <span className="lc-stars">
     {[1, 2, 3].map((at) => (
       <svg key={at} className={at <= count ? 'lc-star is-on' : 'lc-star is-off'} viewBox="0 0 11 11" shapeRendering="crispEdges" focusable="false">

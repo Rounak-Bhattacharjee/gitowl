@@ -285,25 +285,26 @@ export function App() {
         </div>
       )}
       {away && (
-        <SiteHeader page={logbook ? 'logbook' : privacy ? 'privacy' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
+        // "home" brings the new look. What the what! and Privacy get it in their own turn.
+        <div className={logbook ? 'home' : undefined}>
+          <SiteHeader page={logbook ? 'logbook' : privacy ? 'privacy' : 'learn'} progress={progress} theme={theme} onTheme={toggleTheme} logbookHref={logbookHref} action={barAction} />
+          {/* The Logbook's dark report band sits inside main, full bleed, as the homepage ending does. */}
+          <main>
+            <div className="home-wrap extra-page lb-page">
+              {learn ? (
+                <Learn shell={shell} />
+              ) : privacy ? (
+                <Privacy setProgress={setProgress} onCleared={() => { liveLevel.current = undefined }} />
+              ) : (
+                <Logbook set={set} onSet={setSet} progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
+              )}
+            </div>
+            {logbook && <LogbookEnd set={set} progress={progress} />}
+            {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel.id)} />}
+          </main>
+          <SiteFooter logbookHref={logbookHref} />
+        </div>
       )}
-      {away && (
-        // The Logbook's dark report band sits inside main, full bleed, as the homepage ending does.
-        <main>
-          <div className="home-wrap extra-page lb-page">
-            {learn ? (
-              <Learn shell={shell} />
-            ) : privacy ? (
-              <Privacy setProgress={setProgress} onCleared={() => { liveLevel.current = undefined }} />
-            ) : (
-              <Logbook set={set} onSet={setSet} progress={progress} setProgress={setProgress} fromLevel={playIndex === undefined ? undefined : levels[playIndex].id} />
-            )}
-          </div>
-          {logbook && <LogbookEnd set={set} progress={progress} />}
-          {learn && <LearnEnd shell={shell} onPlay={() => openStart(barLevel.id)} />}
-        </main>
-      )}
-      {away && <SiteFooter logbookHref={logbookHref} />}
     </>
   )
 }
