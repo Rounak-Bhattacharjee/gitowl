@@ -25,7 +25,7 @@ test('the thick pictures show their face, not only their sides', async ({ page, 
   await page.setViewportSize({ width: 1440, height: 900 })
   await seed(page, { version: 1, theme: 'light', setupDone: true, levels: {} })
   const reader = await context.newPage()
-  for (const [route, piece] of [['', '.value-piece'], ['', '.lc .thick'], ['#/learn', '.how-card .thick'], ['#/logbook', '.safe-piece'], ['#/privacy', '.faq-piece']]) {
+  for (const [route, piece] of [['', '.value-piece'], ['', '.lc .thick'], ['#/learn', '.how-card .thick'], ['#/logbook', '.safe-piece'], ['#/privacy', '.faq-piece'], ['#/nope', '.state-piece']]) {
     await page.goto('/' + route)
     await page.reload()
     // Looked at until the page has faded in.

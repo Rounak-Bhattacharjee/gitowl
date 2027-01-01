@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PHONE } from './helpers'
+import { PHONE, seed } from './helpers'
 
 const shot = (name: string) => (process.env.SHOTS ? { path: `${process.env.SHOTS}/${name}.png`, fullPage: true } : undefined)
 
@@ -29,6 +29,37 @@ test('not found fits narrow screens', async ({ page }) => {
   }
 })
 
+// The new look: one picture over the number, everything on one middle line, both ways out reachable, light and dark.
+for (const [width, height] of [[320, 640], [390, 844], [844, 390], [820, 1100], [1440, 900]]) {
+  test(`not found stands on one middle line at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const theme of ['light', 'dark']) {
+      await seed(page, { version: 1, theme, setupDone: true, levels: {} })
+      await page.goto('/#/' + 'a-very-long-address-that-nobody-has-ever-typed-by-hand')
+      await page.reload()
+      await expect(page.locator('.state-piece')).toHaveCount(1)
+      const found = await page.evaluate(() => {
+        const open = document.querySelector('.state-open')!.getBoundingClientRect()
+        const middle = open.left + open.width / 2
+        const parts = [...document.querySelectorAll('.state-piece, .state-head, .state-open .home-lead, .state-open .mini-term, .state-actions')].map((el) => el.getBoundingClientRect())
+        return {
+          side: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          lined: parts.every((box) => Math.abs(box.left + box.width / 2 - middle) < 1),
+          apart: parts.every((box, at) => at === 0 || box.top >= parts[at - 1].bottom),
+          cut: [...document.querySelectorAll('.mini-term, .mini-line, .state-actions a')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+          // the room before the footer, as on the other pages
+          room: document.querySelector('.home-foot')!.getBoundingClientRect().top - parts[parts.length - 1].bottom >= 90,
+          // about the same air above the picture as between the buttons and the footer's pixel edge
+          even: Math.abs(parts[0].top - document.querySelector('.home-bar')!.getBoundingClientRect().bottom - (document.querySelector('.home-foot')!.getBoundingClientRect().top - parseFloat(getComputedStyle(document.querySelector('.home-foot')!, '::before').height) - parts[parts.length - 1].bottom)) <= 20,
+          tall: [...document.querySelectorAll<HTMLElement>('.state-actions a')].every((el) => el.offsetHeight >= 44),
+        }
+      })
+      expect(found, theme).toEqual({ side: 0, lined: true, apart: true, cut: 0, room: true, even: true, tall: true })
+    }
+  })
+}
+
 test('a crash shows a way out, not a blank page', async ({ page }) => {
   // The homepage formats its numbers while drawing; break that.
   await page.addInitScript(() => {
@@ -37,6 +68,7 @@ test('a crash shows a way out, not a blank page', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Merge conflict.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
+  await expect(page.locator('.state-piece')).toBeVisible()
   if (shot('crash')) await page.screenshot(shot('crash'))
 })
 

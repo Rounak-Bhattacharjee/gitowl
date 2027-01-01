@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { NAMED_ART } from '../pixelArt'
 import { strings } from '../strings'
 import { REPO_URL } from './Header'
 import { Icon } from './Icon'
@@ -8,7 +9,7 @@ export function CrashScreen() {
   const text = strings.states.crash
   // A bar of its own: the site header draws from saved progress, which may be what broke.
   return (
-    <div className="state-page">
+    <div className="state-page home">
       <div className="home-wrap">
         <header className="home-bar">
           <a className="home-logo" href="/" aria-label={strings.home.homeLabel}>
@@ -17,7 +18,7 @@ export function CrashScreen() {
         </header>
       </div>
       <main className="home-wrap state-main">
-        <StateOpen code={text.code} title={text.title} body={text.body} command={text.command} output={text.output} error={text.error} after={text.after} alert>
+        <StateOpen code={text.code} title={text.title} body={text.body} command={text.command} output={text.output} error={text.error} after={text.after} picture={NAMED_ART.clash} alert>
           <button type="button" className="sticker-btn is-primary is-big" onClick={() => location.reload()}>{text.reload}</button>
           <a className="sticker-btn is-big" href="/">{text.home}</a>
           <a className="text-link state-more" href={`${REPO_URL}/issues/new`} target="_blank" rel="noopener noreferrer">

@@ -102,6 +102,18 @@ html:not([data-theme="dark"]) .is-setup .panes > .term { border-color: var(--neu
 .is-setup .setup-head p { color: var(--text); }
 .is-setup .setup-seg label:has(input:checked) { background: var(--pick); }
 
+/* ---- Not found and crashed: a picture of its own over the big word; the small terminal as in setup, dark with a lighter edge before its shadow */
+.home .state-main { padding-block: var(--s-8); }   /* on a phone too: as much air over the picture as under the buttons */
+.home .state-main:has(+ .home-foot) { padding-block-end: var(--s-9); }   /* as much room before the footer as on the other pages */
+.state-piece { inline-size: var(--state-piece); aspect-ratio: 1; }
+.home .state-open .mini-term { border-radius: var(--r-panel); }
+html:not([data-theme="dark"]) .home .state-open .mini-term { border-color: var(--neutral-edge); }
+.home .state-open .home-lead { text-wrap: balance; }
+[data-theme] .home .state-actions .sticker-btn.is-primary { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+.home .state-actions .sticker-btn:not(.is-primary) { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] .home .state-actions .sticker-btn:not(.is-primary) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+@media (prefers-reduced-motion: no-preference) { .state-art { animation: arrive var(--d-base) var(--ease-out) backwards; } }
+
 /* the shelf in less room than on the homepage: here it stands between two lists */
 .lb-page .np { --shelf-over: var(--s-4); --shelf-bits: var(--s-5); --shelf-quiet: var(--s-7); --shelf-tall: 0px; }
 .lb-page .np-hint[data-unseen] { display: none; }   /* no level is won while this page is open, so nothing can move */

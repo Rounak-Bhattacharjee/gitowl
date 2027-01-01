@@ -97,6 +97,7 @@ test('the bin stands in the same column as the pictures of the rows, and turns u
   await page.setViewportSize({ width: 1440, height: 900 })
   await seed(page, PASSED)
   await page.goto('/#/privacy')
+  await expect(page.locator('.clear-piece')).toBeVisible()
   const off = await page.evaluate(() => {
     const middle = (selector: string) => { const box = document.querySelector(selector)!.getBoundingClientRect(); return box.left + box.width / 2 }
     const words = (selector: string) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(selector)!); return range.getBoundingClientRect().left }

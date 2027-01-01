@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { NAMED_ART } from '../pixelArt'
 import type { Progress, Theme } from '../progress'
 import { strings } from '../strings'
 import { SiteFooter } from './SiteFooter'
@@ -21,10 +22,10 @@ export function NotFound({ path, progress, theme, onTheme }: Props) {
     return () => window.removeEventListener('hashchange', leave)
   }, [])
   return (
-    <div className="state-page">
+    <div className="state-page home">
       <SiteHeader page="missing" progress={progress} theme={theme} onTheme={onTheme} />
       <main id="main" tabIndex={-1} className="home-wrap state-main">
-        <StateOpen code={text.code} title={text.title} body={text.body} command={`cd ${shown}`} error={text.error(shown)}>
+        <StateOpen code={text.code} title={text.title} body={text.body} command={`cd ${shown}`} error={text.error(shown)} picture={NAMED_ART.lost}>
           <a className="sticker-btn is-primary is-big" href="#/">{text.home}</a>
           <a className="sticker-btn is-big" href="#path">{text.levels}</a>
         </StateOpen>
