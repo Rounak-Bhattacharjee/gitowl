@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lineText } from './engine/shell'
 import { levelCards, levelToPlay, sampleRun, splitCommands } from './home'
-import { ART, PICTURES, pixelPaths } from './components/PixelIcon'
+import { ART, pixelPaths } from './components/PixelIcon'
 import { l4 } from './levels/l4'
 import { fresh, nextLevel, passLevel, startLevel } from './progress'
 
@@ -63,7 +63,7 @@ describe('sample terminals', () => {
 })
 
 describe('pixel pictures', () => {
-  const all: [string, readonly string[]][] = [...Object.entries(PICTURES), ...Object.entries(ART).map(([id, rows]) => [`level ${id}`, rows] as [string, readonly string[]])]
+  const all: [string, readonly string[]][] = Object.entries(ART).map(([id, rows]) => [`level ${id}`, rows])
   it.each(all)('%s is 12 by 12 and uses only . # o w f', (_name, rows) => {
     expect(rows).toHaveLength(12)
     for (const row of rows) expect(row).toMatch(/^[.#owf]{12}$/)

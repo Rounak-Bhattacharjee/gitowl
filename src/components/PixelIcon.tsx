@@ -39,21 +39,6 @@ export const ART: Record<number, readonly string[]> = {
   17: ['............', '....####....', '...#oooo#...', '..#oo##oo#..', '.#ooo##ooo#.', '.#oooooooo#.', '.#o######o#.', '.#oooooooo#.', '.#o####ooo#.', '.#oooooooo#.', '.##########.', '............'],
 }
 
-// The homepage value cards and How it works cards.
-export const PICTURES = {
-  terminal: ['............', '............', '.##########.', '.##########.', '.#oooooooo#.', '.#o#oooooo#.', '.#oo#ooooo#.', '.#o#oo###o#.', '.#oooooooo#.', '.##########.', '............', '............'],
-  eye: ['............', '............', '....####....', '..##oooo##..', '.#ooo##ooo#.', '#ooo#w##ooo#', '#ooo####ooo#', '.#ooo##ooo#.', '..##oooo##..', '....####....', '............', '............'],
-  laptop: ['............', '............', '.##########.', '.#oooooooo#.', '.#o###oooo#.', '.#oooo##oo#.', '.#o##ooooo#.', '.#oooooooo#.', '############', '#oooooooooo#', '############', '............'],
-  key: ['............', '.##########.', '.#oooooooo#.', '.#ooo##ooo#.', '.#oo#oo#oo#.', '.#oo####oo#.', '.#oo#oo#oo#.', '.#oooooooo#.', '.##########.', '.#oooooooo#.', '.##########.', '............'],
-  undo: ['............', '...#........', '..##........', '.#o########.', '#ooooooooo#.', '.#o#####oo#.', '..##....#o#.', '...#....#o#.', '........#o#.', '...######o#.', '...#oooooo#.', '...########.'],
-  graph: ['............', '.####.......', '.#oo#.......', '.#oo#..####.', '.####..#oo#.', '..#....#oo#.', '..#....####.', '..#....#....', '.####.#.....', '.#oo##......', '.#oo#.......', '.####.......'],
-  bulb: ['....####....', '..##oooo##..', '.#oowooooo#.', '.#owoooooo#.', '.#oooooooo#.', '.#oooooooo#.', '..#oooooo#..', '...#oooo#...', '...######...', '....####....', '...######...', '....####....'],
-} as const satisfies Record<string, readonly string[]>
-
-export type Picture = keyof typeof PICTURES
-
-const INK: Record<string, string> = { '#': 'px-ink', o: 'px-fill', w: 'px-shine', f: 'px-flame' }
-
 /** One path per colour: each run of same cells in a row becomes one rectangle, so a picture is at most four elements. */
 export function pixelPaths(rows: readonly string[]) {
   const d: Record<string, string> = {}
@@ -67,16 +52,4 @@ export function pixelPaths(rows: readonly string[]) {
     }
   })
   return Object.entries(d)
-}
-
-/** A level's picture, or a named one. */
-export function PixelIcon({ level, name }: { level?: number; name?: Picture }) {
-  const rows: readonly string[] = name ? PICTURES[name] : (ART[level ?? 1] ?? ART[1])
-  return (
-    <svg className="pixel-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
-      {pixelPaths(rows).map(([cell, d]) => (
-        <path key={cell} d={d} className={INK[cell]} />
-      ))}
-    </svg>
-  )
 }

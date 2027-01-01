@@ -157,7 +157,7 @@ export function Logbook({ set, onSet, progress, setProgress, fromLevel }: Props)
       <section className="lb-head" aria-labelledby="lb-title">
         <div className="path-head">
           <h1 id="lb-title" className="home-h2" ref={heading} tabIndex={-1}>{text.title}</h1>
-          <SetPicker set={set} onSet={onSet} records={progress.levels} pieces />
+          <SetPicker set={set} onSet={onSet} records={progress.levels} />
         </div>
         <p className="home-lead">{text.lead}</p>
       </section>

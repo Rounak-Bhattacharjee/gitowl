@@ -163,7 +163,7 @@ export function PostCreator({ set, onClose }: { set: SetId; onClose: () => void 
             toPost()
           }}
         >
-          <Confetti sets={[{ spots: NAME_CONFETTI }]} />
+          <Confetti spots={NAME_CONFETTI} />
           {/* The arcade name screen: the real field lies unseen over the letters, so typing, paste and phone keyboards all work. */}
           <div className={`name-pin is-${set}`}>
             <PinStand set={set} won />

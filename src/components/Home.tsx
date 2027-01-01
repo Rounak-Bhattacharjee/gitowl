@@ -122,7 +122,7 @@ export function Home({ progress, theme, shell, set, onSet, onTheme, onShell, onO
                 {text.path.heading}
               </h2>
               <p className="home-lead set-about">{strings.sets.about[set]}</p>
-              <SetPicker set={set} onSet={onSet} records={progress.levels} pieces />
+              <SetPicker set={set} onSet={onSet} records={progress.levels} />
             </div>
             <div className="stats">
               <dl className="stats-list" aria-label={text.path.statsLabel}>
