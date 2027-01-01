@@ -17,7 +17,6 @@ import { Dialog } from './Dialog'
 import { Header } from './Header'
 import { Icon } from './Icon'
 import { PhoneBar } from './PhoneBar'
-import { PixelIcon } from './PixelIcon'
 import { Tabs } from './Tabs'
 import { Terminal } from './Terminal'
 
@@ -65,6 +64,8 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   const signedIn = session.shell.git.signedIn.has('github.com')
   const step = done ? 3 : signedIn ? 2 : checked ? 1 : 0
   const title = github ? text.githubStep : text.terminal
+  // Each step has its own colour, the same on every screen size.
+  const tone = github ? 'green' : 'gold'
 
   useEffect(() => {
     setPane('picture')
@@ -108,7 +109,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   const choices = (
     <fieldset className="shell-options">
       <legend className="sr-only">{text.shellLabel}</legend>
-      <h2 id="setup-panel">{text.shellHelp}</h2>
+      <h2 id="setup-panel" className="setup-top">{text.shellHelp}</h2>
       <div className="setup-list">
         {SHELLS.map((id) => (
           <label className="shell-option" key={id}>
@@ -192,14 +193,13 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
     const sub = github ? text.noPassword : settings ? null : text.then
     const previous = github && !settings ? terminalHref : undefined
     return (
-      <div className="app is-setup">
+      <div className="app is-setup home">
         <PhoneBar progress={{ xp, streak }} theme={theme} onTheme={onTheme} logbookHref="#/logbook" backHref={github && terminalHref ? terminalHref : exitHref} title={<span className="phone-title">{strings.phone.setup}</span>}
           extra={skipLabel && <a className="setup-skip" href={exitHref} aria-label={skipLabel}>{text.skipShort}</a>} />
         {/* One card per step, framed like the What the what! cards: what it is, the task, the terminal, the way on. */}
         <main className="phone-setup">
-          <div className="setup-frame">
-            <div className={github ? 'setup-head tone-3' : 'setup-head tone-1'}>
-              <span className="pic-box" aria-hidden="true"><PixelIcon name={github ? 'laptop' : 'terminal'} /></span>
+          <div className="setup-frame" data-tone={tone}>
+            <div className="setup-head">
               <div>
                 <h1 ref={heading} tabIndex={-1}>{title}</h1>
                 {sub && <p>{sub}</p>}
@@ -249,7 +249,7 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
   }
 
   return (
-    <div className="app is-setup">
+    <div className="app is-setup home">
       {introCard}
       <Header id={level} xp={xp} streak={streak} theme={theme} onTheme={onTheme} logbookHref="#/logbook" />
       <section className="mission" aria-labelledby="setup-title">
@@ -275,11 +275,11 @@ export function Starter({ shell, github, settings, terminalHref, githubHref, exi
         </div>
         <div id="pane-panel" className="panes">
           {terminal}
-          <section key="panel" className="visual" aria-labelledby="setup-panel">
+          <section key="panel" className="visual" data-tone={tone} aria-labelledby="setup-panel">
             <div className="view setup-view">
               {github ? (
                 <>
-                  <h2 id="setup-panel">{text.authHeading}</h2>
+                  <h2 id="setup-panel" className="setup-top">{text.authHeading}</h2>
                   {authList}
                   {/* Read out after each command; shown once sign-in is confirmed. */}
                   <div role="status" className={done ? 'lb-note is-lesson' : 'sr-only'}>

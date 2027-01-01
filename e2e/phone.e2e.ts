@@ -1314,3 +1314,38 @@ test.describe('on a phone, the progress box stays put when Import or Erase chang
     expect(Math.abs((await boxTop(page)) - before)).toBeLessThanOrEqual(2)
   })
 })
+
+// Both setup steps, in the look of the homepage: the round marks start where the title starts, at every size.
+for (const [width, height] of [[320, 640], [390, 844], [844, 390], [820, 1100], [1100, 800], [1440, 900]]) {
+  test.describe(`setup at ${width} by ${height}`, () => {
+    test.use(width > 1024 ? { viewport: { width, height }, isMobile: false, hasTouch: false } : { viewport: { width, height } })
+
+    test('the marks start under the title, nothing cut, light and dark', async ({ page }) => {
+      for (const theme of ['light', 'dark']) {
+        await seed(page, { version: 1, theme, setupDone: true, levels: {} })
+        for (const step of ['terminal', 'github']) {
+          await page.goto(`/#/setup/${step}`)
+          await page.reload()
+          if (step === 'terminal') await page.keyboard.press('Escape')
+          await expect(page.locator('.setup-top, .setup-head h1').first()).toBeVisible()
+          const found = await page.evaluate(() => {
+            const shown = (el: Element) => el.getClientRects().length > 0 && !el.closest('.sr-only')
+            const title = document.querySelector('.setup-top, .setup-head h1')!
+            const start = title.getBoundingClientRect().left + parseFloat(getComputedStyle(title).paddingLeft)
+            const marks = [...document.querySelectorAll('.auth-mark, .shell-option input')].filter(shown).map((el) => Math.abs(el.getBoundingClientRect().left - start) < 0.6)
+            const terminal = document.querySelector('.panes > .term')
+            const look = terminal && getComputedStyle(terminal)
+            return {
+              side: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+              cut: [...document.querySelectorAll('.setup-view *, .setup-head *, .setup-task *, .setup-foot *')].filter((el) => shown(el) && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 1).length,
+              lined: marks.every(Boolean),
+              // A black shadow under a black box needs a lighter edge between them.
+              apart: !look || !look.boxShadow.startsWith(look.borderTopColor),
+            }
+          })
+          expect(found, `${step}, ${theme}`).toEqual({ side: 0, cut: 0, lined: true, apart: true })
+        }
+      }
+    })
+  })
+}

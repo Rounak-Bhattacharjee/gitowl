@@ -110,6 +110,7 @@
 .thick-piece, .thick svg { position: absolute; inset: 0; }
 .thick svg { inline-size: 100%; block-size: 100%; }
 .thick-piece { transform-style: preserve-3d; transform: var(--thick-rest); }
+.thick-piece > :last-child { transform: translateZ(0); }   /* without a place of its own in the depth, Firefox paints the sides over the face */
 .thick-side { transform: translateZ(calc(var(--z) * var(--thick) * -1)); }
 
 /* side by side the card can be taller than its text: the terminal fills the rest */

@@ -1682,7 +1682,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .phone-setup { flex: 1; min-block-size: 0; display: flex; flex-direction: column; overflow: hidden; padding: var(--s-4) calc(var(--s-4) + var(--sticker)) max(var(--s-4), env(safe-area-inset-bottom)) var(--s-4); }
   .setup-frame { flex: 1; min-block-size: 0; inline-size: 100%; max-inline-size: var(--card-w); margin-inline: auto; display: flex; flex-direction: column; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); background: var(--surface); overflow: hidden; }
   .setup-head { flex: none; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border-block-end: var(--line-2) solid var(--sticker-line); }
-  .setup-head .pic-box { inline-size: var(--target-min); block-size: var(--target-min); }
   .setup-head h1 { font: var(--type-card); }
   .setup-head h1:focus { outline: none; }
   .setup-head p { font: var(--type-caption); color: var(--text-soft); }

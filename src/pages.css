@@ -77,6 +77,31 @@
 }
 @media (min-width: 40.01rem) and (max-width: 70rem) { .pv-group { justify-self: center; } }
 
+/* ---- Setup: the step's colour on its panel (desktop) or its card (phone, tablet); the terminal stays dark */
+/* in light mode its edge, shadow and inside are all nearly black: a lighter edge keeps the shadow apart, as dark mode already does */
+html:not([data-theme="dark"]) .is-setup .panes > .term { border-color: var(--neutral-edge); }
+.is-setup :is(.visual, .setup-frame)[data-tone] { --sticker-line: var(--key); --sticker-shadow: var(--key); }
+.is-setup .button { --sticker-line: var(--neutral-edge); --sticker-shadow: var(--neutral-edge); }
+[data-theme="dark"] .is-setup :is(.visual[data-tone], .setup-frame[data-tone], .button) { --sticker-line: var(--frame); --sticker-shadow: var(--under); }
+[data-theme] .is-setup .button.primary:not(:disabled) { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+/* the coloured head with the homepage's pixel edge; under it, the round marks start where the title starts */
+.setup-view { padding-inline: 0; padding-block-start: 0; }
+.setup-view .setup-top { position: relative; margin-block-end: calc(var(--lc-edge) + var(--s-3)); padding: var(--s-4) var(--s-4) var(--s-3); background: var(--top); }
+.setup-top::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(100% - var(--lc-seam)); block-size: var(--lc-edge); background: var(--top); mask: var(--edge-down) 50% 0 / var(--lc-edge-step) var(--lc-edge) repeat-x; }
+.setup-view > .setup-top { margin-block-end: var(--lc-edge); }   /* the panel's own gap makes up the rest */
+.setup-view .shell-option, .setup-view .auth-steps li { grid-template-columns: var(--mark) minmax(0, 1fr) auto; padding-inline: var(--s-4); }
+/* the choice wears the round mark of the sign-in steps, with a tick; still a real radio button underneath */
+.setup-view .shell-option input { appearance: none; display: grid; place-items: center; inline-size: var(--mark); block-size: var(--mark); margin: 0; border: var(--line-2) solid var(--neutral-edge); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.setup-view .shell-option input:checked { border-color: var(--sticker-line); background: var(--tip-solid); }
+.setup-view .shell-option input:checked::before { content: ""; inline-size: var(--icon-s); block-size: var(--icon-s); background: var(--on-tip); clip-path: polygon(12% 46%, 40% 72%, 88% 20%, 99% 32%, 41% 95%, 1% 58%); }
+.setup-view .shell-option input:focus-visible { outline: none; }   /* the whole row shows it */
+@media (forced-colors: active) { .setup-view .shell-option input { appearance: auto; } .setup-view .shell-option input:checked::before { content: none; } }
+.setup-view > :is(.setup-note, .lb-note) { margin-inline: var(--s-4); }
+.is-setup .shell-option:has(input:checked), .is-setup .auth-steps li[aria-current] { background: var(--gold-mid); }
+.is-setup .setup-head { background: var(--top); }
+.is-setup .setup-head p { color: var(--text); }
+.is-setup .setup-seg label:has(input:checked) { background: var(--pick); }
+
 /* the shelf in less room than on the homepage: here it stands between two lists */
 .lb-page .np { --shelf-over: var(--s-4); --shelf-bits: var(--s-5); --shelf-quiet: var(--s-7); --shelf-tall: 0px; }
 .lb-page .np-hint[data-unseen] { display: none; }   /* no level is won while this page is open, so nothing can move */
