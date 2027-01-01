@@ -444,7 +444,7 @@ button.np-item { cursor: pointer; }
   .np .is-earned:hover .np-drop { translate: 0 calc(var(--s-1) * -1); }
   .np .is-earned:hover .np-shade { scale: .85 1; }
   .lc:not([aria-disabled]):hover .lc-tag { rotate: 0deg; scale: 1.05; }
-  :is(.value, .lc, .how-card, .lb-toggle, .faq-q, .pv-clear):hover .thick-piece { transform: var(--thick-turn); }
+  :is(.value, .lc, .how-card, .lb-toggle, .faq-q, .lb-safe):hover .thick-piece { transform: var(--thick-turn); }
   /* only once the band stands still, so nothing twitches while it glides past the mouse */
   .band-piece { transition: translate var(--d-base) var(--ease-out), rotate var(--d-base) var(--ease-out); }
   .band-lines[data-still] li:hover > .band-piece { translate: 0 calc(var(--lean-lift) * -1); rotate: 0deg; }

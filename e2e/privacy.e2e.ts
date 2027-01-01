@@ -115,6 +115,12 @@ test('the bin stands in the same column as the pictures of the rows, and turns u
   await expect.poll(() => turn('.pv-clear .thick-piece')).toBe(turned)
   await page.locator('h1').hover()
   await expect.poll(() => turn('.pv-clear .thick-piece')).toBe(rest)
+
+  // the Logbook's progress box does the same
+  await page.goto('/#/logbook')
+  await expect.poll(() => turn('.lb-safe .thick-piece')).toBe(rest)
+  await page.locator('.lb-safe h2').hover()
+  await expect.poll(() => turn('.lb-safe .thick-piece')).toBe(turned)
 })
 
 test('Import asks before it replaces progress, and keeping it changes nothing', async ({ page }) => {
