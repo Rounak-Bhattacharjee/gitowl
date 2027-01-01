@@ -2,9 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import page404 from '../404.html?raw'
 import index from '../index.html?raw'
+import boot from './boot.css?raw'
 import { CrashScreen, ErrorBoundary } from './components/ErrorBoundary'
-import { ART, pixelPaths } from './components/PixelIcon'
+import { TONES } from './components/LevelCard'
+import { Piece } from './components/Piece'
 import { levelNumber, levels, PUSH_LEVEL } from './levels'
+import { LEVEL_ART, NAMED_ART, type Rows } from './pixelArt'
 import { canSave } from './progress'
 import { isKnownAddress } from './routes'
 import { strings } from './strings'
@@ -35,12 +38,16 @@ describe('dead ends', () => {
     expect(root(page404)).toBe(root(index))
   })
 
-  it('draws the loading sticker from the same pixel pictures as the level cards', () => {
+  it('draws the loading screens from the same pictures as the rest of the site', () => {
+    const drawn = (rows: Rows) => renderToStaticMarkup(<Piece rows={rows} className="boot-piece" deep={4} />)
     const faces = [...index.matchAll(/<span class="boot-face" data-level="(\d+)">(.*?)<\/span>/g)]
     expect(faces.map(([, level]) => Number(level))).toEqual([1, 3, 7, 8])
     for (const [, level, svg] of faces) {
-      expect([...svg.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d), `level ${level}`).toEqual(pixelPaths(ART[Number(level)]).map(([, d]) => d))
+      expect(svg, `level ${level}`).toBe(drawn(LEVEL_ART[Number(level)]))
+      const id = Number(level)
+      expect(boot, `level ${level} wears its card's colour`).toMatch(new RegExp(`data-level="${level}"\\] \\{[^}]*var\\(--${TONES[(levelNumber(levels.find((one) => one.id === id)!) - 1) % TONES.length]}-edge\\)`))
     }
+    expect(index).toContain(`<span class="state-art" aria-hidden="true">${drawn(NAMED_ART.hourglass)}</span>`)
   })
 
   it('says when the browser will not keep anything, and leaves nothing behind when it will', () => {

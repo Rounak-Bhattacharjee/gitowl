@@ -4,11 +4,16 @@
 body { background: var(--bg); color: var(--text); font: var(--fw-regular) var(--fs-body)/var(--leading) var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
 .sr-only { position: absolute; inline-size: var(--line); block-size: var(--line); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
-.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
-.px-fill { fill: var(--art-ink); }
-.px-shine { fill: var(--px-shine); }
-.px-flame { fill: var(--fire); }
+/* the pictures: --px is the card's colour, the rest follows from it */
+.pa-edge { fill: var(--art-paper); }
+.pa-ink { fill: var(--art-line); }
+.pa-w { fill: var(--art-white); }
+.pa-s { fill: color-mix(in oklab, var(--px) 35%, var(--art-white)); }
+.pa-o { fill: color-mix(in oklab, var(--px) 55%, var(--art-white)); }
+.pa-d { fill: color-mix(in oklab, var(--px) 88%, var(--art-line)); }
+.pa-f { fill: var(--art-orange); }
+.pa-e { fill: var(--art-orange-dark); }
+.pa-side { fill: color-mix(in oklab, var(--px) 45%, var(--art-line)); }
 .boot { min-block-size: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
 .boot > * { grid-area: 1 / 1; }
 .boot-load { display: grid; justify-items: center; gap: var(--s-4); text-align: center; animation: boot-out 0s var(--d-stuck) forwards; }
@@ -18,15 +23,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter:
 /* One sticker that flips through the mark and four level pictures (owner 2026-12-26). The mark is a file of its own, so it comes second: the first picture is already here. Transform and opacity only, so it keeps moving while the app loads. */
 .boot-flip { --tile: var(--boot-tile); --pic: var(--boot-pic); --mark-w: var(--boot-mark); position: relative; isolation: isolate; inline-size: var(--tile); block-size: var(--tile); }
 .boot-card { position: absolute; inset: 0; }
-.boot-face { position: absolute; inset: 0; display: grid; place-items: center; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-card); background: var(--art, var(--surface)); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); }
+.boot-face { position: absolute; inset: 0; display: grid; place-items: center; border: var(--line-2) solid var(--key); border-radius: var(--r-card); background: var(--top); box-shadow: var(--sticker) var(--sticker) 0 var(--key); }
+[data-theme="dark"] .boot-face { border-color: var(--frame); box-shadow: var(--sticker) var(--sticker) 0 var(--under); }
 .boot-face:not(:first-child) { opacity: 0; }
 .boot-face img { inline-size: var(--mark-w); block-size: auto; }
-.boot-face .pixel-icon { inline-size: var(--pic); block-size: var(--pic); }
-.boot-face:nth-child(2) { --face: 1; }
-.boot-face[data-level="1"] { --art: var(--art-1); --art-ink: var(--art-1-ink); }
-.boot-face[data-level="3"] { --face: 2; --art: var(--art-3); --art-ink: var(--art-3-ink); }
-.boot-face[data-level="7"] { --face: 3; --art: var(--art-7); --art-ink: var(--art-7-ink); }
-.boot-face[data-level="8"] { --face: 4; --art: var(--art-8); --art-ink: var(--art-8-ink); }
+.boot-face .piece { inline-size: var(--pic); block-size: auto; }
+.boot .piece { rotate: var(--piece-tilt); overflow: visible; }
+.boot-face:nth-child(2) { --face: 1; --key: var(--neutral-edge); --top: var(--surface); }
+.boot-face[data-level="1"] { --key: var(--gold-edge); --top: var(--gold-top); --px: var(--gold-fill); }
+.boot-face[data-level="3"] { --face: 2; --key: var(--green-edge); --top: var(--green-top); --px: var(--green-fill); }
+.boot-face[data-level="7"] { --face: 3; --key: var(--gold-edge); --top: var(--gold-top); --px: var(--gold-fill); }
+.boot-face[data-level="8"] { --face: 4; --key: var(--blue-edge); --top: var(--blue-top); --px: var(--blue-fill); }
 .boot-flip > i { position: absolute; z-index: -1; inset-block-start: calc(50% - var(--strip-mark) / 2); inset-inline-start: calc(50% - var(--strip-mark) / 2); inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); opacity: 0; }
 .boot-flip > i:nth-of-type(3n + 2) { background: var(--tip-solid); }
 .boot-flip > i:nth-of-type(3n) { background: var(--art-2-ink); }
@@ -52,15 +59,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter:
   50% { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--tile) * .86)); }
   66%, 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--tile) * .92)) scale(.3); }
 }
-.boot-pips { display: flex; gap: var(--s-2); }
-.boot-pips i { inline-size: var(--strip-mark); block-size: var(--strip-mark); background: var(--act); }
+/* Waited too long: the same page as not found, in blue, as nothing is broken yet. */
+.boot-stuck .piece { --px: var(--blue-fill); inline-size: var(--state-piece); block-size: auto; }
 @keyframes boot-in { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes boot-out { from, to { visibility: hidden; } }
-@keyframes boot-pip { 50% { opacity: var(--muted); } }
 @media (prefers-reduced-motion: no-preference) {
-  .boot-pips i { animation: boot-pip var(--d-slow) steps(1) infinite alternate; }
-  .boot-pips i:nth-child(2) { animation-delay: calc(var(--d-slow) / 3); }
-  .boot-pips i:nth-child(3) { animation-delay: calc(var(--d-slow) / 1.5); }
   .boot-card { animation: boot-flip var(--d-flip) var(--ease-out) infinite; }
   .boot-face { animation: boot-face calc(var(--d-flip) * 5) linear calc(var(--d-flip) * (var(--face, 0) - 5)) infinite; }
   .boot-flip > i { animation: boot-spark var(--d-flip) var(--ease-out) infinite; }
@@ -69,7 +72,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter:
 .is-plain .boot-stuck { padding: var(--gutter-edge); text-align: center; }
 /* The logo's letters are white, for the header's dark bar. */
 .is-plain .boot-stuck header { display: none; }
-.is-plain .boot-pips { justify-content: center; margin-block-end: var(--s-4); }
+.is-plain .boot-stuck .piece { margin-block-end: var(--s-4); }
 .is-plain .state-head > span { display: block; }
 .is-plain .boot-stuck a { color: var(--act-text); }
 @media (max-width: 40rem) {

@@ -82,6 +82,7 @@ test.describe('on a phone, when the app never arrives', () => {
     if (shot('boot-loading')) await page.screenshot(shot('boot-loading'))
     // The second screen is timed by CSS, so wait it out.
     await expect(page.getByRole('link', { name: 'Reload the page' })).toBeVisible({ timeout: 20_000 })
+    expect((await page.locator('.boot-stuck .piece').boundingBox())!.width, 'the hourglass').toBeCloseTo(52, -1)
     if (shot('boot-stuck')) await page.screenshot(shot('boot-stuck'))
   })
 })
@@ -169,6 +170,9 @@ test.describe('while the game’s styles are still on their way', () => {
     await expect(page.locator('.boot-flip')).toBeHidden()
     await expect(page.locator('.boot-stuck')).toHaveCSS('text-align', 'center')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    // The picture carries its size and colours with it.
+    expect((await page.locator('.boot-stuck .piece').boundingBox())!.width, 'the hourglass').toBeCloseTo(52, -1)
+    await expect(page.locator('.boot-stuck .pa-f').first()).toHaveCSS('fill', 'rgb(255, 107, 61)')
     if (shot('boot-plain')) await page.screenshot(shot('boot-plain'))
   })
 })

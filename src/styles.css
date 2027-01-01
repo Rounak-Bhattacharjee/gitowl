@@ -1469,16 +1469,12 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
 /* a phone on its side: two columns, so every page fits without scrolling */
 @media (orientation: landscape) and (max-height: 30rem) { .card.level-list.menu-sheet { inline-size: min(100%, var(--menu-wide)); max-inline-size: none; } .menu-sheet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); } }
 
-/* the new pictures: --px is the card's colour, the rest follows from it */
-.pa-edge { fill: var(--art-paper); }
-.pa-ink { fill: var(--art-line); }
-.pa-w { fill: var(--art-white); }
-.pa-s { fill: color-mix(in oklab, var(--px) 35%, var(--art-white)); }
-.pa-o { fill: color-mix(in oklab, var(--px) 55%, var(--art-white)); }
-.pa-d { fill: color-mix(in oklab, var(--px) 88%, var(--art-line)); }
-.pa-f { fill: var(--art-orange); }
-.pa-e { fill: var(--art-orange-dark); }
-.pa-side { fill: color-mix(in oklab, var(--px) 45%, var(--art-line)); }
+/* the small flat pictures; the new ones are in boot.css, as the loading screen wears them too */
+.pixel-icon { inline-size: var(--pixel-icon); block-size: var(--pixel-icon); }
+.px-ink { fill: var(--art-dark-ink); fill: color-mix(in srgb, var(--art-ink) var(--px-line-mix), var(--art-dark-ink)); }  /* the first line is the fallback for browsers without color-mix */
+.px-fill { fill: var(--art-ink); }
+.px-shine { fill: var(--px-shine); }
+.px-flame { fill: var(--fire); }
 
 @media (max-width: 64rem) {
   /* one header on every page: logo, XP, streak, menu */

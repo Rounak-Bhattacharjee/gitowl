@@ -140,7 +140,7 @@
   --post-term: #17161C; --post-term-text: #ECEAF1; --post-term-line: #A39A8B; --post-term-shadow: #3F3932; --post-ok: #5BD48E; --post-berry: #D63A87; --post-blue: #8FB0FF;
   --pin-w: 150px; --pin-w-small: 60px; --post-preview: 312px; --pin-view: 600px; --pin-depth: 2px; --rays: 320px;
   /* the loading sticker: its pictures are 6 and 5 screen pixels per cell */
-  --boot-tile: 136px; --boot-pic: 72px; --boot-mark: 104px; --boot-tile-phone: 112px; --boot-pic-phone: 60px; --boot-mark-phone: 84px;
+  --boot-tile: 136px; --boot-pic: 84px; --boot-mark: 104px; --boot-tile-phone: 112px; --boot-pic-phone: 72px; --boot-mark-phone: 84px;
   /* the new look (owner, 2026-12-31): six hues, each soft, edge and filled. Soft tints are the level-art ones above. */
   --gold-soft: var(--art-1); --gold-edge: #7A5C10; --gold-fill: #F0CE74;
   --blue-soft: var(--art-2); --blue-edge: #34509E; --blue-fill: #A9BEF4;
