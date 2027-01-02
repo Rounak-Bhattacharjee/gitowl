@@ -15,6 +15,8 @@ import { Learn, LearnEnd } from './components/Learn'
 import { LevelNote } from './components/LevelNote'
 import { Logbook, LogbookEnd } from './components/Logbook'
 import { SiteFooter } from './components/SiteFooter'
+import { GoalStrip } from './components/GoalStrip'
+import { TONES } from './components/LevelCard'
 import { Mission } from './components/Mission'
 import { Privacy, PRIVACY_ROUTE } from './components/Privacy'
 import { PostCreator } from './components/PostCreator'
@@ -640,7 +642,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
   )
 
   return (
-    <div className={full ? 'app is-full' : 'app'}>
+    <div className={full ? 'app is-level is-full' : 'app is-level'} data-tone={TONES[(levelNumber(level) - 1) % TONES.length]}>
       {phone ? (
         <PhoneBar
           progress={progress}
@@ -661,7 +663,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
       ) : (
         <>
           <Header id={level.id} xp={progress.xp} streak={progress.streak} theme={theme} onTheme={onTheme} />
-          <Mission title={title} brief={level.report} stage={stage} onNote={() => setCard('note')} />
+          <Mission title={title} brief={level.report} onNote={() => setCard('note')} />
         </>
       )}
       <main className={`work show-${pane}`}>
@@ -675,6 +677,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
             said={stage.said}
             chips={level.chips(stage.session.shell.shell)}
             where={showPath(stage.session.shell.shell, stage.session.shell.cwd)}
+            goal={phone ? undefined : <GoalStrip stage={stage} />}
             tools={phone ? phoneTools : tools}
             hint={phone ? undefined : livePoint ? <LearningPoint {...livePoint} onClose={closeLesson} onSwitch={changeShell} /> : hintShowing ? hintPanel(false) : undefined}
             focusKey={focusKey}
@@ -730,6 +733,7 @@ function Play({ onPlaying, onShell, active, index, shell, theme, progress, setPr
               selected={selected}
               onSelect={setPicked}
               focus={lit}
+              shown={!phone || picture}
               fresh={stage.fresh}
               ran={stage.ran}
               changed={stage.changed}

@@ -162,6 +162,10 @@
   --pen-line: url("./masks/pen-line.svg?no-inline");
   /* calm dark (owner, 2026-12-31): there every box has one light frame and a quiet edge under it; in light both are the box's own colour, set where it is used */
   --frame: #A39A8B; --under: #5B5349;
+  /* level screens (owner, 2027-01-02). --ink-under: the dark offset shadow of a terminal and of Level clear. The --mark-* ones are what a hint lights up; --pip-* the squares that count goals. */
+  --ink-under: #1F1B16; --mark-line: var(--text); --mark-paper: #FFD95A; --mark-ink: var(--art-line); --mark-wash: var(--gold-soft);
+  --mark-pointer: polygon(0 0, 33% 0, 33% 17%, 66% 17%, 66% 33%, 100% 33%, 100% 67%, 66% 67%, 66% 83%, 33% 83%, 33% 100%, 0 100%); --mark-w: 8px; --mark-h: 12px; --mark-out: 8px; --mark-step: 3px; --d-mark-wait: 120ms; --d-mark-next: 420ms; --d-mark-nudge: 800ms;
+  --pip: 10px; --pip-now: 24px; --pip-phone: 8px; --pip-phone-h: 6px; --pip-phone-now: 18px; --icon-line: 1.5px; --icon-tab: 16px; --slip-h: 36px; --hint-piece: 36px; --strip-h: 48px; --strip-h-low: 40px;
   /* stickers: slogans, a commit's number, a count. The same in both themes, with dark letters */
   --tag-gold: #E3BF5C; --tag-blue: #9DB2F5; --tag-pink: #EC9CC1; --tag-green: #86CFA4; --tag-none: #E4DED4;
   --tag-tilt: 4deg; --tag-up: 18px; --fs-tag: 20px; --tag-line: 18px;
@@ -244,6 +248,7 @@
   --plain-fill: #A39A8B; --star-face: var(--gold-fill); --star-edge: var(--gold-fill); --star-off: #7F7567;
   --gold-mid: var(--gold-soft); --blue-mid: var(--blue-soft); --green-mid: var(--green-soft); --pink-mid: var(--pink-soft); --teal-mid: var(--teal-soft); --violet-mid: var(--violet-soft);
   --gold-top: #3B3012; --blue-top: #232C52; --green-top: #173724; --pink-top: #482035; --teal-top: #173843; --violet-top: #31254E;
+  --ink-under: var(--under); --mark-line: #FFD95A;
   --neutral-edge: #7F7567; --neutral-fill: #C2BDB5; --on-lit: #15130F; --fade-part: 32%;
   color-scheme: dark;
 }

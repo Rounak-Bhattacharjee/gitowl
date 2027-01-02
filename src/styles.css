@@ -42,30 +42,16 @@ code { font: var(--fw-medium) .9em var(--font-mono); font-variant-ligatures: non
 .mission-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 /* The story, tagged with who says it. What to do lives in Done when. */
 .brief { max-inline-size: var(--measure); margin-block-start: var(--s-3); font: var(--type-lead); color: var(--text-soft); text-wrap: pretty; }
-.done-when-row { display: grid; gap: var(--s-2); }
-.done-label { font: var(--type-label); color: var(--text-soft); font-variant-numeric: tabular-nums; }
 /* Desktop: the title and Mia's note on the left, the goal count and chips on the right, ending where the Repo panel ends. The story runs the full width under them. */
 @media (min-width: 64.01rem) {
   .mission { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-5); row-gap: var(--s-2); padding-inline-end: calc(var(--page-edge) + var(--sticker)); }
   .mission-copy { display: contents; }
   .mission-head { grid-column: 1; grid-row: 1; }
   .mission .brief { grid-column: 1 / -1; grid-row: 2; margin-block-start: 0; max-inline-size: none; }
-  .done-when-row { grid-column: 2; grid-row: 1; grid-template-columns: auto auto; align-items: center; gap: var(--s-3); }
-  /* Goals are read, not pressed, so here they are chips, not 44px targets. */
-  .mission .goals { gap: var(--s-2); justify-content: flex-end; }
-  .mission .goal { min-block-size: var(--chip-h); gap: var(--s-2); padding-block: var(--s-1); padding-inline: var(--s-2) var(--s-3); max-inline-size: 36rem; text-wrap: pretty; }
 }
 /* Mia's note can be pressed, so it is a small sticker */
 .note-button { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); block-size: var(--s-6); padding-inline: var(--s-3); border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-small); background: var(--tip-tint); box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); color: var(--text); font-size: var(--fs-small); font-weight: var(--fw-strong); white-space: nowrap; transition: translate var(--d-press) var(--ease-out), box-shadow var(--d-press) var(--ease-out); }
 .note-button:active { translate: var(--line-2) var(--line-2); box-shadow: 0 0 0 var(--sticker-shadow); }
-/* Goals cannot be pressed: flat tinted rows with no outline or shadow, so they never pass for buttons. */
-.goals { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.goal { display: flex; align-items: center; gap: var(--s-3); min-block-size: var(--target-min); padding-inline: var(--s-3) var(--s-4); border: var(--line) solid var(--border-strong); border-radius: var(--r-ctl); background: var(--surface); font: var(--type-ui); }
-.goal-mark { flex: none; display: grid; place-items: center; inline-size: var(--mark); block-size: var(--mark); border: var(--line-2) solid var(--border-strong); border-radius: 50%; color: var(--text-soft); font-size: var(--fs-label); font-weight: var(--fw-bold); }
-.goal.is-met { background: var(--ok-tint); border-color: transparent; color: var(--ok-text); }
-.goal.is-met .goal-mark { background: var(--ok-strong); border-color: var(--ok-strong); color: var(--on-ok); }
-.goal.is-broken { background: var(--no-tint); border-color: var(--no-line); color: var(--no-text); }
-.goal.is-broken .goal-mark { background: var(--no-solid); border-color: var(--no-solid); color: var(--on-no); }
 
 /* work area: terminal left, picture right */
 .work { display: flex; flex-direction: column; min-block-size: 0; padding: 0 var(--page-edge) var(--s-5); }
@@ -431,12 +417,7 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   .mission h1 { font-size: var(--fs-title); }
   .brief { margin: 0; font: var(--type-body); }
   .note-button { padding-inline: var(--s-2); }
-  .done-when-row { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); }
   .chips-keys { display: none; }
-  .goals { flex-wrap: nowrap; }
-  /* One row of pills; a long label takes a second line before any pill is pushed off the screen. */
-  .goal { flex: 0 1 auto; min-inline-size: 0; min-block-size: var(--goal-h-phone); gap: var(--s-2); padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2); font: var(--type-label); line-height: var(--leading-tight); }
-  .goal-mark { inline-size: var(--mark-phone); block-size: var(--mark-phone); font-size: var(--fs-micro); }
 
   .work { margin-inline: var(--s-4); padding: 0; border: var(--line-2) solid var(--sticker-line); border-radius: var(--r-panel); box-shadow: var(--sticker) var(--sticker) 0 var(--sticker-shadow); margin-block-end: var(--s-1); background: var(--surface); overflow: hidden; }
   .panes { display: flex; flex-direction: column; gap: 0; padding: 0; }
@@ -475,8 +456,6 @@ button.row[aria-expanded="false"] .row-chevron { rotate: -90deg; }
   .level-bar, .mission-copy, .chips { display: none; }
   .mission { gap: 0; }
   .mission { padding-block: var(--s-2); }
-  .done-label { display: none; }
-  .done-when-row { display: block; }
 }
 
 /* Level screen between phone and desktop: the header drops the chapter name rather than cutting it. */
@@ -1531,7 +1510,6 @@ main:has(> .home-end:last-child) + .home-foot .foot-top { border-block-start: va
   .mission .note-button { block-size: var(--target-min); }
   .mission .brief { display: none; }
   /* the label takes its own line so the goals get the full width */
-  .done-when-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
   .work { margin-inline: var(--page-edge); position: relative; }
   .bar { padding-inline: var(--page-edge) calc(var(--page-edge) + var(--sticker)); }
 }

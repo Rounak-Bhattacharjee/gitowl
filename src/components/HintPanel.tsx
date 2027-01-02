@@ -1,7 +1,9 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { PUSH_LEVEL, type Hint } from '../levels'
 import { strings } from '../strings'
+import { NAMED_ART } from '../pixelArt'
 import { Icon } from './Icon'
+import { ThickPiece } from './Piece'
 
 /** The commands, file names and flags in a hint, set apart so they do not drown in the sentence. */
 const CODE = /(git (?:init|status|add|commit|log|diff|branch|switch|checkout|merge|reset|restore|remote|push)\b|cd \.\.|\b(?:pwd|ls|cd|mkdir|touch|echo|cat|mv|rm|New-Item)\b|[\w-]+(?:\/[\w.-]+)+|\b[\w-]+\.(?:md|txt|html|css|js)\b|(?<![\w-])--?[a-z][\w-]*)/g
@@ -29,8 +31,17 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
   // An earlier hint the player went back to; otherwise the newest one.
   const [back, setBack] = useState<number>()
   const previous = useRef<HTMLButtonElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const at = done ? 1 : (back ?? shown)
   const hint = hints[at - 1]
+  // Every hint starts at its first line. One too long for the window scrolls, and then the keyboard has to reach it (Safari does not do that by itself).
+  useLayoutEffect(() => {
+    const box = body.current
+    if (!box) return
+    box.scrollTop = 0
+    if (box.scrollHeight > box.clientHeight + 1) box.tabIndex = 0
+    else box.removeAttribute('tabindex')
+  }, [hint])
   if (!hint) return null
   const forward = () => {
     // The last step removes this button, so focus moves to the one that stays.
@@ -68,8 +79,8 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
     )
   return (
     <section className="tip" aria-label={text.label}>
-      <span className="tip-badge">
-        <Icon name="bulb" />
+      <span className="tip-badge" aria-hidden="true">
+        <ThickPiece rows={NAMED_ART.bulb} className="hint-piece" />
       </span>
       <h3>{text.count(at)}</h3>
       <div className="tip-side">
@@ -77,7 +88,7 @@ export function HintPanel({ hints, shown, showSetup, done, onNext, onClose, onPi
           <Icon name="x" />
         </button>
       </div>
-      <div className="tip-body" aria-live="polite">
+      <div ref={body} className="tip-body" aria-live="polite">
         <p>{hint.text}</p>
         {onPicture && <button type="button" className="tip-picture" onClick={onPicture}>{text.showPicture}</button>}
         {showSetup && <a className="text-link" href={`#/setup/github/${PUSH_LEVEL.id}`}>{strings.logbook.practice}</a>}

@@ -47,13 +47,15 @@ type Props = {
   extra?: ReactNode
   /** A line under the title strip with something to do about it: the other host's tool was typed. */
   notice?: ReactNode
+  /** On top of everything: the level's goal, on a computer. */
+  goal?: ReactNode
   /** Phone and tablet: words are tapped to build the line; the keyboard is for free text. */
   phone?: boolean
   /** Setup: each chip is a whole command. */
   whole?: boolean
 }
 
-export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, extra, notice, phone, whole }: Props) {
+export function Terminal({ session, said, chips, where, tools, hint, focusKey, runLabel, onSession, onEnter, onChangeShell, extra, notice, goal, phone, whole }: Props) {
   const heading = useId()
   const screen = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -289,6 +291,7 @@ export function Terminal({ session, said, chips, where, tools, hint, focusKey, r
       <h2 id={heading} className="sr-only">
         {text.heading}
       </h2>
+      {goal}
       <div className="term-bar">
         <b>{profiles[session.shell.shell].label}</b>
         {onChangeShell && (

@@ -49,16 +49,16 @@ const PATHS = {
   keyboard: { box: '0 0 24 24', body: <path d="M3 6h18v12H3zM7 10h.1M10.3 10h.1M13.6 10h.1M17 10h.1M7.5 14h9" /> },
   levels: { box: '0 0 16 16', body: <path d="M2 4h1M6 4h8M2 8h1M6 8h8M2 12h1M6 12h8" /> },
   learn: { box: '0 0 16 16', body: <path d="M1.5 6L8 3l6.5 3L8 9zM4.5 7.5V11c2 1.6 5 1.6 7 0V7.5M14.5 6v4" /> },
-  repo: { box: '0 0 16 16', body: <path d="M2 2h12v3.5H2zM2 6.5h12V10H2zM2 11h12v3H2z" /> },
-  folder: { box: '0 0 16 16', body: <path d="M1.8 4V13h12.4V5.5H7.5L6 4z" /> },
+  repo: { box: '0 0 16 16', body: <path d="M2.5 2.5h11v11h-11zM2.5 6.2h11M2.5 9.8h11" /> },
+  folder: { box: '0 0 16 16', body: <path d="M2 3.5h4l1.5 2H14v7.5H2z" /> },
   graph: {
     box: '0 0 16 16',
     body: (
       <>
-        <circle cx="4" cy="3.5" r="1.8" />
-        <circle cx="4" cy="12.5" r="1.8" />
-        <circle cx="12" cy="7" r="1.8" />
-        <path d="M4 5.3v5.4M10.3 7.7C7 8.5 4 9 4 10.7" />
+        <path d="M4.5 5.5v5M6.3 12h1.2a3.5 3.5 0 0 0 3.5-3.5V7.3" />
+        <circle cx="4.5" cy="3.7" r="1.8" />
+        <circle cx="4.5" cy="12.2" r="1.8" />
+        <circle cx="11" cy="5.5" r="1.8" />
       </>
     ),
   },

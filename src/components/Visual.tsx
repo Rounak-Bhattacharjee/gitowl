@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FileChip, LogEntry, RepoView, TreeNode, View } from '../stage'
 import { strings } from '../strings'
 import { Graph } from './Graph'
@@ -227,15 +227,35 @@ type Props = {
   onSelect: (view: View) => void
   /** What the hint points at: paths, "zone:..." or "branch:...". */
   focus?: readonly string[]
+  /** The picture is on screen; on a phone it is a sheet that opens. */
+  shown?: boolean
   fresh: readonly string[]
   /** The last command's name, and what it changed. */
   ran?: string
   changed: readonly string[]
 }
 
+/** Scrolls until the end of what is lit can be seen, but never past its start. Nothing moves if it all fits. */
+function showLit(view: HTMLElement) {
+  const lit = [...view.querySelectorAll('.is-focus')].map((each) => each.getBoundingClientRect())
+  if (!lit.length) return
+  const edge = view.getBoundingClientRect().top - view.scrollTop
+  const start = Math.min(...lit.map((box) => box.top)) - edge
+  const end = Math.max(...lit.map((box) => box.bottom)) - edge
+  if (start >= view.scrollTop && end <= view.scrollTop + view.clientHeight) return
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  view.scrollTo({ top: Math.max(0, Math.min(start, end - view.clientHeight)), behavior: calm ? 'auto' : 'smooth' })
+}
+
 /** A live picture of the folders and the repository, beside the terminal. */
-export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fresh, ran, changed }: Props) {
+export function Visual({ view, summary, selected, onSelect, focus = NOTHING, shown = true, fresh, ran, changed }: Props) {
   const freshSet = new Set(fresh)
+  // What a hint lights up is brought into view: in a low window it could sit below the edge.
+  const panel = useRef<HTMLDivElement>(null)
+  const target = focus.join()
+  useEffect(() => {
+    if (target && shown && panel.current) showLit(panel.current)
+  }, [target, shown, selected])
   // Inside a repository, paths read from its folder, and every change ends as a sentence.
   const said = changed
     .map((line) => (view.kind === 'repo' ? line.replaceAll(`${view.path}/`, '').replaceAll(`${view.path}\\`, '') : line))
@@ -251,7 +271,7 @@ export function Visual({ view, summary, selected, onSelect, focus = NOTHING, fre
         <Tabs label={text.tabsLabel} tabs={tabs} selected={selected} prefix="view" onSelect={onSelect} />
       </div>
       {/* Focusable, so keyboard players can scroll a long picture. */}
-      <div id="view-panel" className="view" role="tabpanel" aria-labelledby={`view-${selected}`} tabIndex={0}>
+      <div ref={panel} id="view-panel" className="view" role="tabpanel" aria-labelledby={`view-${selected}`} tabIndex={0}>
         {selected === 'folder' ? (
           <Folder view={view} focus={focus} fresh={freshSet} />
         ) : view.kind !== 'repo' ? (

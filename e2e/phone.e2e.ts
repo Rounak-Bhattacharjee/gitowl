@@ -121,9 +121,9 @@ test('on touch the hint still lights its row in the picture, and the graph keeps
   await page.getByRole('button', { name: /Show in Picture/ }).tap()
   const lit = page.locator('.is-focus').first()
   await expect(lit).toBeVisible()
-  // The width token is shared with the lit row, graph dots and commit rings: touch turns off focus rings only.
+  // The lit row is a layer of its own; the width token is shared with the graph dots and commit rings: touch turns off focus rings only.
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-touch'))).toBe(true)
-  expect(await lit.evaluate((row) => getComputedStyle(row).outlineWidth)).not.toBe('0px')
+  expect(await lit.evaluate((row) => getComputedStyle(row, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--focus-width').trim())).not.toBe('0px')
 })
 
@@ -1104,7 +1104,7 @@ test.describe('the goal tick', () => {
       await seed(page)
       await openLevel(page, 1)
       await run(page, LEVEL_1)
-      await expect(page.locator('.goal.is-met .goal-mark .icon')).toBeVisible()
+      await expect(page.locator('.goal-strip.is-met .goal-mark .icon')).toBeVisible()
       expect(await pops(page)).toEqual([{ ms: 260, shown: true }])
     })
   })

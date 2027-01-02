@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { ClearCard } from './components/ClearCard'
 import { Header } from './components/Header'
 import { LevelList, LevelSteps } from './components/LevelList'
+import { GoalStrip } from './components/GoalStrip'
 import { Mission } from './components/Mission'
 import { levels } from './levels'
 import { createStage } from './stage'
@@ -78,19 +79,36 @@ describe('level note', () => {
 })
 
 describe('mission band', () => {
-  const band = renderToStaticMarkup(
-    <Mission title="Save point" brief="The client sees the site tomorrow." stage={createStage(levels[2], 'gitbash')} onNote={noop} />,
-  )
+  const band = renderToStaticMarkup(<Mission title="Save point" brief="The client sees the site tomorrow." onNote={noop} />)
   it('puts Mia’s note in the title row and the story under it', () => {
     expect(band).toMatch(/<div class="mission-head"><h1[^>]*>Save point<\/h1><button[^>]*class="note-button hit"/)
     expect(band).toContain('<p class="brief">The client sees the site tomorrow.</p>')
   })
-  it('names the goals Goals for screen readers and shows the count in front of the badges', () => {
-    expect(band).toContain('<span class="sr-only">Goals</span>')
-    expect(band).toContain('>0 of 2</span>')
-    expect(band).toContain('Goals, 0 of 2 done')
-    expect(band).toContain(levels[2].goals[0].text)
-    expect(band).not.toContain(levels[2].goals[1].text)
+})
+
+describe('goal strip', () => {
+  const strip = (at: number, met?: boolean) => {
+    const stage = createStage(levels[at], 'gitbash')
+    return renderToStaticMarkup(<GoalStrip stage={met ? { ...stage, goals: stage.goals.map(() => true) } : stage} />)
+  }
+  it('names the goals for screen readers, counts them in squares and shows only the next one', () => {
+    const html = strip(2)
+    expect(html).toContain('<span class="sr-only">Goals</span>')
+    expect(html).toContain('<span class="pips" aria-hidden="true"><i class="is-now"></i><i></i></span>')
+    expect(html).toContain('>Next goal</span>')
+    expect(html).toContain('Goals, 0 of 2 done')
+    expect(html).toContain(levels[2].goals[0].text)
+    expect(html).not.toContain(levels[2].goals[1].text)
+  })
+  it('does not count a single goal, and keeps its rule in view', () => {
+    const html = strip(4)
+    expect(html).not.toContain('class="pips"')
+    expect(html).toContain('>Goal</span>')
+    expect(html).toContain(levels[4].goals.find((goal) => goal.keep)!.text)
+  })
+  it('says so when every goal is met', () => {
+    expect(strip(2, true)).toContain('All goals met. Check it.')
+    expect(strip(2, true)).toContain('goal-strip is-met')
   })
 })
 

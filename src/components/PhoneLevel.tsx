@@ -5,6 +5,7 @@ import type { Level } from '../levels'
 import { splitGoals, type Stage } from '../stage'
 import { strings } from '../strings'
 import { Icon } from './Icon'
+import { Pips } from './GoalStrip'
 import { CheckPop } from './CheckPop'
 import { HintCoin } from './HintCoin'
 
@@ -33,6 +34,7 @@ export function PhoneLevelHead({ level, title, stage, onNote }: HeadProps) {
         </div>
         <button type="button" className="mission-open" aria-haspopup="dialog" aria-label={text.mission(done, tasks.length)} onClick={onNote}>
           {text.missionShort(done, tasks.length)}
+          <Pips done={done} total={tasks.length} />
         </button>
       </div>
       <div className="level-task">

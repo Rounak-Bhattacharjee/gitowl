@@ -1,0 +1,174 @@
+/* The new look on the level screens (owner, 2027-01-02). Loaded last. Everything sits under .is-level, so no other page changes; layout and sizes stay in styles.css.
+   Quiet warm grey edges; only a thing with a meaning gets a colour. */
+.is-level[data-tone="gold"] { --top: var(--gold-top); }
+.is-level[data-tone="blue"] { --top: var(--blue-top); }
+.is-level[data-tone="green"] { --top: var(--green-top); }
+.is-level[data-tone="pink"] { --top: var(--pink-top); }
+.is-level[data-tone="teal"] { --top: var(--teal-top); }
+.is-level[data-tone="violet"] { --top: var(--violet-top); }
+.is-level { --quiet-line: var(--neutral-edge); --quiet-under: var(--neutral-edge); --gold-line: var(--gold-edge); --gold-under: var(--gold-edge); }
+[data-theme="dark"] .is-level { --quiet-line: var(--frame); --quiet-under: var(--under); --gold-line: var(--frame); --gold-under: var(--under); }
+.is-level, .is-level .card { --sticker-line: var(--quiet-line); --sticker-shadow: var(--quiet-under); --sticker-shadow-quiet: var(--quiet-under); }
+.is-level .note-button { --sticker-line: var(--gold-line); --sticker-shadow: var(--gold-under); background: var(--gold-mid); }
+
+/* ---- terminal: dark in both themes, so its shadow is the darkest thing and its edge keeps them apart */
+.is-level .panes > .frame-plain .term { --sticker-shadow: var(--ink-under); }
+
+/* ---- the goal, on top of the terminal where you type */
+.goal-strip { flex: none; display: flex; align-items: center; gap: var(--s-1) var(--s-4); min-block-size: var(--strip-h); padding: var(--s-2) var(--s-5); border-block-end: var(--line-2) solid var(--sticker-line); background: var(--surface); color: var(--text); color-scheme: light; }
+[data-theme="dark"] .goal-strip { color-scheme: dark; }
+.goal-strip ul { flex: 1; min-inline-size: 0; display: grid; gap: var(--line-2); }
+.goal-label { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text-soft); font: var(--type-label); }
+.goal { font: var(--type-ui); text-wrap: pretty; }
+.goal-keep { display: flex; align-items: center; gap: var(--s-1); color: var(--text-soft); font: var(--type-caption); }
+.goal-keep .icon { stroke-width: var(--icon-line); }
+.goal-keep.is-broken { color: var(--no-text); font-weight: var(--fw-strong); }
+.goal-mark { display: grid; place-items: center; inline-size: var(--mark-phone); block-size: var(--mark-phone); background: var(--ok-strong); color: var(--on-ok); }
+.goal-strip.is-met { background: var(--ok-tint); }
+.goal-strip.is-met :is(.goal, .goal-label) { color: var(--ok-text); }
+/* the squares from How it works: done ones green, the next one long */
+.pips { flex: none; display: inline-flex; gap: var(--s-1); }
+.pips i { inline-size: var(--pip); block-size: var(--pip); background: var(--border-strong); }
+.pips .is-on { background: var(--ok-strong); }
+.pips .is-now { inline-size: var(--pip-now); background: var(--text); }
+@media (forced-colors: active) { .pips i { forced-color-adjust: none; } }
+
+/* ---- repo pictures: sections on plain paper. Only the things themselves carry a colour: a changed file gold, a staged file blue, a saved commit green */
+.is-level .visual .icon { stroke-width: var(--icon-line); }
+.is-level .seg button .icon { inline-size: var(--icon-tab); block-size: var(--icon-tab); }
+.zone-working { --slip: var(--gold-soft); --slip-edge: var(--gold-edge); }
+.zone-staging { --slip: var(--blue-soft); --slip-edge: var(--blue-edge); }
+.is-level .arrow:not(.is-next) { background: var(--surface-2); }
+/* paper slips: they cannot be pressed, so no shadow */
+.is-level .file { min-block-size: var(--slip-h); border-color: var(--slip-edge); border-radius: var(--r-small); background: var(--slip); box-shadow: none; }
+.is-level .file .icon { color: var(--text-soft); }
+.is-level .file.is-conflict { border-color: var(--no-solid); background: var(--no-tint); }
+.is-level .file.is-ignored { border-color: var(--border-strong); background: none; }
+.is-level .commit:not(.is-incoming, .is-slot) i { background: var(--green-fill); box-shadow: inset 0 0 0 var(--line-2) var(--green-edge); }
+.is-level .commit.is-slot i { border-color: var(--green-edge); }
+.is-level :is(.incoming, .commit.is-incoming i) { border-color: var(--blue-edge); }
+[data-theme="dark"] .is-level :is(.incoming, .commit.is-incoming i) { border-color: var(--blue-fill); }
+.is-level .changed i { border-radius: 0; }
+.is-level .graph path { stroke: var(--green-edge); }
+.is-level .graph circle { fill: var(--green-fill); stroke: var(--green-edge); stroke-width: var(--line-2); }
+.is-level .graph circle.is-head { fill: var(--blue-fill); stroke: var(--blue-edge); stroke-width: var(--focus-width); }
+[data-theme="dark"] .is-level .graph circle { stroke: var(--surface); stroke-width: var(--focus-width); }
+[data-theme="dark"] .is-level .graph circle.is-head { stroke: var(--text); }
+/* a commit that is not here yet stays a dashed blue ring */
+.is-level .graph circle.is-incoming { fill: var(--surface); stroke: var(--blue-edge); stroke-width: var(--line-2); }
+[data-theme="dark"] .is-level .graph circle.is-incoming { stroke: var(--blue-fill); }
+
+/* phone: a folder's arrow keeps its place at the end of the row; when a long name leaves no room, the tag goes under the name, never the arrow alone */
+@media (max-width: 40rem) {
+  .is-level .row { position: relative; column-gap: var(--s-1); padding-inline-end: calc(var(--icon-s) + var(--s-2)); }
+  .is-level .row-chevron { position: absolute; inset-inline-end: var(--s-1); inset-block-start: calc(50% - var(--icon-s) / 2); }
+  .is-level span.row::after { content: none; }
+}
+/* the narrowest phones: the terminal's buttons stay in one row with its name */
+@media (max-width: 24rem) {
+  .app.is-level:not(.is-setup) .phone-setup .term-bar { flex-wrap: nowrap; }
+  .app.is-level:not(.is-setup) .phone-setup .term-tools button { inline-size: var(--slip-h); min-inline-size: 0; padding-inline: 0; }
+}
+
+/* the smallest phones: a level with a long goal and a rule leaves little room, so the one row of words sits closer */
+@media (max-width: 40rem) and (max-height: 36rem) and (orientation: portrait) { .app.is-level:not(.is-setup) .level-frame .words { padding-block: var(--s-1); } }
+
+/* ---- what a hint lights up. The light is a layer of its own behind the words: only it moves, never the name, row or file on it */
+.is-level :is(.zone, .row, .ref).is-focus { position: relative; isolation: isolate; outline: none; }
+.is-level :is(.zone, .row, .ref).is-focus::before { content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: 0 50%; }
+.is-level .zone.is-focus::before { background: var(--mark-wash); }
+.is-level .zone-working.is-focus .file:not(.is-conflict) { background: var(--surface); }
+/* the small pointer stands in the free space after the section's name and points back at it: the margin before the name is too narrow. It is the same shape mirrored, so its own steps are mirrored too. */
+.is-level .zone.is-focus h3 { position: relative; }
+.is-level .zone.is-focus h3::before { content: ""; position: absolute; inset-inline-start: calc(100% + var(--mark-out)); inset-block-start: calc(50% - var(--mark-h) / 2); scale: -1 1; inline-size: var(--mark-w); block-size: var(--mark-h); background: var(--mark-line); clip-path: var(--mark-pointer); }
+.is-level :is(.row, .ref).is-focus { background: none; color: var(--mark-ink); }
+.is-level .row.is-focus :is(.icon, .row-chevron) { color: var(--mark-ink); }
+.is-level .row.is-focus::before { border-radius: var(--r-chip); background: var(--mark-paper); box-shadow: inset 0 0 0 var(--line-2) var(--mark-line); }
+.is-level .ref.is-focus { border-color: transparent; font-weight: var(--fw-bold); }
+.is-level .ref.is-focus::before { inset: calc(var(--line) * -1); border: var(--line-2) solid var(--mark-line); border-radius: var(--r-small); background: var(--mark-paper); }
+/* the rows' own entrance stays off while something is lit: a hint can turn to this view, and then they would move too. A length, not "none", which would play it again afterwards. */
+.is-level .view:has(.is-focus) :is(.zone, .arrow, .row, .file, .commit) { animation-duration: 0s; }
+@media (forced-colors: active) { .is-level :is(.zone, .row, .ref).is-focus { outline: var(--focus-width) solid Highlight; outline-offset: calc(var(--focus-width) * -1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .is-level .is-focus { --wait: var(--d-mark-wait); }
+  /* two sections: the second a beat later, the way the files travel */
+  .is-level .zone.is-focus ~ .zone.is-focus { --wait: var(--d-mark-next); }
+  .is-level :is(.zone, .row, .ref).is-focus::before { animation: mark-sweep var(--d-move) var(--ease-out) var(--wait) backwards; }
+  .is-level .zone.is-focus h3::before { animation: mark-in var(--d-base) var(--ease-pop) calc(var(--wait) + var(--d-quick)) backwards, mark-nudge var(--d-mark-nudge) var(--ease-move) calc(var(--wait) + var(--d-move)) 3; }
+  /* dark letters only once the yellow is under them */
+  .is-level :is(.row, .ref).is-focus, .is-level .row.is-focus :is(.icon, .row-chevron) { transition: color var(--d-quick) var(--ease-out) var(--wait); }
+  @starting-style { .is-level :is(.row, .ref).is-focus, .is-level .row.is-focus :is(.icon, .row-chevron) { color: var(--text); } }
+}
+@keyframes mark-sweep { from { transform: scaleX(0); } }
+@keyframes mark-in { from { opacity: 0; transform: translateX(calc(var(--mark-step) * -1)); } }
+@keyframes mark-nudge { 50% { transform: translateX(calc(var(--mark-step) * -1)); } }
+
+/* ---- hint: gold paper with the bulb as a thick picture */
+.is-level .term .tip { border-color: var(--gold-line); background: var(--gold-soft); color: var(--text); }
+.is-level .term .tip .tip-badge { background: none; }
+.hint-piece { --px: var(--gold-fill); inline-size: var(--hint-piece); aspect-ratio: 1; }
+/* bulb and title, the words, then the buttons below them. Place, height and spacing are those of the site before the new look: the row starts where the words start. */
+.is-level .term .tip { grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.is-level .tip-foot { position: static; grid-column: 2 / -1; grid-row: 3; padding: var(--s-2) 0 var(--s-1); }
+/* a long answer scrolls between the title and the buttons, so they never leave; the small padding keeps a focus ring whole */
+.is-level .tip-body { grid-column: 2 / -1; grid-row: 2; align-self: stretch; align-content: start; min-block-size: 0; overflow-y: auto; margin: calc(var(--s-1) * -1); padding: var(--s-1); }
+.is-level .tip-back { border-color: var(--gold-line); color: var(--text); }
+.is-level .tip-foot .tip-next { border-color: var(--gold-edge); background: var(--gold-fill); box-shadow: var(--btn-edge) var(--btn-edge) 0 var(--gold-edge); color: var(--art-line); }
+.is-level .tip-foot .tip-next:active { translate: var(--btn-edge) var(--btn-edge); box-shadow: none; }
+.is-level .button.hint-button.is-on { --sticker-line: var(--gold-line); --sticker-shadow: var(--gold-under); background: var(--gold-mid); color: var(--text); }
+.is-level .hint-card { background: var(--gold-soft); }
+.is-level .hint-sheet :is(code, pre) { background: var(--surface); color: var(--text); }
+/* an open hint gets its room first: the output above it gives way, down to two lines (in a low window all of it) */
+.is-level .term:has(.tip) .term-screen { min-block-size: calc(var(--fs-term) * var(--leading-term) * 2 + var(--s-4)); }
+/* low laptop windows: the same hint with less air around it, and a slimmer goal strip, so its words stay in view */
+@media (min-width: 64.01rem) and (max-height: 50rem) {
+  .goal-strip { min-block-size: var(--strip-h-low); padding-block: var(--s-1); }
+  .is-level .term:has(.tip) .term-screen { min-block-size: 0; padding-block-start: 0; }
+  .is-level .term:has(.tip) .prompt { padding-block-end: var(--s-2); }
+  .is-level .term .tip { margin-block: var(--s-1); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); }
+  .is-level .tip-foot { padding-block-end: 0; }
+}
+
+/* ---- buttons and the bar */
+.is-level :is(.button.primary, .sticker-btn.is-primary):not(:disabled) { --sticker-line: var(--act-edge); --sticker-shadow: var(--act-edge); }
+.is-level .button.correct { --sticker-line: var(--ok-edge); --sticker-shadow: var(--ok-edge); }
+.is-level .button.wrong { --sticker-line: var(--no-edge); --sticker-shadow: var(--no-edge); }
+.is-level .step { box-shadow: var(--line-2) var(--line-2) 0 var(--sticker-shadow); }
+.is-level .step.is-done { --sticker-line: var(--green-edge); --sticker-shadow: var(--green-edge); background: var(--green-mid); }
+.is-level .step[aria-current] { --sticker-line: var(--gold-edge); --sticker-shadow: var(--gold-edge); background: var(--gold-fill); color: var(--art-line); }
+
+/* ---- phone and tablet: the card's head in the level's own colour, squares under the count, a pointer at the goal */
+@media (max-width: 64rem) {
+  .app.is-level:not(.is-setup) .level-frame .level-head { background: var(--top); }
+  .is-level .level-head :is(p, .mission-open) { color: var(--text); }
+  .mission-open .pips { display: flex; justify-content: flex-end; margin-block-start: var(--line-2); }
+  .mission-open .pips i { inline-size: var(--pip-phone); block-size: var(--pip-phone-h); background: color-mix(in srgb, var(--text) 30%, transparent); }
+  .mission-open .pips .is-on { background: var(--ok-strong); }
+  .mission-open .pips .is-now { inline-size: var(--pip-phone-now); background: var(--text); }
+  .level-goals li:not(.is-met, .is-keep, .is-broken) .goal-box { border: 0; }
+  .level-goals li:not(.is-met, .is-keep, .is-broken) .goal-box::before { content: ""; inline-size: var(--mark-w); block-size: var(--mark-h); background: var(--text); clip-path: var(--mark-pointer); }
+}
+
+/* ---- editor: round marks with a tick, each side in its colour */
+.editor-pick { --pick-edge: var(--gold-edge); --pick-fill: var(--gold-fill); --pick-row: var(--gold-mid); }
+.editor-pick.is-current { --pick-edge: var(--blue-edge); --pick-fill: var(--blue-fill); --pick-row: var(--blue-mid); }
+.editor-pick.is-incoming { --pick-edge: var(--green-edge); --pick-fill: var(--green-fill); --pick-row: var(--green-mid); }
+.editor-sheet .editor-pick { grid-template-columns: var(--mark) minmax(0, 1fr); }
+.editor-sheet .editor-pick input { appearance: none; display: grid; place-items: center; inline-size: var(--mark); block-size: var(--mark); margin: 0; border: var(--line-2) solid var(--neutral-edge); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.editor-sheet .editor-pick input:checked { border-color: var(--pick-edge); background: var(--pick-fill); }
+.editor-sheet .editor-pick input:checked::before { content: ""; inline-size: var(--icon-s); block-size: var(--icon-s); background: var(--art-line); clip-path: polygon(12% 46%, 40% 72%, 88% 20%, 99% 32%, 41% 95%, 1% 58%); }
+.editor-sheet .editor-pick:has(input:checked) { background: var(--pick-row); }
+@media (forced-colors: active) { .editor-sheet .editor-pick input { appearance: auto; } .editor-sheet .editor-pick input:checked::before { content: none; } }
+
+/* ---- level clear: the ticket's head in the level's colour with the pixel edge; its shadow is dark on every level */
+.is-level .stage-clear .slip { --sticker-shadow: var(--ink-under); }
+.is-level .stage-clear:not(.set-finish) .slip-band { position: relative; z-index: 1; border-block-end: 0; background: var(--top); color: var(--text); }
+.is-level .stage-clear:not(.set-finish) .slip-band::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(100% - var(--lc-seam)); block-size: var(--lc-edge); background: var(--top); mask: var(--edge-down) 50% 0 / var(--lc-edge-step) var(--lc-edge) repeat-x; }
+.is-level .stage-clear:not(.set-finish) .slip-head { padding-block-start: calc(var(--s-5) + var(--s-3)); }
+.is-level .stage-clear:not(.set-finish) .slip-head::before { background-image: none; }
+.is-level .stage-clear:not(.set-finish) .card-close { background: var(--surface); color: var(--text); }
+.is-level .clear-stars .star.is-on { fill: var(--star-face); stroke: var(--star-edge); stroke-width: .35; paint-order: stroke; overflow: visible; }
+.is-level .clear-paid { border: var(--line-2) solid var(--gold-line); background: var(--gold-mid); color: var(--text); }
+.is-level .clear-paid b { color: color-mix(in oklab, var(--gold-edge) var(--figure-part), var(--art-line)); }
+[data-theme="dark"] .is-level .clear-paid b { color: var(--gold-fill); }
+@media (max-width: 40rem) { .is-level .stage-clear:not(.set-finish) .slip-head { padding-block-start: calc(var(--s-4) + var(--s-3)); } }
